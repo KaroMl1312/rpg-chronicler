@@ -156,7 +156,13 @@ async function startTask(title, args) {
   // się zastąpić) i nie może potem grać starej wersji
   if (["trim", "delete", "archive"].includes(args[0])) releasePlayer();
   try {
-    const result = await api("/api/task", { title, args });
+    let result = await api("/api/task", { title, args });
+    if (result.heavy) {
+      const answer = await ask("Trwa tryb sesji", `${result.error} „${title}” może spowolnić komputer w trakcie gry. Uruchomić mimo to?`,
+                               [["no", "Nie teraz"], ["yes", "Uruchom"]]);
+      if (answer !== "yes") return;
+      result = await api("/api/task", { title, args, force: true });
+    }
     if (result.error) return toast(result.error);
     pollTask();
   } catch (e) { toast(e.message); }
@@ -231,12 +237,14 @@ async function refresh() {
   renderEnvironment();
   renderFilter();
   renderList();
-  if (state.current && !state.data.sessions.some((s) => s.name === state.current)) {   // sesja usunięta
+  const planned = state.current && !state.data.sessions.some((s) => s.name === state.current) && isPlanned(state.current);
+  if (state.current && !planned && !state.data.sessions.some((s) => s.name === state.current)) {   // sesja usunięta
     state.current = null;
     forgetSpeakers();
   }
   if (state.main === "kampanie") return renderCampaigns();
-  if (state.current) await loadSession(state.current, false);
+  if (planned) { if (!planEditing()) await openPlan(state.current); }   // nie przerywa pisania w planie
+  else if (state.current && !(state.tab === "plan" && planEditing())) await loadSession(state.current, false);
   else renderEmpty();
 }
 
@@ -265,7 +273,13 @@ function visibleSessions() {
 
 function renderList() {
   const list = $("#session-list");
-  list.replaceChildren(...visibleSessions().map((s) => {
+  const planned = (state.data.planned || []).filter((p) => state.filter === null || p.campaign === state.filter);
+  const plannedItems = planned.length ? [el("li", { class: "list-group" }, "Zaplanowane"),
+    ...planned.map((p) => el("li", { class: `planned${p.name === state.current ? " active" : ""}`, onclick: () => openPlan(p.name) },
+      el("div", { class: "names" }, el("div", { class: "name" }, p.title ? `${p.name} · ${p.title}` : p.name),
+         el("div", { class: "sub" }, [p.campaign, p.stage].join(" · "))))),
+    el("li", { class: "list-group" }, "Sesje")] : [];
+  list.replaceChildren(...plannedItems, ...visibleSessions().map((s) => {
     let discord = null;
     if (s.discord) {
       const old = s.discord !== "wyslano";
@@ -298,6 +312,8 @@ function renderEmpty() {
 // --- sesja ----------------------------------------------------------------------------------------
 
 async function loadSession(name, resetMode = true) {
+  await flushPlan();
+  if (isPlanned(name) && !state.data.sessions.some((s) => s.name === name)) return openPlan(name);
   if (state.current !== name) {
     if (!(await autosaveSpeakers())) return;
     stopPlayback();
@@ -326,6 +342,8 @@ function renderSession() {
   const transcriptTab = $('#session-tabs [data-tab="transkrypcja"]');
   transcriptTab.textContent = d.from_notes ? "Notatki" : "Transkrypcja";
   $('#session-tabs [data-tab="mowcy"]').hidden = d.from_notes;
+  $('#session-tabs [data-tab="plan"]').hidden = !d.plan;
+  if (!d.plan && state.tab === "plan") state.tab = "kronika";
   if (d.from_notes && state.tab === "mowcy") state.tab = "transkrypcja";
   for (const b of document.querySelectorAll("#session-tabs button")) b.classList.toggle("active", b.dataset.tab === state.tab);
   $("#header-right").replaceChildren(
@@ -333,6 +351,7 @@ function renderSession() {
     iconButton("more", "Notatki i usuwanie sesji", sessionMenu));
   if (state.tab === "transkrypcja") renderTranscript();
   else if (state.tab === "mowcy") renderSpeakers();
+  else if (state.tab === "plan") renderPlanTab(d);
   else renderChronicle();
 }
 
@@ -499,6 +518,7 @@ async function showMain(name) {
 // true = można zamknąć. Trwające zadanie przerywa serwer po zamknięciu okna.
 async function confirmClose() {
   try {
+    await flushPlan();
     if (!(await saveSpeakerEdits())) return false;
     if (!(await saveEntry()) && !(await confirmDiscard("Nie udało się zapisać opisu hasła."))) return false;
     if (unsavedTexts() && !(await confirmDiscard("Masz niezapisany tekst w zakładce Kampanie."))) return false;
@@ -638,6 +658,7 @@ function init() {
   for (const b of document.querySelectorAll("#session-tabs button")) {
     b.addEventListener("click", async () => {
       if (state.tab === "mowcy" && b.dataset.tab !== "mowcy" && !(await autosaveSpeakers())) return;
+      if (state.tab === "plan") await flushPlan();
       state.tab = b.dataset.tab;
       renderSession();
     });
@@ -682,7 +703,7 @@ function init() {
   const dialogs = { szukaj: searchDialog, notatki: () => notesDialog(), ustawienia: showSettings, nowosci: showChangelog,
                     discord: discordDialog, popraw: reviseDialog, usun: () => confirmDelete("kronika"),
                     statystyki: () => statsDialog(state.detail), uzupelnij: backfillDialog,
-                    prompty: () => promptsDialog(HASH.get("prompt")), nagraj: recordDialog,
+                    prompty: () => promptsDialog(HASH.get("prompt")), nagraj: recordDialog, plan: planDialog,
                     konflikty: () => conflictsDialog() };
   if (HASH.get("kampania")) {
     camp.key = HASH.get("kampania");
@@ -692,6 +713,7 @@ function init() {
     .then(() => HASH.get("haslo") ? openEntry(HASH.get("haslo")) : null)
     .then(() => HASH.get("s") ? loadSession(HASH.get("s"), false) : null)
     .then(() => { const open = dialogs[HASH.get("okno")]; if (open) return open(); })
+    .then(() => { const name = state.data.session_mode || HASH.get("tryb-sesji"); if (name) return startSessionMode(name); })
     .then(pollTask).catch((e) => {
     $("#view").replaceChildren(el("div", { class: "empty" }, el("h2", {}, "Nie można połączyć się z programem"),
                                   el("div", {}, e.message)));

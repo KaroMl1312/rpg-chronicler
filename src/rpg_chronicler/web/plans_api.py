@@ -1,0 +1,137 @@
+"""Plany sesji i tryb sesji w oknie. Zapisy sprawdzają wersję pliku: gdy synchronizacja podmieniła go w międzyczasie,
+okno dostaje {"conflict": True, ...} z aktualną treścią i samo decyduje (wczytać nową czy nadpisać)."""
+import datetime
+import os
+
+from .. import notes, session_plans
+from ..campaigns import campaign_for, image_path
+from ..session import list_sessions
+from .api import markdown_html
+
+HEAVY_COMMANDS = {"run", "transcribe", "summarize", "speakers", "voices", "brief", "quotes", "glossary", "memory",
+                  "revise", "encyclopedia", "describe", "recap", "ideas", "gm-notes", "ask", "image", "diary", "backfill"}
+session_mode = {"name": None}     # trwający tryb sesji (blokuje ciężkie zadania)
+
+
+def _version(path) -> str:
+    """Wersja zdjęcia do adresu (przeglądarka nie trzyma starego); pusta, gdy zdjęcia nie ma."""
+    try:
+        return str(os.stat(path).st_mtime_ns) if path else ""
+    except OSError:
+        return ""
+
+
+def _entry(campaign, name: str) -> dict:
+    canonical = next((n for n in campaign.all_names() if n.casefold() == name.casefold()), name)
+    return {"name": canonical, "known": canonical in campaign.all_names(),
+            "description": campaign.description(canonical), "image": _version(image_path(campaign.key, canonical))}
+
+
+def scenes_label(count: int) -> str:
+    if count == 1:
+        return "1 scena"
+    few = 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14
+    return f"{count} {'sceny' if few else 'scen'}"
+
+
+def planned_items(existing: set[str]) -> list[dict]:
+    """Plany sesji, których jeszcze nie ma na liście sesji (nienagrane) - grupa „Zaplanowane”."""
+    items = []
+    for name in session_plans.list_plans():
+        if name in existing:
+            continue
+        try:
+            plan = session_plans.load(name)
+        except (session_plans.PlanError, OSError):
+            continue
+        items.append({"name": name, "campaign": plan.campaign, "title": plan.title,
+                      "stage": f"plan · {scenes_label(len(plan.scenes))}"})
+    return items
+
+
+def plan(name: str) -> dict:
+    data = session_plans.load(name).to_dict()
+    campaign = campaign_for(name)
+    names = [{"name": n, "group": "Postacie graczy"} for n in campaign.player_characters]
+    for category, label in (("npc", "BN-i"), ("miejsca", "Miejsca"), ("przedmioty", "Przedmioty"), ("inne", "Inne")):
+        names += [{"name": n, "group": label} for n in campaign.names(category)]
+    data["names"] = names
+    for scene in data["scenes"]:
+        scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
+        scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
+    data["html"] = markdown_html(data["body"]) if data["body"].strip() else ""
+    data["recorded"] = name in {s.name for s in list_sessions()}
+    return data
+
+
+def create(campaign: str, date: str, title: str = "") -> dict:
+    try:
+        name = notes.session_name(campaign, datetime.date.fromisoformat(date))
+    except (ValueError, notes.NotesError) as e:
+        raise ValueError(str(e)) from None
+    session_plans.create(name, title)
+    return plan(name)
+
+
+def suggest_name(campaign: str, date: str) -> dict:
+    try:
+        name = notes.session_name(campaign, datetime.date.fromisoformat(date))
+    except (ValueError, notes.NotesError) as e:
+        return {"name": "", "error": str(e) if campaign.strip() else ""}
+    return {"name": name, "error": f"Plan sesji {name} już istnieje." if session_plans.exists(name) else ""}
+
+
+def _conflict(name: str, error: Exception) -> dict:
+    return {"conflict": True, "message": str(error), "plan": plan(name)}
+
+
+def save_plan(name: str, title: str, body: str, version: str, order: list[str] | None = None) -> dict:
+    try:
+        return {"version": session_plans.save_plan(name, title, body, version, order)}
+    except session_plans.VersionConflict as e:
+        return _conflict(name, e)
+
+
+def reorder(name: str, scene_ids: list[str], version: str) -> dict:
+    try:
+        return {"version": session_plans.reorder(name, scene_ids, version)}
+    except session_plans.VersionConflict as e:
+        return _conflict(name, e)
+
+
+def add_scene(name: str, title: str = "") -> dict:
+    scene = session_plans.add_scene(name, title).to_dict()
+    scene["entries"], scene["html"] = [], ""
+    return scene
+
+
+def save_scene(name: str, scene_id: str, version: str, fields: dict) -> dict:
+    allowed = {k: fields[k] for k in ("title", "body", "entries", "played") if k in fields}
+    try:
+        scene = session_plans.save_scene(name, scene_id, version, **allowed).to_dict()
+    except session_plans.VersionConflict as e:
+        return _conflict(name, e)
+    campaign = campaign_for(name)
+    scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
+    scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
+    return scene
+
+
+def delete_scene(name: str, scene_id: str) -> dict:
+    session_plans.delete_scene(name, scene_id)
+    return {"ok": True}
+
+
+def delete_plan(name: str) -> dict:
+    session_plans.delete_plan(name)
+    return {"ok": True}
+
+
+def set_session_mode(name: str | None) -> dict:
+    session_mode["name"] = name or None
+    return {"session_mode": session_mode["name"]}
+
+
+def blocked(args: list[str]) -> bool:
+    """Ciężkie zadanie (AI, transkrypcja) w trakcie sesji - okno pyta, zanim je uruchomi."""
+    return bool(session_mode["name"]) and bool(args) and args[0] in HEAVY_COMMANDS

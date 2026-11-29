@@ -13,6 +13,7 @@
 <script src="/static/prompty.js" defer></script>
 <script src="/static/nagrywanie.js" defer></script>
 <script src="/static/synchronizacja.js" defer></script>
+<script src="/static/plan.js" defer></script>
 </head>
 <body>
 <div id="app">
@@ -28,7 +29,7 @@
     <div class="bar" id="session-tools">
       <select id="filter" title="Kampania"></select>
       <button class="btn flat icon" id="search-button" title="Szukaj w sesjach (Ctrl+F)"></button>
-      <button class="btn flat icon" id="add-notes" title="Nagraj sesję albo dodaj sesję z notatek MG"></button>
+      <button class="btn flat icon" id="add-notes" title="Zaplanuj sesję, nagraj sesję albo dodaj sesję z notatek MG"></button>
     </div>
     <ul id="session-list" class="side-list"></ul>
     <ul id="campaign-list" class="side-list" hidden></ul>
@@ -51,6 +52,7 @@
         <button data-tab="transkrypcja">Transkrypcja</button>
         <button data-tab="mowcy">Mówcy</button>
         <button data-tab="kronika">Kronika</button>
+        <button data-tab="plan" hidden>Plan</button>
       </div>
       <div class="tabs" id="campaign-tabs" hidden></div>
       <div class="right" id="header-right"></div>
@@ -69,6 +71,7 @@
     <button class="btn" id="task-cancel">Przerwij</button>
   </footer>
 </div>
+<div id="session-mode" class="session-mode" hidden></div>
 <div id="toasts"></div>
 <audio id="player" preload="metadata"></audio>
 </body>

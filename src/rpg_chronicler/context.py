@@ -1,4 +1,5 @@
 """Kontekst kampanii dla AI: imiona mówców, opis kampanii ze słownikiem, stan kampanii i poprzednia kronika."""
+from . import session_plans
 from .campaign_tools import memory
 from .campaigns import campaign_key, session_date
 from .session import Session, list_sessions
@@ -37,6 +38,12 @@ def campaign_context(session: Session, include_previous: bool = True, material: 
         parts.append(f"Stan kampanii{after} (pamięć kampanii: drużyna, zasoby, otwarte wątki, BN-i) - "
                      f"tło dla ciągłości; opisuj wyłącznie wydarzenia z nowej sesji:\n"
                      f"<stan_kampanii>\n{state.text}\n</stan_kampanii>")
+    plan = session_plans.prompt_text(session.name)
+    if plan:
+        parts.append("Plan sesji przygotowany przez Mistrza Gry PRZED sesją - zamierzenia, nie przebieg: gracze mogli "
+                     "zrobić inaczej, sceny mogły się nie odbyć. Opisuj wyłącznie to, co wydarzyło się według "
+                     f"{material}; plan pomaga zrozumieć zamiary MG i poprawnie zapisać imiona i nazwy:\n"
+                     f"<plan_sesji>\n{plan}\n</plan_sesji>")
     previous = previous_session(session) if include_previous else None
     if previous is not None:
         try:

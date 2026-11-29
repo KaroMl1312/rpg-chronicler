@@ -43,6 +43,7 @@ src/rpg_chronicler/
   cli/                        # komendy: __init__ (main), parser (argparse), common (pomocniki), sessions (przebieg),
                               #   audio (nagrania), chronicles (kroniki, PDF, Discord, szukanie), campaigns; ciężkie importy leniwie w cmd_*
   session.py                  # Session (nazwa + ścieżki pochodne), list_sessions(), SessionNotFound
+  session_plans.py            # plany sesji: plan.md + sceny/<id>.md w kampanie/<K>/sesje/<nazwa>/, wersje przy zapisie, tekst dla AI; stdlib
   notes.py                    # sesje bez nagrania: notatki MG (<nazwa>.notatki.md), obecni, nazwa sesji, adnotacja; stdlib
   campaigns.py                # Campaign (system, opis, postacie graczy, słownik), odczyt/zapis kampanie.toml, session_date()
   voices.py                   # odciski głosu (.glosy.json), profile głosów kampanii, podpowiedzi imion; tylko stdlib
@@ -68,8 +69,8 @@ src/rpg_chronicler/
   web/                        # okno programu (HTML): server.py (http.server na 127.0.0.1, losowy port i klucz X-Token,
                               #   sprawdzanie Host), api.py / session_api / campaign_api / recording_api / prompts_api
                               #   (dane jako JSON), text.py (logika bez HTTP: stan sesji, formatowanie, Markdown),
-                              #   environment.py (sprawdzenie .venv w tle → baner), record_api.py (nagrywanie), sync_api.py (synchronizacja kampanii w tle), tasks.py (CLI w podprocesie, postęp),
-                              #   static/ (index.html, style.css, app.js, sesja.js, kampanie.js, nagranie.js, prompty.js, nagrywanie.js, synchronizacja.js),
+                              #   environment.py (sprawdzenie .venv w tle → baner), record_api.py (nagrywanie), plans_api.py (plany i tryb sesji), sync_api.py (synchronizacja kampanii w tle), tasks.py (CLI w podprocesie, postęp),
+                              #   static/ (index.html, style.css, app.js, sesja.js, kampanie.js, nagranie.js, prompty.js, nagrywanie.js, synchronizacja.js, plan.js),
                               #   __main__.py (okno: pywebview → okno_gtk.py na systemowym Pythonie z WebKit 6 → przeglądarka)
   prompts/                    # szablony .md + render(name, **pola) (str.format → klamry trzeba podwajać)
                               #   custom.py: zmiany użytkownika (okno „Prompty AI”), catalog.py: opisy promptów i pól
@@ -171,6 +172,12 @@ Słownik budowany z AI: `glossary KAMPANIA` (wszystkie kroniki) i automatycznie 
 ## Synchronizacja danych kampanii
 
 Dane kampanii (`kampanie.toml`, `kampanie/` - miejsce na przygotowania z kolejnych etapów rozbudowy: plany, karty, mapy, muzyka - i `obrazy/`, wszystko w `TXT_DIR` / `RCLONE_TXT_REMOTE`) edytuje się na kilku komputerach (stacjonarny + Surface), więc **nie** idą zwykłym `rclone copy --update` (`drive.CAMPAIGN_EXCLUDES`), tylko przez `storage/campaign_sync.py`: stan z ostatniej synchronizacji (MD5 każdego pliku) w `~/.local/share/rpg-chronicler/synchronizacja/<klucz>.json` - osobno na każdym komputerze. Zmiana po jednej stronie → kopia na drugą; usunięcie → usunięcie po drugiej (Drive: kosz, lokalnie: `kosz-synchronizacji/`); zmiana po obu → **konflikt** (obie wersje zostają, wersja z Drive w `~/.cache/rpg-chronicler/konflikty/`, rozstrzyga użytkownik: moja / z Drive / obie - „obie” zapisuje wersję z Drive obok jako `nazwa (z Drive RRRR-MM-DD).ext`); zmiana wygrywa z usunięciem. Bezpieczniki: brak sieci = nic się nie zmienia; ≥ 4 usunięcia i ponad połowa znanych plików = przerwanie (`--force`); blokada plikiem `.lock` (okno i zadanie CLI naraz). Lista z Drive: `rclone lsjson --hash md5`, kopiowanie partiami (`--files-from-raw`, `--checksum`). Uruchamiają ją `sync`, `upload` (więc i `run`), `sync-campaigns` i okno (w tle przy starcie - `google_drive.synchronizuj_kampanie`, menu ☰, pasek konfliktów i okno rozstrzygania). **Nowe dane przygotowań zapisuj jako małe osobne pliki w `kampanie/<Kampania>/`** - konflikt dotyczy wtedy jednego elementu, a nie całej kampanii; edytor w oknie powinien przy zapisie sprawdzać, czy plik nie zmienił się pod nim (synchronizacja w tle mogła go podmienić). Testy: `tests/test_campaign_sync.py` (`FolderRemote` zamiast Drive; prawdziwe polecenia rclone na lokalnych folderach, gdy rclone jest).
+
+## Plany sesji i tryb sesji
+
+Rozbudowa w „kombajn” do prowadzenia sesji (etap 2). **Plan sesji** (`session_plans.py`, okno: „+” → „Zaplanuj sesję…”, grupa „Zaplanowane” na liście sesji, zakładka „Plan” nagranej sesji z planem; `web/plans_api.py` + `static/plan.js`) leży w `TXT_DIR/kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/`: `plan.md` (tytuł, kolejność scen, cel i notatki) i `sceny/<id>.md` (tytuł, przypięte hasła kampanii, rozegrana, treść Markdown) - nagłówek TOML między `+++`. Nazwa planu = nazwa przyszłego nagrania, więc plan łączy się z sesją. Nowa scena **nie** zmienia `plan.md` (kolejność = lista z `plan.md`, potem sceny spoza niej wg `utworzono`), żeby dodawanie scen na dwóch komputerach nie dawało konfliktów synchronizacji. Zapisy sprawdzają wersję (MD5) wczytaną przez edytor (`VersionConflict` → okno pyta: moja czy tamta). Okno zapisuje samo po 1,2 s bez pisania; **jedna kolejka na plik** (zapisy po kolei, zawsze pełny stan modelu - wcześniej przypięcie hasła zastępowało niezapisany tekst sceny), `flushPlan` przed zmianą widoku i zamknięciem okna, a `refresh` nie przerysowuje edytora w trakcie pisania (`planEditing`). Plan trafia do AI przy kronice (`context.campaign_context`, blok `<plan_sesji>` z zastrzeżeniem „zamierzenia, nie przebieg”; `session_plans.prompt_text`, do 8000 znaków).
+
+**Tryb sesji** („Rozpocznij sesję” na planie; `#session-mode` na cały ekran, duże cele pod dotyk Surface): sceny po lewej, treść sceny i karty przypiętych haseł (opis + zdjęcie, dotknięcie = zdjęcie na cały ekran), „Oznacz jako rozegraną” (przechodzi do następnej), nagrywanie pod nazwą planu (mikrofon z ustawień), „Zakończ sesję” (stop i obróbka nagrania, synchronizacja kampanii). Serwer pamięta tryb sesji (`plans_api.session_mode`, wraca po przeładowaniu strony) i **odmawia ciężkich zadań** (`HEAVY_COMMANDS`: AI, transkrypcja) bez potwierdzenia (`{"heavy": true}` → okno pyta, potem `force`) - na Surface z 8 GB RAM transkrypcja i AI w trakcie gry by przeszkadzały. Testy: `tests/test_session_plans.py`.
 
 ## Pamięć kampanii
 

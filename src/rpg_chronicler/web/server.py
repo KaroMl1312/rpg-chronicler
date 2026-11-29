@@ -19,9 +19,10 @@ from urllib.parse import parse_qs, urlparse
 
 from ..config import IS_WINDOWS
 from ..recording import RecordingError
+from ..session_plans import PlanError
 from ..storage.campaign_sync import SyncError
 from ..session import SessionNotFound
-from . import api, campaign_api, environment, prompts_api, record_api, recording_api, session_api, sync_api
+from . import api, campaign_api, environment, plans_api, prompts_api, record_api, recording_api, session_api, sync_api
 from .tasks import TaskRunner
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -47,7 +48,7 @@ class App:
     def routes(self) -> dict:
         r = self.runner
         return {
-            ("GET", "/api/state"): lambda q, b: {**api.state(), "task": r.snapshot(10 ** 12)},
+            ("GET", "/api/state"): lambda q, b: self._state(),
             ("GET", "/api/session"): lambda q, b: api.session_detail(q["name"]),
             ("GET", "/api/transcript"): lambda q, b: api.transcript(q["name"]),
             ("GET", "/api/settings"): lambda q, b: api.settings_payload(),
@@ -55,7 +56,7 @@ class App:
             ("POST", "/api/key"): lambda q, b: api.save_key(b["name"], b.get("value", "")),
             ("GET", "/api/changelog"): lambda q, b: api.changelog_html(),
             ("GET", "/api/task"): lambda q, b: r.snapshot(int(q.get("since", 0))),
-            ("POST", "/api/task"): lambda q, b: {"error": r.start(b["title"], [str(a) for a in b["args"]])},
+            ("POST", "/api/task"): lambda q, b: self._start_task(b),
             ("POST", "/api/task/cancel"): lambda q, b: r.cancel() or {"ok": True},
             ("POST", "/api/open"): lambda q, b: self._open(b["path"]),
             ("POST", "/api/open-session-file"): lambda q, b: self._open_session_file(b["name"], b["kind"]),
@@ -108,12 +109,35 @@ class App:
             ("POST", "/api/sync"): lambda q, b: sync_api.start(),
             ("GET", "/api/sync/conflict"): lambda q, b: sync_api.conflict(q["path"]),
             ("POST", "/api/sync/resolve"): lambda q, b: sync_api.resolve(b["path"], b["keep"]),
+            ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),
+            ("GET", "/api/plan/name"): lambda q, b: plans_api.suggest_name(q.get("campaign", ""), q.get("date", "")),
+            ("POST", "/api/plan/create"): lambda q, b: plans_api.create(b["campaign"], b["date"], b.get("title", "")),
+            ("POST", "/api/plan"): lambda q, b: plans_api.save_plan(b["name"], b["title"], b["body"], b["version"],
+                                                                     b.get("scenes")),
+            ("POST", "/api/plan/order"): lambda q, b: plans_api.reorder(b["name"], b["scenes"], b["version"]),
+            ("POST", "/api/plan/delete"): lambda q, b: plans_api.delete_plan(b["name"]),
+            ("POST", "/api/scene/add"): lambda q, b: plans_api.add_scene(b["name"], b.get("title", "")),
+            ("POST", "/api/scene"): lambda q, b: plans_api.save_scene(b["name"], b["id"], b["version"], b),
+            ("POST", "/api/scene/delete"): lambda q, b: plans_api.delete_scene(b["name"], b["id"]),
+            ("POST", "/api/session-mode"): lambda q, b: plans_api.set_session_mode(b.get("name")),
             ("GET", "/api/environment"): lambda q, b: {"done": environment.done(), "status": environment.status()},
             ("GET", "/api/prompts"): lambda q, b: prompts_api.prompt_list(),
             ("GET", "/api/prompt"): lambda q, b: prompts_api.prompt(q["name"]),
             ("POST", "/api/prompt"): lambda q, b: prompts_api.save(b["name"], b["text"]),
             ("POST", "/api/prompt/reset"): lambda q, b: prompts_api.reset(b["name"]),
         }
+
+    def _state(self) -> dict:
+        data = {**api.state(), "task": self.runner.snapshot(10 ** 12)}
+        data["planned"] = plans_api.planned_items({s["name"] for s in data["sessions"]})
+        data["session_mode"] = plans_api.session_mode["name"]
+        return data
+
+    def _start_task(self, body: dict) -> dict:
+        args = [str(a) for a in body["args"]]
+        if plans_api.blocked(args) and not body.get("force"):
+            return {"error": "Trwa tryb sesji: zadania AI i transkrypcja zajmują dużo pamięci.", "heavy": True}
+        return {"error": self.runner.start(body["title"], args)}
 
     def _open(self, path: str) -> dict:
         if not api.openable(path):
@@ -203,7 +227,7 @@ def make_handler(app: App, port_holder: list):
                     return self._error(HTTPStatus.BAD_REQUEST, "Niepoprawny JSON")
             try:
                 self._json(route(query, body))
-            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError) as e:
+            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError, PlanError) as e:
                 self._error(HTTPStatus.BAD_REQUEST, str(e.args[0]) if e.args else str(e))
             except Exception as e:  # błąd programu - komunikat do okna, szczegóły w konsoli
                 import traceback

@@ -5,7 +5,7 @@ tekst od AI jest najpierw escapowany, żeby nie mógł wstawić do okna własneg
 """
 import os
 
-from .. import chronicle, envfile, notes, settings
+from .. import chronicle, envfile, notes, session_plans, settings
 from ..campaigns import campaign_key
 from ..config import (CAMPAIGN_MEMORY, CHRONICLE_BRIEF, CHRONICLE_QUOTES, CHRONICLE_TWO_STEP, CLAUDE_CODE_MODEL,
                       DIARIZATION_ENGINE, GLOSSARY_PROPOSALS, LLM_PROVIDER, MODEL_SIZE, RCLONE_AUDIO_REMOTE,
@@ -44,7 +44,8 @@ def find_session(name: str) -> Session:
 def session_item(session: Session) -> dict:
     stage, done = session_stage(session)
     return {"name": session.name, "campaign": session_campaign(session), "stage": stage, "done": done,
-            "discord": chronicle.discord_state(session), "notes": session.has_notes and not session.has_transcript}
+            "discord": chronicle.discord_state(session), "notes": session.has_notes and not session.has_transcript,
+            "plan": session_plans.exists(session.name)}
 
 
 def state() -> dict:
@@ -96,6 +97,7 @@ def session_detail(name: str) -> dict:
         "has_transcript": session.has_transcript,
         "has_notes": session.has_notes,
         "from_notes": from_notes,
+        "plan": session_plans.exists(session.name),
         "has_speakers": session.has_speakers,
         "has_summary": session.has_summary,
         "info": info,

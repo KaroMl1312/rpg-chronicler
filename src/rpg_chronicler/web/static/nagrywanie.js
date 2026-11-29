@@ -31,6 +31,7 @@ function levelMeter() {
 function addSessionMenu(e) {
   e.stopPropagation();
   popover(e.currentTarget, [
+    { label: "Zaplanuj sesję…", onclick: planDialog },
     { label: "Nagraj sesję…", onclick: recordDialog, disabled: recordingActive() },
     { label: "Dodaj sesję z notatek…", onclick: () => notesDialog() },
   ]);
@@ -170,6 +171,7 @@ async function updateRecording() {
   const was = capture.status && capture.status.recording ? capture.status.name : null;
   capture.status = s;
   renderRecording();
+  updateSessionRecording();
   if (was && !s.recording && !capture.stopping) {
     // ffmpeg zakończył się sam: odłączony mikrofon, błąd urządzenia, brak miejsca
     ask("Nagrywanie zostało przerwane", `Nagrywanie ${was} zatrzymało się samo${s.error ? `: ${s.error}` : ""}. `

@@ -1,0 +1,266 @@
+"""Plany sesji: przygotowanie MG przed sesją (cel, notatki, sceny z przypiętymi hasłami kampanii).
+
+Pliki w folderze transkrypcji (synchronizowane dwukierunkowo, storage/campaign_sync):
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/plan.md         tytuł, kolejność scen, notatki ogólne
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, treść
+Każda scena w osobnym pliku, a nowa scena nie zmienia plan.md (kolejność = lista z plan.md, potem sceny spoza niej
+wg daty utworzenia) - dodanie sceny na jednym komputerze i edycja innej na drugim nie dają konfliktu.
+Nagłówek pliku to TOML między liniami `+++`. Zapis sprawdza wersję (MD5) pliku, który edytor wczytał - synchronizacja
+w tle mogła go w międzyczasie podmienić. Nazwa planu = nazwa przyszłej sesji, więc plan łączy się z nagraniem
+i trafia do AI przy kronice (`prompt_text`). Tylko stdlib.
+"""
+import datetime
+import hashlib
+import os
+import re
+import secrets
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import session as _session
+from .campaigns import campaign_key, session_date
+
+FRONT = "+++"
+PROMPT_LIMIT = 8000          # znaków planu w prompcie kroniki
+SCENE_ID_RE = re.compile(r"^[a-z0-9-]{3,40}$")
+
+
+class PlanError(ValueError):
+    pass
+
+
+class VersionConflict(PlanError):
+    """Plik zmienił się od wczytania (np. synchronizacja z innego komputera)."""
+
+
+# --- format pliku ---
+
+def _toml_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    text = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
+    return f'"{text}"'
+
+
+def write_document(meta: dict, body: str) -> str:
+    lines = [FRONT] + [f"{key} = {_toml_value(value)}" for key, value in meta.items()] + [FRONT]
+    return "\n".join(lines) + "\n" + body.strip("\n") + ("\n" if body.strip() else "")
+
+
+def read_document(text: str) -> tuple[dict, str]:
+    if text.startswith(FRONT + "\n"):
+        end = text.find("\n" + FRONT, len(FRONT))
+        if end != -1:
+            try:
+                meta = tomllib.loads(text[len(FRONT) + 1:end])
+            except tomllib.TOMLDecodeError:
+                meta = {}
+            return meta, text[end + len(FRONT) + 2:].strip("\n")
+    return {}, text
+
+
+def version_of(path: Path) -> str:
+    try:
+        return hashlib.md5(path.read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return ""
+
+
+def _write(path: Path, text: str, expected: str | None) -> str:
+    """Zapis atomowy; `expected` = wersja wczytana przez edytor (None = bez sprawdzania)."""
+    if expected is not None and version_of(path) != expected:
+        raise VersionConflict(f"Plik {path.name} zmienił się w międzyczasie (np. synchronizacja z innego komputera).")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.part")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    os.replace(tmp, path)
+    return version_of(path)
+
+
+# --- model ---
+
+@dataclass
+class Scene:
+    id: str
+    title: str = ""
+    body: str = ""
+    entries: list[str] = field(default_factory=list)   # przypięte hasła kampanii (BN-i, miejsca, przeciwnicy…)
+    played: bool = False
+    created: str = ""
+    version: str = ""
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "title": self.title, "body": self.body, "entries": self.entries,
+                "played": self.played, "version": self.version}
+
+
+@dataclass
+class Plan:
+    name: str
+    title: str = ""
+    body: str = ""
+    order: list[str] = field(default_factory=list)
+    scenes: list[Scene] = field(default_factory=list)
+    version: str = ""
+
+    @property
+    def campaign(self) -> str:
+        return campaign_key(self.name) or ""
+
+    def to_dict(self) -> dict:
+        return {"name": self.name, "campaign": self.campaign, "title": self.title, "body": self.body,
+                "version": self.version, "scenes": [s.to_dict() for s in self.scenes]}
+
+
+def plans_root() -> Path:
+    return Path(_session.TXT_DIR) / "kampanie"
+
+
+def plan_dir(name: str) -> Path:
+    key = campaign_key(name)
+    if not key:
+        raise PlanError(f"Nazwa {name} nie ma kampanii (Kampania_RRMMDD).")
+    return plans_root() / key / "sesje" / name
+
+
+def _check_name(name: str) -> None:
+    if not re.match(r"^[^\\/:*?\"<>|\s.][^\\/:*?\"<>|\s]*$", name or "") or session_date(name) is None:
+        raise PlanError(f"Nazwa planu {name} musi wyglądać jak nazwa sesji: Kampania_RRMMDD.")
+
+
+def exists(name: str) -> bool:
+    try:
+        return (plan_dir(name) / "plan.md").is_file()
+    except PlanError:
+        return False
+
+
+def list_plans(campaign: str | None = None) -> list[str]:
+    """Nazwy sesji z planem (od najnowszej daty)."""
+    root = plans_root()
+    keys = [campaign] if campaign else ([p.name for p in root.iterdir() if p.is_dir()] if root.is_dir() else [])
+    names = [d.name for key in keys for d in (root / key / "sesje").glob("*") if (d / "plan.md").is_file()]
+    return sorted(names, key=lambda n: (session_date(n) or datetime.date.min, n), reverse=True)
+
+
+def _read_scene(path: Path) -> Scene:
+    meta, body = read_document(path.read_text(encoding="utf-8"))
+    entries = meta.get("hasla", [])
+    return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body,
+                 entries=[str(e) for e in entries] if isinstance(entries, list) else [],
+                 played=bool(meta.get("rozegrana", False)), created=str(meta.get("utworzono", "")),
+                 version=version_of(path))
+
+
+def load(name: str) -> Plan:
+    folder = plan_dir(name)
+    path = folder / "plan.md"
+    if not path.is_file():
+        raise PlanError(f"Nie ma planu sesji {name}.")
+    meta, body = read_document(path.read_text(encoding="utf-8"))
+    order = [str(i) for i in meta.get("sceny", []) if isinstance(i, str)] if isinstance(meta.get("sceny"), list) else []
+    scenes = {p.stem: _read_scene(p) for p in sorted((folder / "sceny").glob("*.md")) if SCENE_ID_RE.match(p.stem)}
+    ordered = [scenes.pop(i) for i in order if i in scenes]
+    ordered += sorted(scenes.values(), key=lambda s: (s.created, s.id))   # nowe sceny (także z innego komputera)
+    return Plan(name=name, title=str(meta.get("tytul", "")), body=body, order=order, scenes=ordered,
+                version=version_of(path))
+
+
+def create(name: str, title: str = "") -> Plan:
+    _check_name(name)
+    if exists(name):
+        raise PlanError(f"Plan sesji {name} już istnieje.")
+    _write(plan_dir(name) / "plan.md", write_document({"tytul": title.strip(), "sceny": []}, ""), None)
+    return load(name)
+
+
+def save_plan(name: str, title: str, body: str, expected: str, order: list[str] | None = None) -> str:
+    """Tytuł, notatki i (opcjonalnie) kolejność scen - jeden plik, więc jeden zapis."""
+    plan = load(name)
+    known = [s.id for s in plan.scenes]
+    if order is not None:
+        known = [i for i in order if i in known] + [i for i in known if i not in order]
+    meta = {"tytul": title.strip(), "sceny": known}
+    return _write(plan_dir(name) / "plan.md", write_document(meta, body), expected)
+
+
+def reorder(name: str, scene_ids: list[str], expected: str) -> str:
+    plan = load(name)
+    known = {s.id for s in plan.scenes}
+    order = [i for i in scene_ids if i in known] + [s.id for s in plan.scenes if s.id not in scene_ids]
+    return _write(plan_dir(name) / "plan.md",
+                  write_document({"tytul": plan.title, "sceny": order}, plan.body), expected)
+
+
+def _scene_path(name: str, scene_id: str) -> Path:
+    if not SCENE_ID_RE.match(scene_id or ""):
+        raise PlanError(f"Zły identyfikator sceny: {scene_id}")
+    return plan_dir(name) / "sceny" / f"{scene_id}.md"
+
+
+def _scene_text(scene: Scene) -> str:
+    return write_document({"tytul": scene.title.strip(), "hasla": scene.entries, "rozegrana": scene.played,
+                           "utworzono": scene.created}, scene.body)
+
+
+def add_scene(name: str, title: str = "") -> Scene:
+    if not exists(name):
+        raise PlanError(f"Nie ma planu sesji {name}.")
+    scene = Scene(id=f"{datetime.date.today():%y%m%d}-{secrets.token_hex(3)}", title=title.strip(),
+                  created=datetime.datetime.now().isoformat(timespec="microseconds"))
+    scene.version = _write(_scene_path(name, scene.id), _scene_text(scene), None)
+    return scene
+
+
+def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None, entries=None, played=None) -> Scene:
+    """Zmienia podane pola sceny; reszta zostaje z pliku."""
+    path = _scene_path(name, scene_id)
+    if not path.is_file():
+        raise PlanError("Tej sceny już nie ma (usunięta, np. na innym komputerze).")
+    scene = _read_scene(path)
+    if title is not None:
+        scene.title = str(title)
+    if body is not None:
+        scene.body = str(body)
+    if entries is not None:
+        scene.entries = list(dict.fromkeys(str(e).strip() for e in entries if str(e).strip()))
+    if played is not None:
+        scene.played = bool(played)
+    scene.version = _write(path, _scene_text(scene), expected)
+    return scene
+
+
+def delete_scene(name: str, scene_id: str) -> None:
+    _scene_path(name, scene_id).unlink(missing_ok=True)
+
+
+def delete_plan(name: str) -> None:
+    folder = plan_dir(name)
+    for path in sorted(folder.rglob("*"), reverse=True):
+        path.unlink() if path.is_file() else path.rmdir()
+    folder.rmdir()
+
+
+# --- dla AI ---
+
+def prompt_text(name: str, limit: int = PROMPT_LIMIT) -> str:
+    """Plan jako tekst do promptu kroniki (pusty, gdy planu nie ma)."""
+    if not exists(name):
+        return ""
+    plan = load(name)
+    parts = []
+    if plan.title:
+        parts.append(f"Tytuł: {plan.title}")
+    if plan.body.strip():
+        parts.append(plan.body.strip())
+    for number, scene in enumerate(plan.scenes, 1):
+        head = f"Scena {number}: {scene.title or 'bez tytułu'}"
+        if scene.entries:
+            head += f" (przypięte: {', '.join(scene.entries)})"
+        parts.append(head + (f"\n{scene.body.strip()}" if scene.body.strip() else ""))
+    text = "\n\n".join(parts).strip()
+    return text if len(text) <= limit else text[:limit].rstrip() + "\n[…]"

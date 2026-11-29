@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.013 – 2026-11-29
+
+- **Plany sesji:** „+” nad listą sesji → „Zaplanuj sesję…”. Plan ma tytuł, cel i notatki oraz sceny - każda z opisem i przypiętymi hasłami kampanii (BN-i, miejsca, przedmioty). Sceny można przestawiać, a zmiany zapisują się same. Zaplanowane sesje są na górze listy sesji, a plan synchronizuje się między komputerami.
+- **Tryb sesji** („Rozpocznij sesję” na planie): ekran do prowadzenia gry, wygodny na dotykowym ekranie - sceny po lewej, opis sceny i karty przypiętych BN-ów ze zdjęciami (dotknij, żeby powiększyć), oznaczanie rozegranych scen, nagrywanie jednym przyciskiem i „Zakończ sesję”, które zatrzymuje i przetwarza nagranie. W trakcie sesji program pyta, zanim uruchomi zadania AI czy transkrypcję, żeby nie spowolnić komputera.
+- **Plan pomaga kronice:** AI piszące kronikę dostaje plan jako zamierzenia Mistrza Gry - lepiej rozumie sceny i poprawnie zapisuje imiona, ale opisuje tylko to, co naprawdę wydarzyło się na nagraniu.
+
 ## 1.012 – 2026-11-28
 
 - **Dane kampanii synchronizują się między komputerami bez gubienia zmian:** kampanie (słownik, opisy, postacie), zdjęcia haseł i przygotowania. Zmiana z jednego komputera trafia na drugi, usunięcie też (do kosza). Gdy ten sam plik zmienisz na dwóch komputerach, program niczego nie nadpisze - pokaże obie wersje obok siebie i zapyta, którą zostawić.
