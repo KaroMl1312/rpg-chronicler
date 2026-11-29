@@ -5,6 +5,7 @@ Pliki w folderze transkrypcji (synchronizowane dwukierunkowo, storage/campaign_s
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, muzyka, treść
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/obrazy/<plik>   obrazki scen (mapy, listy, ilustracje dla graczy)
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/notatki.md      notatki robocze MG pisane w trakcie sesji
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/walka.json      stan okna walki (combat.py)
 Każda scena w osobnym pliku, a nowa scena nie zmienia plan.md (kolejność = lista z plan.md, potem sceny spoza niej
 wg daty utworzenia) - dodanie sceny na jednym komputerze i edycja innej na drugim nie dają konfliktu.
 Nagłówek pliku to TOML między liniami `+++`. Zapis sprawdza wersję (MD5) pliku, który edytor wczytał - synchronizacja
@@ -331,7 +332,8 @@ def _remove_unused_images(name: str, filenames: list[str]) -> None:
     """Usuwa pliki obrazków, których nie używa już żadna scena planu."""
     if not filenames:
         return
-    used = {i for s in load(name).scenes for i in s.images}
+    from . import combat   # mapka walki też używa obrazków planu
+    used = {i for s in load(name).scenes for i in s.images} | {combat.map_image(name)}
     for filename in filenames:
         if filename not in used:
             image_file(name, filename).unlink(missing_ok=True)

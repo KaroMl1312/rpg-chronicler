@@ -251,7 +251,7 @@ textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.5; }
 
 /* --- menu --- */
 .popover { position: fixed; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-           box-shadow: var(--shadow); padding: 6px; min-width: 220px; z-index: 50; }
+           box-shadow: var(--shadow); padding: 6px; min-width: 220px; z-index: 70; }
 .popover .sep { height: 1px; background: var(--border); margin: 6px 4px; }
 .popover .label { font-size: 12px; color: var(--dim); padding: 4px 10px; font-weight: 700; }
 .popover button { display: flex; width: 100%; text-align: left; border: none; background: transparent;
@@ -489,9 +489,70 @@ body.in-session #app { visibility: hidden; }
 
 /* notatki robocze w trybie sesji: w środkowej kolumnie pod sceną (scena przewija się nad nimi) */
 .sm-center { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sm-notes { height: 40%; min-height: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px;
-            border-top: 1px solid var(--border); padding: 8px 28px 12px; }
+.sm-notes { height: 40%; min-height: 90px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px;
+            padding: 2px 28px 12px; }
 .sm-notes-head { display: flex; align-items: center; gap: 6px; }
 .sm-notes-head .btn { min-height: 40px; }
 .sm-notes-text { flex: 1; width: 100%; box-sizing: border-box; resize: none; font-size: 16px; line-height: 1.45; }
 .sm-bar .btn.active { background: var(--selected); }
+
+/* okno walki (tryb sesji) */
+.cb { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cb-head { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cb-head .btn { min-height: 44px; }
+.cb-head .grow, .cb-line .grow, .cb-tools .grow { flex: 1; }
+.cb-round { font-size: 20px; }
+.cb-body { flex: 1; min-height: 0; display: flex; }
+.cb-list { width: 400px; flex-shrink: 0; overflow-y: auto; padding: 8px; border-right: 1px solid var(--border);
+           display: flex; flex-direction: column; gap: 6px; }
+.cb-row { border: 1px solid var(--border); border-left: 5px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+.cb-row.side-gracze { border-left-color: #3584e4; }
+.cb-row.side-sojusznicy { border-left-color: #26a269; }
+.cb-row.side-wrogowie { border-left-color: var(--danger); }
+.cb-row.active { background: var(--selected); box-shadow: 0 0 0 2px var(--accent); }
+.cb-row.down { opacity: 0.55; }
+.cb-row.down .cb-name { text-decoration: line-through; }
+.cb-line { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 2px 0; }
+.cb-name { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-init { width: 58px; text-align: center; font-size: 16px; -moz-appearance: textfield; }
+.cb-init::-webkit-inner-spin-button, .cb-init::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sm-center.combat .sm-notes { min-height: 90px; }
+.cb-side { width: 18px; height: 18px; border-radius: 9px; border: none; cursor: pointer; padding: 0; flex-shrink: 0; }
+.side-gracze .cb-side { background: #3584e4; }
+.side-sojusznicy .cb-side { background: #26a269; }
+.side-wrogowie .cb-side { background: var(--danger); }
+.cb-pm { min-width: 40px; min-height: 38px; padding: 0 6px; }
+.cb-hp { min-width: 64px; min-height: 38px; font-weight: 700; font-size: 16px; }
+.cb-cond { cursor: pointer; font-size: 13px; background: color-mix(in srgb, #f6d32d 25%, var(--bg)); }
+.cb-count { width: 60px; }
+.cb-log { margin-top: 6px; font-size: 13.5px; }
+.cb-log ol { margin: 4px 0; padding-left: 22px; color: var(--dim); }
+.cb-board { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cb-tools { display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex-wrap: wrap; }
+.cb-colors { display: inline-flex; gap: 6px; }
+.cb-color { width: 34px; height: 34px; border-radius: 17px; border: 2px solid var(--border); cursor: pointer; }
+.cb-color.active { box-shadow: 0 0 0 3px var(--accent); }
+.cb-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; }
+.cb-stage { position: relative; touch-action: none; }
+.cb-stage.grid { background-color: #f4f1ea; background-image: linear-gradient(#d9d3c7 1px, transparent 1px),
+                 linear-gradient(90deg, #d9d3c7 1px, transparent 1px); background-size: 40px 40px; }
+.cb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; user-select: none; pointer-events: none; }
+.cb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.cb-tokens { position: absolute; inset: 0; pointer-events: none; }
+.cb-token { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 20px; pointer-events: auto;
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff;
+            border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; user-select: none; }
+.cb-token.side-gracze { background: #3584e4; }
+.cb-token.side-sojusznicy { background: #26a269; }
+.cb-token.side-wrogowie { background: #c01c28; }
+.cb-token.active { box-shadow: 0 0 0 4px #f6d32d, 0 1px 4px rgba(0, 0, 0, 0.5); }
+.cb-token.down { opacity: 0.45; }
+@media (max-width: 900px) {
+  .cb-body { flex-direction: column; }
+  .cb-list { width: auto; max-height: 40%; border-right: none; border-bottom: 1px solid var(--border); }
+}
+.sm-scene.sm-add { color: var(--accent); font-weight: 600; justify-content: center; border: 1px dashed var(--border); margin-top: 6px; }
+.sm-split { flex-shrink: 0; height: 18px; cursor: row-resize; touch-action: none; display: flex; align-items: center;
+            justify-content: center; border-top: 1px solid var(--border); }
+.sm-split::after { content: ""; width: 56px; height: 5px; border-radius: 3px; background: var(--border); }
+.sm-split:hover::after, .sm-split.dragging::after { background: var(--accent); }

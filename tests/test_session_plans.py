@@ -1,7 +1,7 @@
 """Plany sesji: pliki, kolejność scen, wersje przy zapisie, tekst dla AI, okno i tryb sesji."""
 import pytest
 
-from rpg_chronicler import campaigns, context, session_plans as sp
+from rpg_chronicler import campaigns, config, context, session_plans as sp
 from rpg_chronicler.session import list_sessions
 from rpg_chronicler.web import plans_api
 
@@ -106,6 +106,7 @@ def test_scene_tracks_and_images(workspace):
 def test_plan_api_new_entry_and_scene_image(workspace, monkeypatch):
     import base64
     monkeypatch.setattr(campaigns, "load_campaigns", load_campaigns)
+    monkeypatch.setattr(config, "TXT_DIR", str(workspace.dirs["txt"]))   # plik kampanii tylko w tym teście
     plans_api.create("Warhammer", "2026-12-04")
     scene = plans_api.add_scene("Warhammer_261204", "Most")
     added = plans_api.add_entry("Warhammer_261204", "  Troll  Gruby ", "przeciwnicy", "Śmierdzi.")

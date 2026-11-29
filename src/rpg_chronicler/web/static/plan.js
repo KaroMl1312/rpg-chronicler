@@ -471,7 +471,9 @@ function renderSessionMode() {
     ...data.scenes.map((s, i) => el("button", { class: `sm-scene${s.id === plans.scene ? " active" : ""}${s.played ? " played" : ""}`,
       onclick: () => { plans.scene = s.id; renderSessionMode(); sceneMusic(data, s); } },
       el("span", { class: "scene-number" }, i + 1), el("span", { class: "sm-scene-title" }, s.title || `Scena ${i + 1}`),
-      s.played ? el("span", { class: "sm-check", html: ICONS.check }) : null)));
+      s.played ? el("span", { class: "sm-check", html: ICONS.check }) : null)),
+    el("button", { class: "sm-scene sm-add", title: "Gracze poszli gdzie indziej? Dodaj scenę zaraz za bieżącą",
+                   onclick: () => improviseScene(data) }, "+ Scena w locie"));
   const scene = data.scenes.find((s) => s.id === plans.scene);
   let main;
   if (!scene) {
@@ -494,6 +496,7 @@ function renderSessionMode() {
     const hasMusic = (scene.tracks || []).length || scene.music;
     main = el("article", { class: "sm-main" },
       el("div", { class: "sm-scene-head" }, el("h2", {}, scene.title || `Scena ${data.scenes.indexOf(scene) + 1}`),
+         button("✎", () => improviseScene(data, scene), "btn", { title: "Popraw tytuł i opis sceny" }),
          hasMusic ? button("♪ Muzyka sceny", () => sceneMusic(data, scene, true), "btn", { title: "Włącz muzykę tej sceny od początku" }) : null,
          played),
       scene.html ? el("div", { class: "chronicle", html: scene.html }) : el("p", { class: "hint" }, "Scena bez opisu."),
@@ -509,16 +512,100 @@ function renderSessionMode() {
       el("b", { class: "sm-name" }, data.title ? `${data.name} · ${data.title}` : data.name),
       el("span", { class: "grow" }),
       musicPanel(data.campaign, data.playlists),
+      button("⚔ Walka", () => { plans.view = plans.view === "combat" ? "scene" : "combat"; renderSessionMode(); },
+             `btn${plans.view === "combat" ? " active" : ""}`, { title: "Okno walki: inicjatywa, punkty życia, mapka" }),
       button("📝 Notatki", () => { plans.notesOpen = !plans.notesOpen; saveNotesOpen(); renderSessionMode(); },
              `btn${plans.notesOpen ? " active" : ""}`, { title: "Pokaż lub ukryj notatki robocze" }),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
       button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
-    el("div", { class: "sm-body" }, list,
-       el("div", { class: "sm-center" }, main, plans.notesOpen ? plans.notesPanel : null)));
+    el("div", { class: "sm-body" }, plans.view === "combat" ? null : list,
+       el("div", { class: `sm-center${plans.view === "combat" ? " combat" : ""}` }, plans.view === "combat" ? combatMain(data) : main,
+          plans.notesOpen ? notesSplitter() : null, plans.notesOpen ? sizedNotes() : null)));
+}
+
+// Ruchomy podział scena/walka ↔ notatki (osobno dla sceny i walki, pamiętany w przeglądarce)
+function notesKey() { return plans.view === "combat" ? "sm-notes-h-walka" : "sm-notes-h"; }
+
+function notesShare() {
+  let value = NaN;
+  try { value = parseFloat(localStorage.getItem(notesKey())); } catch (e) { /* bez pamięci przeglądarki */ }
+  return value >= 0.1 && value <= 0.9 ? value : (plans.view === "combat" ? 0.22 : 0.4);
+}
+
+function sizedNotes() {
+  plans.notesPanel.style.height = `${notesShare() * 100}%`;
+  return plans.notesPanel;
+}
+
+function notesSplitter() {
+  const handle = el("div", { class: "sm-split", title: "Przeciągnij, żeby zmienić wysokość notatek" });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("dragging");
+    const box = handle.parentElement.getBoundingClientRect();
+    let share = notesShare();
+    const move = (ev) => {
+      share = Math.min(0.9, Math.max(0.1, (box.bottom - ev.clientY) / box.height));
+      plans.notesPanel.style.height = `${share * 100}%`;
+    };
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      handle.classList.remove("dragging");
+      try { localStorage.setItem(notesKey(), String(Math.round(share * 1000) / 1000)); } catch (err) { /* jw. */ }
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+  return handle;
+}
+
+// Okno walki zamiast sceny (pierwsze wejście wczytuje stan walki z planu)
+function combatMain(data) {
+  if (fight.view && fight.name === data.name) return fight.view;
+  combatView(data).then((view) => { if (view && plans.view === "combat") renderSessionMode(); });
+  return el("div", { class: "sm-main hint" }, "Wczytywanie walki…");
 }
 
 function saveNotesOpen() {
   try { localStorage.setItem("sm-notes-open", plans.notesOpen ? "1" : "0"); } catch (e) { /* bez pamięci przeglądarki */ }
+}
+
+// Scena dodana albo poprawiona w trakcie gry (gracze poszli gdzie indziej niż w planie)
+function improviseScene(data, scene = null) {
+  const title = el("input", { type: "text", value: scene ? scene.title : "", placeholder: "np. Nieplanowana wizyta w świątyni" });
+  const body = el("textarea", { class: "card-notes", placeholder: "Co tu jest, kto, co gracze mogą znaleźć… (opcjonalnie)" },
+                  scene ? scene.body : "");
+  const error = el("div", { class: "error-text" });
+  const save = button(scene ? "Zapisz" : "Dodaj i otwórz", async () => {
+    try {
+      let target = scene;
+      if (!target) {
+        target = await api("/api/scene/add", { name: data.name, title: title.value });
+        const at = data.scenes.findIndex((x) => x.id === plans.scene);
+        data.scenes.splice(at + 1, 0, target);     // zaraz za bieżącą sceną (przy „Cel i notatki” - na początku)
+        const r = await api("/api/plan/order", { name: data.name, scenes: data.scenes.map((x) => x.id), version: data.version });
+        if (r.conflict) toast("Kolejność scen zmieniła się na innym komputerze - nowa scena jest na końcu.");
+        else data.version = r.version;
+      }
+      if (scene || body.value.trim()) {
+        const r = await api("/api/scene", { name: data.name, id: target.id, version: target.version, title: title.value, body: body.value });
+        if (r.conflict) { error.textContent = "Scena zmieniła się na innym komputerze - spróbuj ponownie."; plans.mode = r.plan; renderSessionMode(); return; }
+        Object.assign(target, { title: r.title, body: r.body, html: r.html, version: r.version });
+      }
+      plans.scene = target.id;
+    } catch (e) { error.textContent = e.message; return; }
+    dialog.close();
+    renderSessionMode();
+  }, "btn suggested");
+  const dialog = openDialog(scene ? "Popraw scenę" : "Nowa scena w trakcie gry", [
+    el("div", { class: "field" }, el("label", {}, "Tytuł"), title),
+    el("div", { class: "field" }, el("label", {}, "Opis"), body), error,
+  ], { footer: [button("Anuluj", () => dialog.close()), save] });
+  title.focus();
 }
 
 function entryCard(campaign, entry) {
@@ -577,6 +664,8 @@ async function exitSessionMode() {
   if (musicView.status && musicView.status.running) await musicCommand("stop");   // muzyka nie gra po wyjściu z sesji
   plans.mode = null;
   plans.notesPanel = null;
+  plans.view = "scene";
+  resetCombatView();
   $("#session-mode").hidden = true;
   document.body.classList.remove("in-session");
   refresh();

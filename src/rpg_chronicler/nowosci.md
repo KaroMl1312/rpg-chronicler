@@ -1,5 +1,14 @@
 # Nowości
 
+## 1.018 – 2026-11-29
+
+- **Okno walki** w trybie sesji (przycisk „⚔ Walka”): uczestnicy z drużyny, ze sceny albo wpisani ręcznie (np. „Goblin × 3”) - punkty życia i inicjatywa przychodzą z kart haseł. Kolejność wg inicjatywy, „Następny ▶” prowadzi tury i liczy rundy.
+- Punkty życia przyciskami −5 / −1 / +1 / +5 (dotknięcie liczby pozwala wpisać dokładną), stany (powalony, ogłuszony, krwawi…) jako znaczniki, kolor strony (drużyna, sojusznik, wróg) zmienia się dotknięciem kropki.
+- **Mapka bitewna:** tło z obrazka sceny albo kratka, rysowanie palcem lub piórem w kilku kolorach (biały = gumka, „Cofnij”), okrągłe znaczniki uczestników do przesuwania; znacznik tego, kto ma turę, świeci.
+- „Zakończ walkę” dopisuje log walki (obrażenia, stany, kto padł, PŻ po walce) do notatek sesji - trafi z nimi do AI przy kronice. Stan walki zapisuje się sam i przetrwa ponowne uruchomienie programu.
+- **Scena w locie:** gdy gracze pójdą gdzie indziej niż w planie, „+ Scena w locie” pod listą scen w trybie sesji dodaje nową scenę zaraz za bieżącą i od razu ją otwiera; „✎” przy scenie poprawia jej tytuł i opis bez wychodzenia z sesji.
+- Granicę między sceną (albo walką) a notatkami w trybie sesji można przeciągnąć - program pamięta wysokość notatek osobno dla sceny i dla walki.
+
 ## 1.017 – 2026-11-29
 
 - **Notatki w trakcie sesji:** w trybie sesji pod sceną, na środku ekranu, jest pole na notatki robocze (przycisk „📝 Notatki” je chowa). Zapisują się same, synchronizują między komputerami, a po sesji są w planie pod scenami. Przycisk „⏱ Czas nagrania” wstawia czas z trwającego nagrania, żeby łatwo znaleźć ten moment później.

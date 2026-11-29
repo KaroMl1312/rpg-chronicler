@@ -5,7 +5,7 @@ import binascii
 import datetime
 import os
 
-from .. import cards, music, notes, session_plans
+from .. import cards, combat, music, notes, session_plans
 from ..campaigns import GLOSSARY_CATEGORIES, campaign_for, image_path
 from ..session import list_sessions
 from .api import markdown_html
@@ -185,6 +185,19 @@ def delete_scene(name: str, scene_id: str) -> dict:
 def delete_plan(name: str) -> dict:
     session_plans.delete_plan(name)
     return {"ok": True}
+
+
+def combat_state(name: str) -> dict:
+    return {**combat.load(name), "party": combat.party(name)}
+
+
+def save_combat(name: str, state: dict) -> dict:
+    combat.save(name, state)
+    return {"ok": True}
+
+
+def combat_add(name: str, entries: list[str], count: int = 1) -> dict:
+    return {"participants": combat.participants(name, entries, count)}
 
 
 def set_session_mode(name: str | None) -> dict:
