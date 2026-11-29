@@ -117,6 +117,13 @@ def _scene_view(campaign, scene: dict) -> dict:
     return scene
 
 
+def save_notes(name: str, text: str, version: str) -> dict:
+    try:
+        return {"version": session_plans.save_notes(name, str(text), version)}
+    except session_plans.VersionConflict as e:
+        return _conflict(name, e)
+
+
 def add_scene(name: str, title: str = "") -> dict:
     return _scene_view(campaign_for(name), session_plans.add_scene(name, title).to_dict())
 

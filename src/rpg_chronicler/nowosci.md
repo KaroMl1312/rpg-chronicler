@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.017 – 2026-11-29
+
+- **Notatki w trakcie sesji:** w trybie sesji pod sceną, na środku ekranu, jest pole na notatki robocze (przycisk „📝 Notatki” je chowa). Zapisują się same, synchronizują między komputerami, a po sesji są w planie pod scenami. Przycisk „⏱ Czas nagrania” wstawia czas z trwającego nagrania, żeby łatwo znaleźć ten moment później.
+- **Notatki pomagają AI przy kronice:** imiona wymyślone na poczekaniu, obietnice czy łupy zapisane w trakcie gry AI uwzględni w kronice. Linię zaczętą od „!” (np. sekret MG) AI nie dostanie.
+- Wyjście z trybu sesji zatrzymuje muzykę.
+
 ## 1.016 – 2026-11-29
 
 - **Muzyka wpisana w scenę:** w planie sesji każda scena ma pole na link albo plik muzyki, a „+” dodaje kolejne utwory - bez zakładania playlisty. W trybie sesji wejście do sceny włącza jej muzykę w pętli, a przycisk „♪ Muzyka sceny” puszcza ją od początku. Playlistę kampanii nadal można wybrać zamiast tego.

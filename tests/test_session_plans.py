@@ -119,3 +119,24 @@ def test_plan_api_new_entry_and_scene_image(workspace, monkeypatch):
                                  {"images": [image], "tracks": ["x.ogg"], "entries": ["Troll Gruby"]})
     assert saved["images"] == [image] and saved["tracks"] == ["x.ogg"] and saved["entries"][0]["description"] == "Śmierdzi."
     assert plans_api.image_file("Warhammer_261204", image["file"]).endswith(".jpg")
+
+
+def test_session_notes(workspace):
+    sp.create("Warhammer_261204")
+    assert sp.load("Warhammer_261204").notes == ""
+    version = sp.save_notes("Warhammer_261204", "[0:12:03] Hans obiecał mapę", "")
+    plan = sp.load("Warhammer_261204")
+    assert plan.notes == "[0:12:03] Hans obiecał mapę\n" and plan.notes_version == version
+    stale = plans_api.save_notes("Warhammer_261204", "inna", "")
+    assert stale["conflict"] and stale["plan"]["notes"].startswith("[0:12:03]")
+    assert sp.save_notes("Warhammer_261204", "  ", version) == ""
+    assert not (sp.plan_dir("Warhammer_261204") / "notatki.md").exists()
+
+
+def test_session_notes_reach_chronicle_prompt(workspace):
+    sp.create("Warhammer_261204")
+    sp.save_notes("Warhammer_261204", "[0:12:03] Karczmarz nazywa się Gotfryd\n! sekret: Gotfryd to kultysta\n", "")
+    assert sp.notes_prompt_text("Warhammer_261204") == "[0:12:03] Karczmarz nazywa się Gotfryd"
+    workspace.add_transcript("Warhammer_261204", "[SPEAKER_00] [0.00s -> 2.00s] Witajcie w karczmie.")
+    ctx = context.campaign_context(list_sessions(["Warhammer_261204"])[0])
+    assert "<notatki_z_sesji>" in ctx and "Gotfryd" in ctx and "kultysta" not in ctx

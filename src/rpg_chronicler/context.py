@@ -44,6 +44,12 @@ def campaign_context(session: Session, include_previous: bool = True, material: 
                      "zrobić inaczej, sceny mogły się nie odbyć. Opisuj wyłącznie to, co wydarzyło się według "
                      f"{material}; plan pomaga zrozumieć zamiary MG i poprawnie zapisać imiona i nazwy:\n"
                      f"<plan_sesji>\n{plan}\n</plan_sesji>")
+    notes = session_plans.notes_prompt_text(session.name)
+    if notes:
+        parts.append("Notatki robocze Mistrza Gry pisane W TRAKCIE tej sesji ([g:mm:ss] = czas nagrania): krótkie zapiski "
+                     "tego, co się wydarzyło lub zostało ustalone (imiona wymyślone na poczekaniu, obietnice, łupy). "
+                     f"Użyj ich, by uzupełnić i poprawnie zapisać fakty z {material}; nie opisuj tego, co dotyczy "
+                     f"przygotowań MG, a nie gry:\n<notatki_z_sesji>\n{notes}\n</notatki_z_sesji>")
     previous = previous_session(session) if include_previous else None
     if previous is not None:
         try:

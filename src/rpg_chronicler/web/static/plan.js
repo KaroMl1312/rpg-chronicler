@@ -1,6 +1,7 @@
 // RPG Chronicles - plany sesji (przygotowanie: cel, notatki, sceny z przypiętymi hasłami) i tryb sesji przy stole.
 
-const plans = { data: null, pending: new Map(), inflight: new Map(), status: null, mode: null, scene: null };
+const plans = { data: null, pending: new Map(), inflight: new Map(), status: null, mode: null, scene: null, notesPanel: null,
+                notesOpen: (() => { try { return localStorage.getItem("sm-notes-open") !== "0"; } catch (e) { return true; } })() };
 const SAVE_DELAY = 1200;   // ms bez pisania, po których zmiany zapisują się same
 
 function scenesLabel(count) {
@@ -135,7 +136,49 @@ function planEditor(data) {
     el("h3", {}, "Sceny"),
     el("div", { class: "hint" }, "Kolejne sytuacje, które chcesz rozegrać. Przypnij do sceny BN-ów, miejsca i przedmioty "
        + "ze słownika kampanii - w trybie sesji zobaczysz ich opisy i zdjęcia. Plan trafi też do AI przy kronice."),
-    scenes, el("div", { class: "actions start" }, add));
+    scenes, el("div", { class: "actions start" }, add),
+    data.notes ? el("div", { class: "field" }, el("h3", {}, "Notatki z sesji"),
+      el("div", { class: "hint" }, "Notatki robocze pisane w trybie sesji. Trafiają do AI przy kronice, poza liniami zaczętymi od „!”."),
+      notesArea(data, "plan-body")) : null);
+}
+
+// Notatki robocze (notatki.md planu): pole tekstowe z autozapisem
+function notesArea(data, cls) {
+  const area = el("textarea", { class: cls, placeholder: "Pisz w trakcie gry: kto co obiecał, imiona wymyślone na poczekaniu, "
+                                + "co zmienić w następnej scenie… ⏱ wstawia czas nagrania. Notatki trafią do AI przy kronice - linię zaczętą od „!” AI nie dostanie." }, data.notes || "");
+  area.addEventListener("input", () => { data.notes = area.value; saveNotesFile(data, area); });
+  return area;
+}
+
+function saveNotesFile(data, area) {
+  queueSave(`notes:${data.name}`, async () => {
+    const r = await api("/api/plan/notes", { name: data.name, text: data.notes || "", version: data.notes_version || "" });
+    if (r.conflict) {
+      const answer = await ask("Notatki zmieniły się na innym komputerze", "Zapisać Twoją wersję (zastąpi tamtą) czy wczytać tamtą?",
+                               [["theirs", "Wczytaj tamtą"], ["mine", "Zapisz moją", "suggested"]]);
+      data.notes_version = r.plan.notes_version;
+      if (answer === "mine") saveNotesFile(data, area);
+      else { data.notes = r.plan.notes; area.value = data.notes; }
+      return;
+    }
+    data.notes_version = r.version;
+  });
+}
+
+// Panel notatek w trybie sesji - jeden węzeł na cały tryb (przerysowanie ekranu nie gubi kursora ani tekstu)
+function sessionNotesPanel(data) {
+  const area = notesArea(data, "sm-notes-text");
+  const stamp = button("⏱ Czas nagrania", () => {
+    const s = capture.status;
+    if (!(s && s.recording)) return toast("Nagrywanie nie trwa - czas wstawia się tylko w trakcie nagrania.");
+    const at = area.selectionStart, before = area.value.slice(0, at);
+    const text = `${before && !before.endsWith("\n") ? "\n" : ""}[${formatClock(s.elapsed)}] `;
+    area.setRangeText(text, at, area.selectionEnd, "end");
+    area.focus();
+    area.dispatchEvent(new Event("input"));
+  }, "btn flat", { title: "Wstaw czas nagrania - łatwiej potem znaleźć ten moment w nagraniu" });
+  return el("aside", { class: "sm-notes" },
+    el("div", { class: "sm-notes-head" }, el("b", {}, "Notatki"), el("span", { class: "grow" }), stamp), area);
 }
 
 function sceneCard(data, scene, index, rerender) {
@@ -408,6 +451,7 @@ async function startSessionMode(name) {
   try { data = await api(`/api/plan?name=${encodeURIComponent(name)}`); } catch (e) { return toast(e.message); }
   try { await api("/api/session-mode", { name }); } catch (e) { return toast(e.message); }
   plans.mode = data;
+  plans.notesPanel = sessionNotesPanel(data);
   plans.scene = plans.scene && data.scenes.some((s) => s.id === plans.scene) ? plans.scene
     : (data.scenes.find((s) => !s.played) || data.scenes[0] || {}).id || null;
   const overlay = $("#session-mode");
@@ -465,9 +509,16 @@ function renderSessionMode() {
       el("b", { class: "sm-name" }, data.title ? `${data.name} · ${data.title}` : data.name),
       el("span", { class: "grow" }),
       musicPanel(data.campaign, data.playlists),
+      button("📝 Notatki", () => { plans.notesOpen = !plans.notesOpen; saveNotesOpen(); renderSessionMode(); },
+             `btn${plans.notesOpen ? " active" : ""}`, { title: "Pokaż lub ukryj notatki robocze" }),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
       button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
-    el("div", { class: "sm-body" }, list, main));
+    el("div", { class: "sm-body" }, list,
+       el("div", { class: "sm-center" }, main, plans.notesOpen ? plans.notesPanel : null)));
+}
+
+function saveNotesOpen() {
+  try { localStorage.setItem("sm-notes-open", plans.notesOpen ? "1" : "0"); } catch (e) { /* bez pamięci przeglądarki */ }
 }
 
 function entryCard(campaign, entry) {
@@ -520,8 +571,12 @@ async function recordPlannedSession(name) {
 }
 
 async function exitSessionMode() {
+  await flushPlan();
   await api("/api/session-mode", { name: null }).catch(() => {});
+  clearTimeout(musicView.timer);
+  if (musicView.status && musicView.status.running) await musicCommand("stop");   // muzyka nie gra po wyjściu z sesji
   plans.mode = null;
+  plans.notesPanel = null;
   $("#session-mode").hidden = true;
   document.body.classList.remove("in-session");
   refresh();

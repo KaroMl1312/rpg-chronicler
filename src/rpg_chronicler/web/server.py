@@ -134,6 +134,7 @@ class App:
             ("POST", "/api/scene/add"): lambda q, b: plans_api.add_scene(b["name"], b.get("title", "")),
             ("POST", "/api/scene"): lambda q, b: plans_api.save_scene(b["name"], b["id"], b["version"], b),
             ("POST", "/api/scene/delete"): lambda q, b: plans_api.delete_scene(b["name"], b["id"]),
+            ("POST", "/api/plan/notes"): lambda q, b: plans_api.save_notes(b["name"], b["text"], b["version"]),
             ("POST", "/api/plan/image"): lambda q, b: plans_api.upload_image(b["name"], b["filename"], b["data"]),
             ("POST", "/api/plan/entry"): lambda q, b: plans_api.add_entry(b["name"], b["entry"], b["category"],
                                                                           str(b.get("description", ""))),

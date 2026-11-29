@@ -4,6 +4,7 @@ Pliki w folderze transkrypcji (synchronizowane dwukierunkowo, storage/campaign_s
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/plan.md         tytuł, kolejność scen, notatki ogólne
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, muzyka, treść
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/obrazy/<plik>   obrazki scen (mapy, listy, ilustracje dla graczy)
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/notatki.md      notatki robocze MG pisane w trakcie sesji
 Każda scena w osobnym pliku, a nowa scena nie zmienia plan.md (kolejność = lista z plan.md, potem sceny spoza niej
 wg daty utworzenia) - dodanie sceny na jednym komputerze i edycja innej na drugim nie dają konfliktu.
 Nagłówek pliku to TOML między liniami `+++`. Zapis sprawdza wersję (MD5) pliku, który edytor wczytał - synchronizacja
@@ -24,6 +25,8 @@ from .campaigns import campaign_key, session_date
 
 FRONT = "+++"
 PROMPT_LIMIT = 8000          # znaków planu w prompcie kroniki
+NOTES_LIMIT = 6000           # znaków notatek z sesji w prompcie kroniki
+PRIVATE_MARK = "!"           # linia notatek zaczynająca się od „!” zostaje tylko dla MG (nie idzie do AI)
 SCENE_ID_RE = re.compile(r"^[a-z0-9-]{3,40}$")
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 IMAGE_NAME_RE = re.compile(r"^[0-9a-f]{6}-[\w-]{0,60}\.(jpg|jpeg|png|webp|gif)$")
@@ -113,6 +116,8 @@ class Plan:
     order: list[str] = field(default_factory=list)
     scenes: list[Scene] = field(default_factory=list)
     version: str = ""
+    notes: str = ""              # notatki robocze z trybu sesji (osobny plik)
+    notes_version: str = ""
 
     @property
     def campaign(self) -> str:
@@ -120,7 +125,8 @@ class Plan:
 
     def to_dict(self) -> dict:
         return {"name": self.name, "campaign": self.campaign, "title": self.title, "body": self.body,
-                "version": self.version, "scenes": [s.to_dict() for s in self.scenes]}
+                "version": self.version, "scenes": [s.to_dict() for s in self.scenes],
+                "notes": self.notes, "notes_version": self.notes_version}
 
 
 def plans_root() -> Path:
@@ -175,8 +181,10 @@ def load(name: str) -> Plan:
     scenes = {p.stem: _read_scene(p) for p in sorted((folder / "sceny").glob("*.md")) if SCENE_ID_RE.match(p.stem)}
     ordered = [scenes.pop(i) for i in order if i in scenes]
     ordered += sorted(scenes.values(), key=lambda s: (s.created, s.id))   # nowe sceny (także z innego komputera)
+    notes = folder / "notatki.md"
     return Plan(name=name, title=str(meta.get("tytul", "")), body=body, order=order, scenes=ordered,
-                version=version_of(path))
+                version=version_of(path), notes=notes.read_text(encoding="utf-8") if notes.is_file() else "",
+                notes_version=version_of(notes))
 
 
 def create(name: str, title: str = "") -> Plan:
@@ -267,6 +275,19 @@ def delete_scene(name: str, scene_id: str) -> None:
     _remove_unused_images(name, images)
 
 
+def save_notes(name: str, text: str, expected: str) -> str:
+    """Notatki robocze z trybu sesji; puste = plik usunięty."""
+    if not exists(name):
+        raise PlanError(f"Nie ma planu sesji {name}.")
+    path = plan_dir(name) / "notatki.md"
+    if not text.strip():
+        if version_of(path) != expected:
+            raise VersionConflict("Notatki zmieniły się w międzyczasie (np. synchronizacja z innego komputera).")
+        path.unlink(missing_ok=True)
+        return ""
+    return _write(path, text.rstrip() + "\n", expected)
+
+
 # --- obrazki scen ---
 
 def image_file(name: str, filename: str) -> Path:
@@ -333,4 +354,13 @@ def prompt_text(name: str, limit: int = PROMPT_LIMIT) -> str:
             head += f" (przypięte: {', '.join(scene.entries)})"
         parts.append(head + (f"\n{scene.body.strip()}" if scene.body.strip() else ""))
     text = "\n\n".join(parts).strip()
+    return text if len(text) <= limit else text[:limit].rstrip() + "\n[…]"
+
+
+def notes_prompt_text(name: str, limit: int = NOTES_LIMIT) -> str:
+    """Notatki z trybu sesji do promptu kroniki - bez linii prywatnych („!” na początku)."""
+    if not exists(name):
+        return ""
+    lines = [line.rstrip() for line in load(name).notes.splitlines() if not line.lstrip().startswith(PRIVATE_MARK)]
+    text = "\n".join(lines).strip()
     return text if len(text) <= limit else text[:limit].rstrip() + "\n[…]"
