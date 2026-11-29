@@ -233,8 +233,16 @@ def _scene_text(scene: Scene) -> str:
 def add_scene(name: str, title: str = "") -> Scene:
     if not exists(name):
         raise PlanError(f"Nie ma planu sesji {name}.")
+    # zegar Windowsa tyka co kilka-kilkanaście ms - dwie sceny dodane naraz dostałyby ten sam czas i losową kolejność
+    now = datetime.datetime.now()
+    latest = max((s.created for s in load(name).scenes), default="")
+    try:
+        if latest and datetime.datetime.fromisoformat(latest) >= now:
+            now = datetime.datetime.fromisoformat(latest) + datetime.timedelta(microseconds=1)
+    except ValueError:
+        pass
     scene = Scene(id=f"{datetime.date.today():%y%m%d}-{secrets.token_hex(3)}", title=title.strip(),
-                  created=datetime.datetime.now().isoformat(timespec="microseconds"))
+                  created=now.isoformat(timespec="microseconds"))
     scene.version = _write(_scene_path(name, scene.id), _scene_text(scene), None)
     return scene
 

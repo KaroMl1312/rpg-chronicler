@@ -140,3 +140,18 @@ def test_session_notes_reach_chronicle_prompt(workspace):
     workspace.add_transcript("Warhammer_261204", "[SPEAKER_00] [0.00s -> 2.00s] Witajcie w karczmie.")
     ctx = context.campaign_context(list_sessions(["Warhammer_261204"])[0])
     assert "<notatki_z_sesji>" in ctx and "Gotfryd" in ctx and "kultysta" not in ctx
+
+
+def test_scenes_added_at_the_same_moment_keep_order(workspace, monkeypatch):
+    import datetime as dt
+
+    class Frozen(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 4, 20, 0, 0)
+    sp.create("Warhammer_261204")
+    monkeypatch.setattr(sp.datetime, "datetime", Frozen)
+    titles = [f"Scena {i}" for i in range(6)]
+    for title in titles:
+        sp.add_scene("Warhammer_261204", title)
+    assert [s.title for s in sp.load("Warhammer_261204").scenes] == titles
