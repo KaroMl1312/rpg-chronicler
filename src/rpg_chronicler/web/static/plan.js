@@ -280,6 +280,11 @@ function sceneMusicEditor(data, scene, save) {
         ? el("option", { value: scene.music, selected: true }, "(usunięta playlista)") : null)) : null;
   return el("div", { class: "scene-music-box" },
     el("div", { class: "scene-music-head" }, el("span", {}, "♪ Muzyka sceny"), more,
+       button("🔍 Szukaj", () => musicSearchDialog((src) => {
+         scene.tracks = scene.tracks.filter((t) => t.trim());
+         scene.tracks.push(src);
+         render(); save();
+       }, scene.title || ""), "btn flat", { title: "Szukaj pliku w folderze muzyki albo linku w przeglądarce" }),
        el("span", { class: "hint" }, "gra w pętli po wejściu do sceny w trybie sesji")),
     rows, picker);
 }

@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 import tomllib
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,6 +34,9 @@ from .session_plans import _write as write_checked
 ID_RE = re.compile(r"^[a-z0-9-]{3,40}$")
 FADE_SECONDS = 1.5
 DEFAULT_VOLUME = 60
+SEARCH_DEFAULT = "https://duckduckgo.com/?q={}"   # wyszukiwarka linków (ustawienie muzyka.wyszukiwarka)
+AUDIO_EXTENSIONS = {".mp3", ".ogg", ".oga", ".opus", ".flac", ".wav", ".m4a", ".aac", ".wma", ".webm", ".mka"}
+SCAN_LIMIT = 30000                                  # plików przejrzanych w folderze muzyki przy szukaniu
 
 
 class MusicError(ValueError):
@@ -159,6 +163,45 @@ def resolve(source: str, music_folder: str) -> str | None:
     if not path.is_absolute():
         path = Path(os.path.expanduser(music_folder)) / path
     return str(path) if path.is_file() else None
+
+
+def search_phrase(query: str, extra: str) -> str:
+    """Fraza z dopisanymi słowami domyślnymi (np. „rpg music”) - bez powtórzeń słów, które już są."""
+    words = query.split()
+    present = {w.casefold() for w in words}
+    return " ".join(words + [w for w in extra.split() if w.casefold() not in present])
+
+
+def search_url(template: str, query: str) -> str:
+    """Adres wyszukiwania: {} w szablonie = fraza (bez {} fraza idzie na koniec)."""
+    template = (template or SEARCH_DEFAULT).strip()
+    if not re.match(r"^https?://", template, re.IGNORECASE):
+        raise MusicError("Adres wyszukiwarki musi zaczynać się od http:// albo https://")
+    phrase = urllib.parse.quote_plus(query.strip())
+    return template.replace("{}", phrase) if "{}" in template else template + phrase
+
+
+def find_files(music_folder: str, query: str, limit: int = 60) -> list[str]:
+    """Pliki dźwiękowe z folderu muzyki, których ścieżka zawiera wszystkie słowa frazy (ścieżki względne)."""
+    root = Path(os.path.expanduser(music_folder))
+    words = [w for w in query.casefold().split() if w]
+    if not root.is_dir():
+        raise MusicError(f"Nie ma folderu muzyki {root} - ustaw go w ustawieniach.")
+    found, seen = [], 0
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for name in sorted(files):
+            seen += 1
+            if seen > SCAN_LIMIT:
+                return sorted(found, key=str.casefold)
+            if os.path.splitext(name)[1].lower() not in AUDIO_EXTENSIONS:
+                continue
+            relative = Path(folder, name).relative_to(root).as_posix()
+            if all(w in relative.casefold() for w in words):
+                found.append(relative)
+                if len(found) >= limit:
+                    return sorted(found, key=str.casefold)
+    return sorted(found, key=str.casefold)
 
 
 # --- odtwarzacz ---

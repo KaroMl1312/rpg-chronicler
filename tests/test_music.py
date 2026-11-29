@@ -105,3 +105,25 @@ def test_player_with_real_mpv(workspace, tones, monkeypatch):
     finally:
         player.shutdown()
     assert not player.running and not player.status()["running"]
+
+
+def test_search_url_and_files(tmp_path):
+    assert music.search_url("https://szukaj.example/?q={}&typ=muzyka", "bitwa w deszczu") == \
+        "https://szukaj.example/?q=bitwa+w+deszczu&typ=muzyka"
+    assert music.search_url("", "las").startswith("https://") and music.search_url("https://a.example/s/", "x") == "https://a.example/s/x"
+    with pytest.raises(music.MusicError):
+        music.search_url("file:///etc/passwd?{}", "x")
+    (tmp_path / "Sesje" / "Karczma").mkdir(parents=True)
+    for name in ("Sesje/Karczma/Tawerna Nocą.ogg", "Sesje/bitwa.mp3", "Sesje/okładka.jpg", ".ukryte/tawerna.ogg"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"x")
+    assert music.find_files(str(tmp_path), "karczma tawerna") == ["Sesje/Karczma/Tawerna Nocą.ogg"]
+    assert music.find_files(str(tmp_path), "") == ["Sesje/bitwa.mp3", "Sesje/Karczma/Tawerna Nocą.ogg"]
+    with pytest.raises(music.MusicError):
+        music.find_files(str(tmp_path / "brak"), "x")
+
+
+def test_search_phrase_default_words():
+    assert music.search_phrase("karczma noc", "rpg music") == "karczma noc rpg music"
+    assert music.search_phrase("RPG bitwa", "rpg music") == "RPG bitwa music"
+    assert music.search_phrase(" las ", "") == "las"

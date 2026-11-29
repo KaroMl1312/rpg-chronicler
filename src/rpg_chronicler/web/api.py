@@ -197,6 +197,11 @@ def settings_payload() -> dict:
                                            "jeśli zainstalowano yt-dlp - i pliki z folderu muzyki.", "fields": [
             _field("muzyka.folder", "Folder muzyki", "text", music.default_folder(),
                    "Pliki w playlistach podawane względem tego folderu działają na każdym komputerze z takim samym folderem"),
+            _field("muzyka.wyszukiwarka", "Wyszukiwarka linków", "text", music.SEARCH_DEFAULT,
+                   "Adres, który „Szukaj → Link” otwiera w przeglądarce; {} = szukana fraza. Wpisz tu adres "
+                   "wyszukiwania serwisu, z którego bierzesz muzykę"),
+            _field("muzyka.slowa", "Słowa dopisywane do wyszukiwania", "text", "",
+                   "Dopisywane do frazy przy szukaniu linków w przeglądarce, np. „rpg music” albo „ambient”"),
         ]},
         {"title": "Foldery na dysku", "description": "Zmiana folderów działa po ponownym uruchomieniu programu.",
          "fields": [

@@ -1,4 +1,6 @@
 """Muzyka w oknie: playlisty kampanii i sterowanie odtwarzaczem mpv (jeden na program)."""
+import webbrowser
+
 from .. import music, session_plans, settings
 
 player = music.Player()
@@ -48,6 +50,25 @@ def play_scene(name: str, scene_id: str) -> dict:
     playlist = music.Playlist(f"scena-{scene.id}", scene.title or "Muzyka sceny", [], [("", t) for t in scene.tracks])
     key = session_plans.campaign_key(name) or ""
     return player.play(key, playlist, folder())
+
+
+def search_words() -> str:
+    return settings.load().get("muzyka.slowa") or ""
+
+
+def search_files(query: str) -> dict:
+    return {"files": music.find_files(folder(), query), "folder": folder(), "words": search_words()}
+
+
+def search_web(query: str) -> dict:
+    """Otwiera przeglądarkę z wyszukiwaniem (adres z ustawień) - link użytkownik wkleja potem sam."""
+    if not query.strip():
+        raise ValueError("Wpisz, czego szukać.")
+    values = settings.load()
+    phrase = music.search_phrase(query, values.get("muzyka.slowa") or "")
+    url = music.search_url(values.get("muzyka.wyszukiwarka") or music.SEARCH_DEFAULT, phrase)
+    webbrowser.open(url)
+    return {"url": url}
 
 
 def status() -> dict:

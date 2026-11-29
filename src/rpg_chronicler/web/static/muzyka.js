@@ -83,6 +83,65 @@ function sceneMusic(plan, scene, again = false) {
   else playPlaylist(plan.campaign, scene.music);
 }
 
+// --- szukanie utworu: plik z folderu muzyki albo link z przeglądarki ---
+
+let musicSearchWords = "";   // słowa dopisywane do szukania linków (ustawienie muzyka.slowa), z odpowiedzi /api/music/files
+
+// onAdd(źródło, tytuł) dodaje utwór; okienko zostaje otwarte, żeby dodać kilka po kolei
+function musicSearchDialog(onAdd, query = "") {
+  const phrase = el("input", { type: "text", value: query, placeholder: "np. tawerna, deszcz, bitwa" });
+  const results = el("div", { class: "ms-results" });
+  const mode = { value: "file" };
+  const tabs = el("div", { class: "switcher" });
+  const added = (label) => toast(`Dodano: ${label}`);
+  const showFiles = async () => {
+    results.replaceChildren(el("div", { class: "hint" }, "Szukanie…"));
+    let r;
+    try { r = await api(`/api/music/files?q=${encodeURIComponent(phrase.value)}`); }
+    catch (e) { return results.replaceChildren(el("div", { class: "error-text" }, e.message)); }
+    musicSearchWords = r.words || "";
+    results.replaceChildren(...(r.files.length ? r.files.map((f) => el("div", { class: "ms-row" },
+      el("span", { class: "ms-file", title: f }, f),
+      button("Dodaj", (e) => { onAdd(f, f.split("/").pop().replace(/\.[^.]+$/, "")); e.currentTarget.disabled = true; added(f); }, "btn")))
+      : [el("div", { class: "hint" }, `Nic nie znaleziono w ${r.folder}.`)]));
+  };
+  const showLink = () => {
+    const link = el("input", { type: "text", placeholder: "Wklej skopiowany link" });
+    const title = el("input", { type: "text", placeholder: "tytuł (opcjonalnie)" });
+    const add = () => {
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(link.value.trim())) return toast("To nie wygląda na link (http…).");
+      onAdd(link.value.trim(), title.value.trim());
+      added(title.value.trim() || link.value.trim());
+      link.value = ""; title.value = ""; link.focus();
+    };
+    link.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+    results.replaceChildren(
+      el("div", { class: "pl-row" }, button("Otwórz wyszukiwanie w przeglądarce", async () => {
+        try { await api("/api/music/search", { query: phrase.value }); } catch (e) { return toast(e.message); }
+        link.focus();
+      }, "btn suggested")),
+      el("div", { class: "hint" }, "Znajdź utwór w przeglądarce, skopiuj jego adres i wklej poniżej. Adres wyszukiwarki "
+         + `${musicSearchWords ? `i słowa dopisywane do frazy („${musicSearchWords}”) ` : "i słowa dopisywane do frazy "}`
+         + "ustawisz w Ustawieniach → Muzyka."),
+      el("div", { class: "pl-row" }, link, title, button("Dodaj", add, "btn")));
+  };
+  const render = () => {
+    tabs.replaceChildren(
+      el("button", { class: mode.value === "file" ? "active" : "", onclick: () => { mode.value = "file"; render(); } }, "Plik z folderu muzyki"),
+      el("button", { class: mode.value === "link" ? "active" : "", onclick: () => { mode.value = "link"; render(); } }, "Link (przeglądarka)"));
+    if (mode.value === "file") showFiles(); else showLink();
+  };
+  phrase.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    if (mode.value === "file") showFiles();
+    else api("/api/music/search", { query: phrase.value }).catch((err) => toast(err.message));
+  });
+  const dialog = openDialog("Szukaj muzyki", [el("div", { class: "pl-row" }, phrase), tabs, results],
+                            { footer: [button("Gotowe", () => dialog.close(), "btn suggested")] });
+  render();
+  phrase.focus();
+}
+
 // --- playlisty kampanii (Kampanie → Muzyka) ---
 
 function musicGroup(key) {
@@ -165,5 +224,7 @@ function playlistCard(box, key, p) {
        })),
     el("div", { class: "pl-row" }, tags, option("zapętlenie", "loop", "Po ostatnim utworze od początku"),
        option("losowo", "shuffle", "Losowa kolejność utworów")),
-    tracks, el("div", { class: "pl-row" }, source, button("Dodaj utwór", addTrack, "btn")));
+    tracks, el("div", { class: "pl-row" }, source, button("Dodaj utwór", addTrack, "btn"),
+      button("🔍 Szukaj", () => musicSearchDialog((src, name) => { p.tracks.push({ title: name || "", source: src }); renderTracks(); save(); },
+                                                 source.value.trim()), "btn", { title: "Szukaj pliku w folderze muzyki albo linku w przeglądarce" })));
 }

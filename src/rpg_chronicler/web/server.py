@@ -122,6 +122,8 @@ class App:
             ("POST", "/api/music/delete"): lambda q, b: music_api.delete(b["key"], b["id"]),
             ("POST", "/api/music/play"): lambda q, b: music_api.play_scene(b["plan"], b["scene"]) if b.get("scene")
                 else music_api.play(b["key"], b["id"], int(b.get("index", 0))),
+            ("GET", "/api/music/files"): lambda q, b: music_api.search_files(q.get("q", "")),
+            ("POST", "/api/music/search"): lambda q, b: music_api.search_web(b.get("query", "")),
             ("GET", "/api/music"): lambda q, b: music_api.status(),
             ("POST", "/api/music"): lambda q, b: music_api.control(b["action"], b.get("value")),
             ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),

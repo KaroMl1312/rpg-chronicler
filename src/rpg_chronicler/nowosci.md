@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.019 – 2026-11-29
+
+- **Szukanie muzyki:** przycisk „🔍 Szukaj” przy playliście i przy muzyce sceny. „Plik z folderu muzyki” pokazuje pasujące pliki z Twojego folderu muzyki - „Dodaj” przy każdym. „Link (przeglądarka)” otwiera wyszukiwanie w przeglądarce, a skopiowany adres utworu wklejasz i dodajesz. Okienko zostaje otwarte, więc można dodać kilka utworów po kolei.
+- Adres wyszukiwarki ustawisz w Ustawieniach → Muzyka (`{}` = szukana fraza), np. wyszukiwanie w serwisie, z którego bierzesz muzykę. Tam też słowa dopisywane do każdego wyszukiwania linków, np. „rpg music”.
+
 ## 1.018 – 2026-11-29
 
 - **Okno walki** w trybie sesji (przycisk „⚔ Walka”): uczestnicy z drużyny, ze sceny albo wpisani ręcznie (np. „Goblin × 3”) - punkty życia i inicjatywa przychodzą z kart haseł. Kolejność wg inicjatywy, „Następny ▶” prowadzi tury i liczy rundy.

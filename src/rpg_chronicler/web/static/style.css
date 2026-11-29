@@ -556,3 +556,7 @@ body.in-session #app { visibility: hidden; }
             justify-content: center; border-top: 1px solid var(--border); }
 .sm-split::after { content: ""; width: 56px; height: 5px; border-radius: 3px; background: var(--border); }
 .sm-split:hover::after, .sm-split.dragging::after { background: var(--accent); }
+.ms-results { margin-top: 10px; min-height: 120px; max-height: 50vh; overflow-y: auto; min-width: min(560px, 80vw); }
+.ms-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.ms-file { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px;
+           font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
