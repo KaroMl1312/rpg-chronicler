@@ -109,6 +109,12 @@ class App:
             ("POST", "/api/sync"): lambda q, b: sync_api.start(),
             ("GET", "/api/sync/conflict"): lambda q, b: sync_api.conflict(q["path"]),
             ("POST", "/api/sync/resolve"): lambda q, b: sync_api.resolve(b["path"], b["keep"]),
+            ("GET", "/api/card"): lambda q, b: campaign_api.card(q["key"], q["name"]),
+            ("POST", "/api/card"): lambda q, b: campaign_api.save_card(b["key"], b["name"], b.get("stats", {}),
+                                                                      b.get("notes", ""), b.get("version", "")),
+            ("GET", "/api/card-template"): lambda q, b: campaign_api.card_template(q["key"]),
+            ("POST", "/api/card-template"): lambda q, b: campaign_api.save_card_template(
+                b["key"], b["text"], b.get("life", ""), b.get("version")),
             ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),
             ("GET", "/api/plan/name"): lambda q, b: plans_api.suggest_name(q.get("campaign", ""), q.get("date", "")),
             ("POST", "/api/plan/create"): lambda q, b: plans_api.create(b["campaign"], b["date"], b.get("title", "")),

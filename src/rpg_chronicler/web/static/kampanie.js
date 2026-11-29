@@ -135,7 +135,7 @@ function drawCampaign() {
   const scroll = view.dataset.place === place ? view.scrollTop : 0;
   const page = el("div", { class: "page" });
   if (camp.entry) page.append(...entryPage());
-  else if (camp.tab === "ogolne") page.append(generalGroup(), memoryGroup(), webhookGroup());
+  else if (camp.tab === "ogolne") page.append(generalGroup(), cardTemplateGroup(camp.key), memoryGroup(), webhookGroup());
   else if (camp.tab === "slownik") {
     page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
   } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
@@ -486,6 +486,7 @@ async function saveEntry() {
 
 async function leaveEntry() {
   if (!camp.entry) return true;
+  await flushPlan();   // karta hasła zapisuje się w tej samej kolejce co plany
   if (!(await saveEntry()) && !(await confirmDiscard("Nie udało się zapisać opisu hasła."))) return false;
   const text = $("#entry-text");
   if (text) { text.value = text.dataset.base; camp.drafts.delete(text.dataset.draft); }   // zapisane albo porzucone
@@ -534,6 +535,8 @@ function entryPage() {
     groupBox("Zdjęcie", "", el("div", { class: "entry-picture" }, picture)),
     groupBox("Opis", "Krótko: kto to albo co to jest, rola w historii, stosunek do drużyny. Trafia do encyklopedii kampanii. "
              + "Zapisuje się przy wyjściu ze strony.", text),
+    groupBox("Karta", "Statystyki i notatki do gry (pola z szablonu karty w zakładce Ogólne). Widać je przy scenie w trybie sesji.",
+             cardSection(camp.key, x.name)),
   ];
 }
 

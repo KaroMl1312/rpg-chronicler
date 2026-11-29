@@ -1,5 +1,12 @@
 # Nowości
 
+## 1.014 – 2026-11-29
+
+- **Przeciwnicy w słowniku kampanii:** nowa kategoria obok BN-ów, miejsc i przedmiotów - na potwory i wrogów, których przygotowujesz na sesję.
+- **Karty ze statystykami** dla postaci graczy, BN-ów i przeciwników: na stronie hasła sekcja „Karta” z polami statystyk i notatkami (umiejętności, ataki, zachowanie). Zapisuje się sama i synchronizuje między komputerami.
+- **Szablon karty kampanii** (Kampanie → Ogólne): program podpowiada pola dla Warhammera, Fallouta i Dragonbane - popraw je pod swoje wydanie podręcznika i wskaż pole punktów życia.
+- **W trybie sesji** karty przypiętych BN-ów i przeciwników pokazują statystyki, a po dotknięciu „Notatki karty” - notatki.
+
 ## 1.013 – 2026-11-29
 
 - **Plany sesji:** „+” nad listą sesji → „Zaplanuj sesję…”. Plan ma tytuł, cel i notatki oraz sceny - każda z opisem i przypiętymi hasłami kampanii (BN-i, miejsca, przedmioty). Sceny można przestawiać, a zmiany zapisują się same. Zaplanowane sesje są na górze listy sesji, a plan synchronizuje się między komputerami.

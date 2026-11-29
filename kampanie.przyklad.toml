@@ -8,7 +8,7 @@
 #   system          - nazwa systemu RPG (styl i słownictwo kroniki)
 #   kontekst        - opis świata/kampanii dla AI
 #   postacie_graczy - postać = "gracz" (gracz opcjonalny)
-#   npc, miejsca, przedmioty, inne - słownik nazw: poprawna pisownia w transkrypcji i kronikach
+#   npc, przeciwnicy, miejsca, przedmioty, inne - słownik nazw: poprawna pisownia w transkrypcji i kronikach
 
 [Warhammer]
 system = "Warhammer Fantasy Roleplay"
@@ -19,6 +19,9 @@ który rozsiewa zarazę w okolicach Ubersreiku.
 npc = [
     "Eustachy",
     "Matka Helga",
+]
+przeciwnicy = [
+    "Kultysta Nurgla",
 ]
 miejsca = [
     "Altdorf",

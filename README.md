@@ -90,7 +90,7 @@ Rozpoznawanie mówców ma dwa silniki (ustawienia → „Rozpoznawanie głosów�
 
 Dane kampanii (słownik, opisy, zdjęcia, przygotowania) synchronizują się przez Google Drive w obie strony: zmiany z drugiego komputera trafiają tutaj i odwrotnie, a gdy ten sam plik zmieni się na obu, program pokaże obie wersje i zapyta, którą zostawić.
 
-**Plany sesji i tryb sesji:** „+” → „Zaplanuj sesję…” tworzy plan ze scenami i przypiętymi BN-ami, a „Rozpocznij sesję” otwiera ekran do prowadzenia gry (sceny, opisy, zdjęcia BN-ów, nagrywanie) wygodny także na tablecie z ekranem dotykowym.
+**Plany sesji i tryb sesji:** „+” → „Zaplanuj sesję…” tworzy plan ze scenami i przypiętymi BN-ami, a „Rozpocznij sesję” otwiera ekran do prowadzenia gry (sceny, opisy, zdjęcia i statystyki BN-ów i przeciwników, nagrywanie) wygodny także na tablecie z ekranem dotykowym.
 
 Sesję można nagrać w programie: „+” nad listą sesji → „Nagraj sesję…”. Po zatrzymaniu nagranie przechodzi przez filtr (ustawienia → „Nagrywanie sesji”) i trafia jako FLAC do folderu nagrań. W konsoli: `rpg-chronicler record Kampania_RRMMDD`.
 

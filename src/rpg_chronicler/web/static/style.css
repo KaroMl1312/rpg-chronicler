@@ -441,3 +441,17 @@ body.in-session #app { visibility: hidden; }
   .sm-scenes { width: auto; max-height: 30vh; border-right: none; border-bottom: 1px solid var(--border); }
 }
 .side-list li.list-group:hover { background: none; }
+
+/* karty haseł */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.stat { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.stat input { width: 100%; box-sizing: border-box; text-align: center; font-size: 15px; }
+.stat.life span { color: var(--danger); }
+.card-notes { width: 100%; min-height: 120px; box-sizing: border-box; }
+.stats-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.stat-pill { background: var(--hover); border-radius: 8px; padding: 1px 7px; font-size: 13px; }
+.stat-pill.life { background: color-mix(in srgb, var(--danger) 18%, var(--bg)); }
+.sm-entry.enemy { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.sm-entry-text { min-width: 0; flex: 1; }
+.sm-more { padding: 2px 6px; margin-top: 4px; font-size: 13px; }
+.sm-card-notes { font-size: 14.5px; margin-top: 6px; }

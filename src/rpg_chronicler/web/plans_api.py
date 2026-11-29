@@ -3,7 +3,7 @@ okno dostaje {"conflict": True, ...} z aktualną treścią i samo decyduje (wczy
 import datetime
 import os
 
-from .. import notes, session_plans
+from .. import cards, notes, session_plans
 from ..campaigns import campaign_for, image_path
 from ..session import list_sessions
 from .api import markdown_html
@@ -23,8 +23,12 @@ def _version(path) -> str:
 
 def _entry(campaign, name: str) -> dict:
     canonical = next((n for n in campaign.all_names() if n.casefold() == name.casefold()), name)
+    card = cards.load_card(campaign.key, canonical)
+    template = cards.load_template(campaign.key, campaign.system)
     return {"name": canonical, "known": canonical in campaign.all_names(),
-            "description": campaign.description(canonical), "image": _version(image_path(campaign.key, canonical))}
+            "category": campaign.category_of(canonical) or "",
+            "description": campaign.description(canonical), "image": _version(image_path(campaign.key, canonical)),
+            "stats": cards.summary(card, template), "notes_html": markdown_html(card.notes) if card.notes.strip() else ""}
 
 
 def scenes_label(count: int) -> str:
@@ -53,7 +57,8 @@ def plan(name: str) -> dict:
     data = session_plans.load(name).to_dict()
     campaign = campaign_for(name)
     names = [{"name": n, "group": "Postacie graczy"} for n in campaign.player_characters]
-    for category, label in (("npc", "BN-i"), ("miejsca", "Miejsca"), ("przedmioty", "Przedmioty"), ("inne", "Inne")):
+    for category, label in (("npc", "BN-i"), ("przeciwnicy", "Przeciwnicy"), ("miejsca", "Miejsca"),
+                            ("przedmioty", "Przedmioty"), ("inne", "Inne")):
         names += [{"name": n, "group": label} for n in campaign.names(category)]
     data["names"] = names
     for scene in data["scenes"]:

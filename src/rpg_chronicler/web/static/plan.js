@@ -341,8 +341,16 @@ function renderSessionMode() {
 function entryCard(campaign, entry) {
   const image = entry.image ? el("img", { src: imageSrc(campaign, entry.name, entry.image), alt: entry.name, loading: "lazy",
                                           onclick: () => showImage(campaign, entry) }) : null;
-  return el("div", { class: "sm-entry" }, image,
-    el("div", {}, el("b", {}, entry.name), el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku"))));
+  const notes = entry.notes_html ? el("div", { class: "chronicle sm-card-notes", html: entry.notes_html, hidden: true }) : null;
+  const card = el("div", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}` }, image,
+    el("div", { class: "sm-entry-text" }, el("b", {}, entry.name),
+       el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku")),
+       statsLine(entry), notes,
+       notes ? el("button", { class: "btn flat sm-more", onclick: (e) => {
+         notes.hidden = !notes.hidden;
+         e.currentTarget.textContent = notes.hidden ? "Notatki karty" : "Zwiń";
+       } }, "Notatki karty") : null));
+  return card;
 }
 
 function showImage(campaign, entry) {

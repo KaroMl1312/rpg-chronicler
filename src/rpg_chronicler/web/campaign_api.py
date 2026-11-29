@@ -12,7 +12,7 @@ import threading
 import tomllib
 from dataclasses import replace
 
-from .. import campaigns, chronicle, envfile, notes
+from .. import campaigns, cards, chronicle, envfile, notes, session_plans
 from ..campaign_tools import ask, diary, encyclopedia, glossary, images, memory, prep
 from ..campaigns import GLOSSARY_CATEGORIES, IMAGE_EXTENSIONS, Campaign, campaign_key, image_path
 from ..session import list_sessions
@@ -369,3 +369,41 @@ def image_action(key: str, name: str, action: str) -> dict:
         else:
             raise ValueError(f"Nieznana czynność: {action}")
     return {"ok": True}
+
+
+# --- karty (statystyki postaci, BN-ów, przeciwników) ------------------------------------------------------------
+
+def card(key: str, name: str) -> dict:
+    campaign = _campaign(key)
+    name = _entry_name(campaign, name)
+    template = cards.load_template(key, campaign.system)
+    data = cards.load_card(key, name)
+    labels = dict(template.fields)
+    fields = [{"key": k, "label": labels.get(k, k), "value": data.stats.get(k, ""), "life": k == template.life}
+              for k in [k for k, _ in template.fields] + [k for k in data.stats if k not in labels]]
+    return {"name": name, "fields": fields, "notes": data.notes, "version": data.version,
+            "has_card": (campaign.category_of(name) or "") in cards.CARD_CATEGORIES}
+
+
+def save_card(key: str, name: str, stats: dict, notes: str, version: str) -> dict:
+    campaign = _campaign(key)
+    name = _entry_name(campaign, name)
+    try:
+        return {"version": cards.save_card(key, name, {str(k): str(v) for k, v in stats.items()}, str(notes), version)}
+    except session_plans.VersionConflict as e:
+        return {"conflict": True, "message": str(e), "card": card(key, name)}
+
+
+def card_template(key: str) -> dict:
+    campaign = _campaign(key)
+    template = cards.load_template(key, campaign.system)
+    return {**template.to_dict(), "text": "\n".join(f"{k} - {label}" if label != k else k for k, label in template.fields)}
+
+
+def save_card_template(key: str, text: str, life: str, version: str | None) -> dict:
+    fields = cards.parse_template_text(text)
+    try:
+        cards.save_template(key, fields, life.strip(), version)
+    except session_plans.VersionConflict as e:
+        raise ValueError(f"{e} Odśwież widok i wprowadź zmianę ponownie.") from None
+    return card_template(key)

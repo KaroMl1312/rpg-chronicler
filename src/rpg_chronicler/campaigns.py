@@ -17,6 +17,7 @@ from . import config
 # Kategorie słownika: klucz w TOML -> nazwa wyświetlana
 GLOSSARY_CATEGORIES = {
     "npc": "Postacie niezależne (NPC)",
+    "przeciwnicy": "Przeciwnicy (potwory, wrogowie)",
     "miejsca": "Miejsca",
     "przedmioty": "Przedmioty",
     "inne": "Inne nazwy (frakcje, bóstwa, pojęcia)",
@@ -29,7 +30,7 @@ FILE_HEADER = """\
 #   system          - nazwa systemu RPG (styl i słownictwo kroniki)
 #   kontekst        - opis świata/kampanii dla AI
 #   postacie_graczy - postać = "gracz" (gracz opcjonalny)
-#   npc, miejsca, przedmioty, inne - słownik nazw: poprawna pisownia w transkrypcji i kronikach
+#   npc, przeciwnicy, miejsca, przedmioty, inne - słownik nazw: poprawna pisownia w transkrypcji i kronikach
 #   opisy           - nazwa = "krótki opis: kto to albo co to jest" (zdjęcia: folder obrazy/<kampania>/)
 #   styl_obrazow    - styl obrazków generowanych przez AI (po angielsku, np. "grimdark ink and watercolor")
 #   prog_glosow     - próg rozdzielania głosów przy transkrypcji (domyślnie 0.70; niższy = więcej osobnych głosów)
