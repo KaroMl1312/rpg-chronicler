@@ -1,9 +1,11 @@
 """Plany sesji: pliki, kolejność scen, wersje przy zapisie, tekst dla AI, okno i tryb sesji."""
 import pytest
 
-from rpg_chronicler import context, session_plans as sp
+from rpg_chronicler import campaigns, context, session_plans as sp
 from rpg_chronicler.session import list_sessions
 from rpg_chronicler.web import plans_api
+
+load_campaigns = campaigns.load_campaigns   # fixture workspace podmienia ją na pustą
 
 
 def test_files_and_order(workspace):
@@ -81,3 +83,39 @@ def test_window_api_and_session_mode(workspace):
         plans_api.set_session_mode(None)
     plans_api.delete_plan("Warhammer_261204")
     assert sp.list_plans() == []
+
+
+def test_scene_tracks_and_images(workspace):
+    sp.create("Warhammer_261204")
+    first, second = sp.add_scene("Warhammer_261204", "Karczma"), sp.add_scene("Warhammer_261204", "Las")
+    mapa = sp.add_image("Warhammer_261204", "Mapa Lasu.PNG", b"png")
+    assert mapa.endswith("-mapa_lasu.png") and sp.image_caption(mapa) == "mapa lasu"
+    with pytest.raises(sp.PlanError):
+        sp.add_image("Warhammer_261204", "skrypt.sh", b"x")
+    saved = sp.save_scene("Warhammer_261204", first.id, first.version, tracks=["https://example.org/a", " ", "las.ogg"],
+                          images=[mapa, "../zly.png"])
+    loaded = sp.load("Warhammer_261204").scenes[0]
+    assert loaded.tracks == ["https://example.org/a", "las.ogg"] and loaded.images == [mapa]
+    second = sp.save_scene("Warhammer_261204", second.id, second.version, images=[mapa])   # ten sam obrazek w 2 scenach
+    sp.save_scene("Warhammer_261204", first.id, saved.version, images=[])
+    assert sp.image_file("Warhammer_261204", mapa).is_file()     # druga scena go używa
+    sp.delete_scene("Warhammer_261204", second.id)
+    assert not sp.image_file("Warhammer_261204", mapa).exists()
+
+
+def test_plan_api_new_entry_and_scene_image(workspace, monkeypatch):
+    import base64
+    monkeypatch.setattr(campaigns, "load_campaigns", load_campaigns)
+    plans_api.create("Warhammer", "2026-12-04")
+    scene = plans_api.add_scene("Warhammer_261204", "Most")
+    added = plans_api.add_entry("Warhammer_261204", "  Troll  Gruby ", "przeciwnicy", "Śmierdzi.")
+    assert added["name"] == "Troll Gruby" and added["known"] and added["category"] == "przeciwnicy"
+    camp = load_campaigns()["Warhammer"]
+    assert "Troll Gruby" in camp.names("przeciwnicy") and camp.description("Troll Gruby") == "Śmierdzi."
+    with pytest.raises(ValueError):
+        plans_api.add_entry("Warhammer_261204", "troll gruby", "npc", "")
+    image = plans_api.upload_image("Warhammer_261204", "list.jpg", base64.b64encode(b"jpg").decode())
+    saved = plans_api.save_scene("Warhammer_261204", scene["id"], scene["version"],
+                                 {"images": [image], "tracks": ["x.ogg"], "entries": ["Troll Gruby"]})
+    assert saved["images"] == [image] and saved["tracks"] == ["x.ogg"] and saved["entries"][0]["description"] == "Śmierdzi."
+    assert plans_api.image_file("Warhammer_261204", image["file"]).endswith(".jpg")

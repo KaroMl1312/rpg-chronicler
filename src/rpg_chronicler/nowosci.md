@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.016 – 2026-11-29
+
+- **Muzyka wpisana w scenę:** w planie sesji każda scena ma pole na link albo plik muzyki, a „+” dodaje kolejne utwory - bez zakładania playlisty. W trybie sesji wejście do sceny włącza jej muzykę w pętli, a przycisk „♪ Muzyka sceny” puszcza ją od początku. Playlistę kampanii nadal można wybrać zamiast tego.
+- **Obrazki scen:** „Dodaj obrazek…” w scenie (mapy, listy, ilustracje). W trybie sesji są pod opisem sceny - dotknięcie pokazuje obrazek na cały ekran.
+- **Nowe hasło przy przypinaniu:** gdy przypinasz do sceny nazwę, której nie ma w słowniku kampanii, otwiera się okienko: kategoria (BN, przeciwnik, miejsce…), opis i zdjęcie - hasło od razu trafia do słownika. Można też przypiąć samą nazwę, a później kliknąć ją, żeby dodać.
+
 ## 1.015 – 2026-11-29
 
 - **Muzyka na sesji:** zakładka Kampanie → „Muzyka” z playlistami kampanii (tagi, zapętlenie, losowa kolejność). Utwór to plik z folderu muzyki albo link obsługiwany przez odtwarzacz mpv. Muzyka gra w tle bez obrazu, więc zajmuje mało pamięci.

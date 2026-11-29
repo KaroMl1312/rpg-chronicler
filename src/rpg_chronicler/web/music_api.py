@@ -1,5 +1,5 @@
 """Muzyka w oknie: playlisty kampanii i sterowanie odtwarzaczem mpv (jeden na program)."""
-from .. import music, settings
+from .. import music, session_plans, settings
 
 player = music.Player()
 
@@ -38,6 +38,16 @@ def delete(key: str, playlist_id: str) -> dict:
 
 def play(key: str, playlist_id: str, index: int = 0) -> dict:
     return player.play(key, music.load(key, playlist_id), folder(), index)
+
+
+def play_scene(name: str, scene_id: str) -> dict:
+    """Własne utwory sceny planu (linki/pliki wpisane w scenie) jako playlista z zapętleniem."""
+    scene = next((s for s in session_plans.load(name).scenes if s.id == scene_id), None)
+    if scene is None:
+        raise music.MusicError("Tej sceny już nie ma.")
+    playlist = music.Playlist(f"scena-{scene.id}", scene.title or "Muzyka sceny", [], [("", t) for t in scene.tracks])
+    key = session_plans.campaign_key(name) or ""
+    return player.play(key, playlist, folder())
 
 
 def status() -> dict:

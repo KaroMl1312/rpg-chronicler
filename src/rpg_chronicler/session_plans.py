@@ -2,7 +2,8 @@
 
 Pliki w folderze transkrypcji (synchronizowane dwukierunkowo, storage/campaign_sync):
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/plan.md         tytuł, kolejność scen, notatki ogólne
-    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, treść
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, muzyka, treść
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/obrazy/<plik>   obrazki scen (mapy, listy, ilustracje dla graczy)
 Każda scena w osobnym pliku, a nowa scena nie zmienia plan.md (kolejność = lista z plan.md, potem sceny spoza niej
 wg daty utworzenia) - dodanie sceny na jednym komputerze i edycja innej na drugim nie dają konfliktu.
 Nagłówek pliku to TOML między liniami `+++`. Zapis sprawdza wersję (MD5) pliku, który edytor wczytał - synchronizacja
@@ -24,6 +25,8 @@ from .campaigns import campaign_key, session_date
 FRONT = "+++"
 PROMPT_LIMIT = 8000          # znaków planu w prompcie kroniki
 SCENE_ID_RE = re.compile(r"^[a-z0-9-]{3,40}$")
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+IMAGE_NAME_RE = re.compile(r"^[0-9a-f]{6}-[\w-]{0,60}\.(jpg|jpeg|png|webp|gif)$")
 
 
 class PlanError(ValueError):
@@ -92,11 +95,14 @@ class Scene:
     played: bool = False
     created: str = ""
     music: str = ""            # identyfikator playlisty kampanii (music.py) włączanej w tej scenie
+    tracks: list[str] = field(default_factory=list)   # własne utwory sceny (linki/pliki) - przed playlistą
+    images: list[str] = field(default_factory=list)   # pliki w obrazy/ planu
     version: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "body": self.body, "entries": self.entries,
-                "played": self.played, "music": self.music, "version": self.version}
+                "played": self.played, "music": self.music, "tracks": self.tracks, "images": self.images,
+                "version": self.version}
 
 
 @dataclass
@@ -150,11 +156,13 @@ def list_plans(campaign: str | None = None) -> list[str]:
 
 def _read_scene(path: Path) -> Scene:
     meta, body = read_document(path.read_text(encoding="utf-8"))
-    entries = meta.get("hasla", [])
-    return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body,
-                 entries=[str(e) for e in entries] if isinstance(entries, list) else [],
+    def strings(key: str) -> list[str]:
+        value = meta.get(key, [])
+        return [str(v) for v in value if str(v).strip()] if isinstance(value, list) else []
+    return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body, entries=strings("hasla"),
                  played=bool(meta.get("rozegrana", False)), created=str(meta.get("utworzono", "")),
-                 music=str(meta.get("muzyka", "")), version=version_of(path))
+                 music=str(meta.get("muzyka", "")), tracks=strings("utwory"),
+                 images=[i for i in strings("obrazy") if IMAGE_NAME_RE.match(i)], version=version_of(path))
 
 
 def load(name: str) -> Plan:
@@ -207,6 +215,10 @@ def _scene_text(scene: Scene) -> str:
     meta = {"tytul": scene.title.strip(), "hasla": scene.entries, "rozegrana": scene.played, "utworzono": scene.created}
     if scene.music:
         meta["muzyka"] = scene.music
+    if scene.tracks:
+        meta["utwory"] = scene.tracks
+    if scene.images:
+        meta["obrazy"] = scene.images
     return write_document(meta, scene.body)
 
 
@@ -220,7 +232,7 @@ def add_scene(name: str, title: str = "") -> Scene:
 
 
 def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None, entries=None, played=None,
-               music=None) -> Scene:
+               music=None, tracks=None, images=None) -> Scene:
     """Zmienia podane pola sceny; reszta zostaje z pliku."""
     path = _scene_path(name, scene_id)
     if not path.is_file():
@@ -236,12 +248,64 @@ def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None
         scene.played = bool(played)
     if music is not None:
         scene.music = str(music).strip()
+    if tracks is not None:
+        scene.tracks = [str(t).strip() for t in tracks if str(t).strip()]
+    removed = []
+    if images is not None:
+        new = list(dict.fromkeys(str(i) for i in images if IMAGE_NAME_RE.match(str(i))))
+        removed = [i for i in scene.images if i not in new]
+        scene.images = new
     scene.version = _write(path, _scene_text(scene), expected)
+    _remove_unused_images(name, removed)
     return scene
 
 
 def delete_scene(name: str, scene_id: str) -> None:
-    _scene_path(name, scene_id).unlink(missing_ok=True)
+    path = _scene_path(name, scene_id)
+    images = _read_scene(path).images if path.is_file() else []
+    path.unlink(missing_ok=True)
+    _remove_unused_images(name, images)
+
+
+# --- obrazki scen ---
+
+def image_file(name: str, filename: str) -> Path:
+    if not IMAGE_NAME_RE.match(filename or ""):
+        raise PlanError(f"Zła nazwa obrazka: {filename}")
+    return plan_dir(name) / "obrazy" / filename
+
+
+def add_image(name: str, original: str, content: bytes) -> str:
+    """Zapisuje obrazek w obrazy/ planu i zwraca nazwę pliku (scena dopisuje ją do swojej listy)."""
+    if not exists(name):
+        raise PlanError(f"Nie ma planu sesji {name}.")
+    stem, ext = os.path.splitext(os.path.basename(str(original)))
+    ext = ext.lower()
+    if ext not in IMAGE_EXTENSIONS:
+        raise PlanError(f"Nieobsługiwany format obrazka ({ext or 'brak rozszerzenia'}) - użyj JPG, PNG, WebP albo GIF.")
+    clean = re.sub(r"[^\w-]+", "_", stem.casefold()).strip("_")[:60]
+    filename = f"{secrets.token_hex(3)}-{clean}{ext}"
+    path = image_file(name, filename)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{filename}.part")
+    tmp.write_bytes(content)
+    os.replace(tmp, path)
+    return filename
+
+
+def image_caption(filename: str) -> str:
+    """Podpis obrazka z nazwy pliku: „a1b2c3-mapa_lasu.jpg” → „mapa lasu”."""
+    return os.path.splitext(filename)[0].partition("-")[2].replace("_", " ").strip()
+
+
+def _remove_unused_images(name: str, filenames: list[str]) -> None:
+    """Usuwa pliki obrazków, których nie używa już żadna scena planu."""
+    if not filenames:
+        return
+    used = {i for s in load(name).scenes for i in s.images}
+    for filename in filenames:
+        if filename not in used:
+            image_file(name, filename).unlink(missing_ok=True)
 
 
 def delete_plan(name: str) -> None:

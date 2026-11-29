@@ -28,6 +28,10 @@ function imageSrc(campaign, name, version) {
   return `/api/image?${new URLSearchParams({ key: campaign, name, v: version, t: TOKEN })}`;
 }
 
+function sceneImageSrc(plan, file) {
+  return `/api/plan/image?${new URLSearchParams({ name: plan, file, t: TOKEN })}`;
+}
+
 // --- nowy plan ---
 
 async function planDialog() {
@@ -143,7 +147,12 @@ function sceneCard(data, scene, index, rerender) {
 
   const chips = el("div", { class: "entry-chips" });
   const renderChips = () => chips.replaceChildren(...scene.entries.map((entry) => el("span", { class: `chip${entry.known ? "" : " unknown"}`,
-    title: entry.known ? entry.description || "bez opisu" : "Tej nazwy nie ma w słowniku kampanii" },
+    title: entry.known ? entry.description || "bez opisu" : "Tej nazwy nie ma w słowniku kampanii - kliknij, żeby ją dodać",
+    onclick: entry.known ? null : async (e) => {
+      if (e.target.closest(".chip-x")) return;
+      const added = await newEntryDialog(data, entry.name);
+      if (added) { Object.assign(entry, added); renderChips(); save(); }
+    } },
     entry.name, el("button", { class: "chip-x", title: "Odepnij", onclick: () => {
       scene.entries = scene.entries.filter((e) => e !== entry);
       renderChips();
@@ -152,12 +161,19 @@ function sceneCard(data, scene, index, rerender) {
   renderChips();
   const listId = `names-${scene.id}`;
   const entryInput = el("input", { type: "text", list: listId, placeholder: "Przypnij hasło: BN, miejsce, przedmiot…" });
-  const addEntry = () => {
+  const addEntry = async () => {
     const value = entryInput.value.trim();
     if (!value || scene.entries.some((e) => e.name.toLowerCase() === value.toLowerCase())) { entryInput.value = ""; return; }
     const known = data.names.find((n) => n.name.toLowerCase() === value.toLowerCase());
-    scene.entries.push({ name: known ? known.name : value, known: !!known, description: "", image: "" });
     entryInput.value = "";
+    let entry = { name: known ? known.name : value, known: !!known, description: "", image: "" };
+    if (!known) {
+      const added = await newEntryDialog(data, value);   // nowa nazwa: od razu do słownika z opisem i zdjęciem
+      if (added === undefined) return;                     // anulowano
+      if (added) entry = added;
+      if (scene.entries.some((e) => e.name.toLowerCase() === entry.name.toLowerCase())) return;
+    }
+    scene.entries.push(entry);
     renderChips();
     save();
   };
@@ -190,12 +206,112 @@ function sceneCard(data, scene, index, rerender) {
     body,
     el("div", { class: "scene-entries" }, chips, entryInput,
        el("datalist", { id: listId }, data.names.map((n) => el("option", { value: n.name }, n.group)))),
-    (data.playlists || []).length || scene.music ? el("label", { class: "scene-music" }, "♪ Muzyka sceny ",
-      el("select", { onchange: (e) => { scene.music = e.target.value; save(); } },
-        el("option", { value: "" }, "(bez zmiany muzyki)"),
-        ...(data.playlists || []).map((p) => el("option", { value: p.id, selected: p.id === scene.music }, p.name)),
-        scene.music && !(data.playlists || []).some((p) => p.id === scene.music)
-          ? el("option", { value: scene.music, selected: true }, "(usunięta playlista)") : null)) : null);
+    sceneImagesEditor(data, scene, save),
+    sceneMusicEditor(data, scene, save));
+}
+
+// Muzyka sceny: własne linki/pliki (domyślnie jedno pole, „+” dodaje kolejne) albo playlista kampanii
+function sceneMusicEditor(data, scene, save) {
+  scene.tracks = scene.tracks || [];
+  const rows = el("div", { class: "scene-tracks" });
+  const render = () => {
+    const tracks = scene.tracks.length ? scene.tracks : [""];
+    rows.replaceChildren(...tracks.map((t, i) => el("div", { class: "scene-track" },
+      el("input", { type: "text", class: "pl-track-source", value: t, placeholder: "Link (np. YouTube) albo plik z folderu muzyki",
+                    oninput: (e) => { scene.tracks[i] = e.target.value; save(); } }),
+      i > 0 || t ? iconButtonText("✕", "Usuń utwór", () => { scene.tracks.splice(i, 1); render(); save(); }) : null)));
+  };
+  render();
+  const more = iconButtonText("+", "Kolejny utwór sceny", () => {
+    if (!scene.tracks.length) scene.tracks.push("");
+    scene.tracks.push("");
+    render();
+    rows.lastElementChild.querySelector("input").focus();
+  });
+  const playlists = data.playlists || [];
+  const picker = playlists.length || scene.music ? el("label", { class: "scene-music" }, "albo playlista kampanii ",
+    el("select", { onchange: (e) => { scene.music = e.target.value; save(); } },
+      el("option", { value: "" }, "(bez playlisty)"),
+      ...playlists.map((p) => el("option", { value: p.id, selected: p.id === scene.music }, p.name)),
+      scene.music && !playlists.some((p) => p.id === scene.music)
+        ? el("option", { value: scene.music, selected: true }, "(usunięta playlista)") : null)) : null;
+  return el("div", { class: "scene-music-box" },
+    el("div", { class: "scene-music-head" }, el("span", {}, "♪ Muzyka sceny"), more,
+       el("span", { class: "hint" }, "gra w pętli po wejściu do sceny w trybie sesji")),
+    rows, picker);
+}
+
+// Obrazki sceny (mapy, listy, ilustracje do pokazania graczom)
+function sceneImagesEditor(data, scene, save) {
+  scene.images = scene.images || [];
+  const box = el("div", { class: "scene-images" });
+  const pick = el("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.gif", multiple: true, hidden: true, onchange: async (e) => {
+    for (const file of [...e.target.files]) {
+      try {
+        scene.images.push(await api("/api/plan/image", { name: data.name, filename: file.name, data: await fileBase64(file) }));
+      } catch (err) { toast(`${file.name}: ${err.message}`); }
+    }
+    e.target.value = "";
+    render();
+    save();
+  } });
+  const render = () => box.replaceChildren(...scene.images.map((img, i) => el("figure", { class: "scene-image" },
+      el("img", { src: sceneImageSrc(data.name, img.file), alt: img.caption, loading: "lazy",
+                  onclick: () => showFullImage(sceneImageSrc(data.name, img.file), img.caption, document.body) }),
+      el("figcaption", {}, img.caption || "obrazek"),
+      el("button", { class: "chip-x", title: "Usuń obrazek", onclick: () => { scene.images.splice(i, 1); render(); save(); } }, "×"))),
+    pick, button("🖼 Dodaj obrazek…", () => pick.click(), "btn flat"));
+  render();
+  return box;
+}
+
+// Okienko nowego hasła: nazwy nie ma w słowniku kampanii - opis, kategoria i zdjęcie od razu.
+// Zwraca hasło (dodane), null (przypnij bez dodawania) albo undefined (anulowano).
+function newEntryDialog(data, value) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (result) => { if (!done) { done = true; resolve(result); } };
+    const name = el("input", { type: "text", value });
+    const category = el("select", {}, ...(data.categories || []).map((c) => el("option", { value: c.key }, c.label)));
+    const description = el("textarea", { class: "card-notes", placeholder: "Kim jest, jak wygląda, co wie… (opcjonalnie)" });
+    let photo = null;
+    const preview = el("div", { class: "new-entry-photo" });
+    const pick = el("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp", hidden: true, onchange: (e) => {
+      photo = e.target.files[0] || null;
+      preview.replaceChildren(photo ? el("img", { src: URL.createObjectURL(photo), alt: "" }) : "");
+    } });
+    const error = el("div", { class: "error-text" });
+    const add = button("Dodaj do słownika", async () => {
+      let entry;
+      try {
+        entry = await api("/api/plan/entry", { name: data.name, entry: name.value, category: category.value,
+                                               description: description.value });
+      } catch (e) { error.textContent = e.message; return; }
+      if (photo) {
+        try {
+          await api("/api/entry/upload", { key: entry.key, name: entry.name, filename: photo.name, data: await fileBase64(photo) });
+          entry.image = String(Date.now());
+        } catch (e) { toast(`Zdjęcie nie zapisało się: ${e.message}`); }
+      }
+      const group = (data.categories || []).find((c) => c.key === category.value);
+      data.names.push({ name: entry.name, group: group ? group.label : "" });
+      dialog.close();
+      finish(entry);
+    }, "btn suggested");
+    const dialog = openDialog(`Nowe hasło: ${value}`, [
+      el("div", { class: "hint" }, "Tej nazwy nie ma w słowniku kampanii. Dodaj ją z opisem i zdjęciem - zobaczysz je w trybie sesji, "
+         + "a AI użyje nazwy przy kronikach."),
+      el("div", { class: "field" }, el("label", {}, "Nazwa"), name),
+      el("div", { class: "field" }, el("label", {}, "Kategoria"), category),
+      el("div", { class: "field" }, el("label", {}, "Opis"), description),
+      el("div", { class: "field" }, el("label", {}, "Zdjęcie"), preview, pick,
+         button("Wybierz zdjęcie…", () => pick.click(), "btn")),
+      error,
+    ], { footer: [button("Anuluj", () => { dialog.close(); finish(undefined); }),
+                  button("Przypnij bez dodawania", () => { dialog.close(); finish(null); }), add],
+         onclose: () => finish(undefined) });
+    name.focus();
+  });
 }
 
 function iconButtonText(text, title, onclick, disabled = false) {
@@ -222,7 +338,8 @@ function saveSceneFile(data, scene) {
   queueSave(`scene:${data.name}:${scene.id}`, async () => {
     const names = scene.entries.map((e) => e.name);
     const r = await api("/api/scene", { name: data.name, id: scene.id, version: scene.version, title: scene.title,
-                                        body: scene.body, entries: names, played: scene.played, music: scene.music || "" });
+                                        body: scene.body, entries: names, played: scene.played, music: scene.music || "",
+                                        tracks: scene.tracks || [], images: scene.images || [] });
     if (r.conflict) {
       const fresh = r.plan.scenes.find((s) => s.id === scene.id);
       return resolvePlanConflict(r, () => { if (fresh) { scene.version = fresh.version; saveSceneFile(data, scene); } });
@@ -308,7 +425,7 @@ function renderSessionMode() {
     el("button", { class: `sm-scene${plans.scene === null ? " active" : ""}`, onclick: () => { plans.scene = null; renderSessionMode(); } },
        el("span", { class: "sm-scene-title" }, "Cel i notatki")),
     ...data.scenes.map((s, i) => el("button", { class: `sm-scene${s.id === plans.scene ? " active" : ""}${s.played ? " played" : ""}`,
-      onclick: () => { plans.scene = s.id; renderSessionMode(); sceneMusic(data.campaign, s); } },
+      onclick: () => { plans.scene = s.id; renderSessionMode(); sceneMusic(data, s); } },
       el("span", { class: "scene-number" }, i + 1), el("span", { class: "sm-scene-title" }, s.title || `Scena ${i + 1}`),
       s.played ? el("span", { class: "sm-check", html: ICONS.check }) : null)));
   const scene = data.scenes.find((s) => s.id === plans.scene);
@@ -325,14 +442,21 @@ function renderSessionMode() {
         scene.played = r.played;
         if (r.played) {
           const next = data.scenes[data.scenes.indexOf(scene) + 1];
-          if (next) { plans.scene = next.id; sceneMusic(data.campaign, next); }
+          if (next) { plans.scene = next.id; sceneMusic(data, next); }
         }
         renderSessionMode();
       } catch (e) { toast(e.message); }
     }, scene.played ? "btn" : "btn suggested");
+    const hasMusic = (scene.tracks || []).length || scene.music;
     main = el("article", { class: "sm-main" },
-      el("div", { class: "sm-scene-head" }, el("h2", {}, scene.title || `Scena ${data.scenes.indexOf(scene) + 1}`), played),
+      el("div", { class: "sm-scene-head" }, el("h2", {}, scene.title || `Scena ${data.scenes.indexOf(scene) + 1}`),
+         hasMusic ? button("♪ Muzyka sceny", () => sceneMusic(data, scene, true), "btn", { title: "Włącz muzykę tej sceny od początku" }) : null,
+         played),
       scene.html ? el("div", { class: "chronicle", html: scene.html }) : el("p", { class: "hint" }, "Scena bez opisu."),
+      (scene.images || []).length ? el("div", { class: "sm-images" }, ...scene.images.map((img) => el("figure", { class: "scene-image" },
+        el("img", { src: sceneImageSrc(data.name, img.file), alt: img.caption, loading: "lazy",
+                    onclick: () => showFullImage(sceneImageSrc(data.name, img.file), img.caption) }),
+        el("figcaption", {}, img.caption)))) : null,
       scene.entries.length ? el("div", { class: "sm-entries" }, ...scene.entries.map((e) => entryCard(data.campaign, e))) : null);
   }
   overlay.replaceChildren(
@@ -362,9 +486,13 @@ function entryCard(campaign, entry) {
 }
 
 function showImage(campaign, entry) {
+  showFullImage(imageSrc(campaign, entry.name, entry.image), entry.name);
+}
+
+function showFullImage(src, caption, parent = $("#session-mode")) {
   const view = el("div", { class: "image-full", onclick: () => view.remove() },
-    el("img", { src: imageSrc(campaign, entry.name, entry.image), alt: entry.name }), el("div", { class: "image-caption" }, entry.name));
-  $("#session-mode").append(view);
+    el("img", { src, alt: caption || "" }), caption ? el("div", { class: "image-caption" }, caption) : null);
+  parent.append(view);
 }
 
 function sessionRecordingControl(name) {

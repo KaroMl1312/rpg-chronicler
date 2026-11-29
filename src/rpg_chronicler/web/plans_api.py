@@ -1,16 +1,19 @@
 """Plany sesji i tryb sesji w oknie. Zapisy sprawdzają wersję pliku: gdy synchronizacja podmieniła go w międzyczasie,
 okno dostaje {"conflict": True, ...} z aktualną treścią i samo decyduje (wczytać nową czy nadpisać)."""
+import base64
+import binascii
 import datetime
 import os
 
 from .. import cards, music, notes, session_plans
-from ..campaigns import campaign_for, image_path
+from ..campaigns import GLOSSARY_CATEGORIES, campaign_for, image_path
 from ..session import list_sessions
 from .api import markdown_html
 
 HEAVY_COMMANDS = {"run", "transcribe", "summarize", "speakers", "voices", "brief", "quotes", "glossary", "memory",
                   "revise", "encyclopedia", "describe", "recap", "ideas", "gm-notes", "ask", "image", "diary", "backfill"}
 session_mode = {"name": None}     # trwający tryb sesji (blokuje ciężkie zadania)
+IMAGE_LIMIT = 15 * 1024 * 1024     # bajtów obrazka sceny wczytywanego z okna
 
 
 def _version(path) -> str:
@@ -61,9 +64,9 @@ def plan(name: str) -> dict:
                             ("przedmioty", "Przedmioty"), ("inne", "Inne")):
         names += [{"name": n, "group": label} for n in campaign.names(category)]
     data["names"] = names
+    data["categories"] = [{"key": k, "label": label} for k, label in GLOSSARY_CATEGORIES.items()]
     for scene in data["scenes"]:
-        scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
-        scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
+        _scene_view(campaign, scene)
     data["html"] = markdown_html(data["body"]) if data["body"].strip() else ""
     data["playlists"] = [{"id": p.id, "name": p.name, "tags": p.tags} for p in music.list_playlists(data["campaign"])] \
         if data["campaign"] else []
@@ -106,22 +109,65 @@ def reorder(name: str, scene_ids: list[str], version: str) -> dict:
         return _conflict(name, e)
 
 
-def add_scene(name: str, title: str = "") -> dict:
-    scene = session_plans.add_scene(name, title).to_dict()
-    scene["entries"], scene["html"] = [], ""
+def _scene_view(campaign, scene: dict) -> dict:
+    """Scena dla okna: hasła z opisami i kartami, treść w HTML, obrazki z podpisami."""
+    scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
+    scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
+    scene["images"] = [{"file": f, "caption": session_plans.image_caption(f)} for f in scene["images"]]
     return scene
 
 
+def add_scene(name: str, title: str = "") -> dict:
+    return _scene_view(campaign_for(name), session_plans.add_scene(name, title).to_dict())
+
+
 def save_scene(name: str, scene_id: str, version: str, fields: dict) -> dict:
-    allowed = {k: fields[k] for k in ("title", "body", "entries", "played", "music") if k in fields}
+    allowed = {k: fields[k] for k in ("title", "body", "entries", "played", "music", "tracks", "images") if k in fields}
+    if "images" in allowed:   # okno wysyła obiekty {file, caption}
+        allowed["images"] = [i["file"] if isinstance(i, dict) else i for i in allowed["images"]]
     try:
         scene = session_plans.save_scene(name, scene_id, version, **allowed).to_dict()
     except session_plans.VersionConflict as e:
         return _conflict(name, e)
-    campaign = campaign_for(name)
-    scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
-    scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
-    return scene
+    return _scene_view(campaign_for(name), scene)
+
+
+def upload_image(name: str, filename: str, data: str) -> dict:
+    """Obrazek sceny wybrany w oknie (treść w base64); scena dopisuje plik przy swoim zapisie."""
+    try:
+        content = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise ValueError("Nie można odczytać obrazka") from e
+    if not content or len(content) > IMAGE_LIMIT:
+        raise ValueError(f"Obrazek może mieć najwyżej {IMAGE_LIMIT // 2 ** 20} MB")
+    stored = session_plans.add_image(name, filename, content)
+    return {"file": stored, "caption": session_plans.image_caption(stored)}
+
+
+def image_file(name: str, filename: str) -> str:
+    path = session_plans.image_file(name, filename)
+    if not path.is_file():
+        raise ValueError("Brak obrazka")
+    return str(path)
+
+
+def add_entry(name: str, entry: str, category: str, description: str) -> dict:
+    """Nowe hasło słownika kampanii planu (okienko przy przypinaniu nazwy spoza słownika)."""
+    from . import campaign_api
+    entry = " ".join(str(entry).split())
+    if not entry:
+        raise ValueError("Podaj nazwę")
+    if category not in GLOSSARY_CATEGORIES:
+        raise ValueError(f"Nieznana kategoria: {category}")
+    with campaign_api._lock:
+        campaign = campaign_for(name)
+        if any(n.casefold() == entry.casefold() for n in campaign.all_names()):
+            raise ValueError(f"„{entry}” już jest w słowniku kampanii {campaign.key}.")
+        campaign = campaign.with_names(category, [*campaign.names(category), entry])
+        if description.strip():
+            campaign = campaign.with_description(entry, description.strip())
+        campaign_api._save(campaign)
+    return {"key": campaign.key, **_entry(campaign_for(name), entry)}
 
 
 def delete_scene(name: str, scene_id: str) -> dict:

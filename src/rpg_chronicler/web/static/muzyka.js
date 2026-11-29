@@ -9,9 +9,9 @@ async function musicCommand(action, value) {
   renderMusicPanels();
 }
 
-async function playPlaylist(key, id, index = 0) {
+async function playPlaylist(key, id, index = 0, scene = null) {
   try {
-    const r = await api("/api/music/play", { key, id, index });
+    const r = await api("/api/music/play", scene ? scene : { key, id, index });
     musicView.status = r;
     if (r.missing) toast(`Pominięto ${r.missing} utwór/utwory - brak plików na tym komputerze.`);
   } catch (e) { toast(e.message); }
@@ -71,12 +71,16 @@ function fillMusicPanel(panel) {
     volume].filter(Boolean));   // replaceChildren wypisałby null jako tekst
 }
 
-// Wejście do sceny z przypiętą playlistą włącza ją (chyba że już gra)
-function sceneMusic(key, scene) {
-  if (!scene || !scene.music) return;
+// Wejście do sceny z muzyką włącza ją (chyba że już gra): najpierw własne utwory sceny, potem playlista
+function sceneMusic(plan, scene, again = false) {
+  if (!scene) return;
+  const own = (scene.tracks || []).some((t) => t.trim());
+  if (!own && !scene.music) return;
+  const id = own ? `scena-${scene.id}` : scene.music;
   const s = musicView.status;
-  if (s && s.playlist && s.playlist.id === scene.music && !s.idle) return;
-  playPlaylist(key, scene.music);
+  if (!again && s && s.playlist && s.playlist.id === id && !s.idle) return;
+  if (own) playPlaylist(plan.campaign, id, 0, { plan: plan.name, scene: scene.id });
+  else playPlaylist(plan.campaign, scene.music);
 }
 
 // --- playlisty kampanii (Kampanie → Muzyka) ---

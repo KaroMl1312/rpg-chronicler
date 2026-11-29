@@ -120,7 +120,8 @@ class App:
             ("POST", "/api/music/create"): lambda q, b: music_api.create(b["key"], b.get("name", "")),
             ("POST", "/api/music/playlist"): lambda q, b: music_api.save(b["key"], b["id"], b["version"], b),
             ("POST", "/api/music/delete"): lambda q, b: music_api.delete(b["key"], b["id"]),
-            ("POST", "/api/music/play"): lambda q, b: music_api.play(b["key"], b["id"], int(b.get("index", 0))),
+            ("POST", "/api/music/play"): lambda q, b: music_api.play_scene(b["plan"], b["scene"]) if b.get("scene")
+                else music_api.play(b["key"], b["id"], int(b.get("index", 0))),
             ("GET", "/api/music"): lambda q, b: music_api.status(),
             ("POST", "/api/music"): lambda q, b: music_api.control(b["action"], b.get("value")),
             ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),
@@ -133,6 +134,9 @@ class App:
             ("POST", "/api/scene/add"): lambda q, b: plans_api.add_scene(b["name"], b.get("title", "")),
             ("POST", "/api/scene"): lambda q, b: plans_api.save_scene(b["name"], b["id"], b["version"], b),
             ("POST", "/api/scene/delete"): lambda q, b: plans_api.delete_scene(b["name"], b["id"]),
+            ("POST", "/api/plan/image"): lambda q, b: plans_api.upload_image(b["name"], b["filename"], b["data"]),
+            ("POST", "/api/plan/entry"): lambda q, b: plans_api.add_entry(b["name"], b["entry"], b["category"],
+                                                                          str(b.get("description", ""))),
             ("POST", "/api/session-mode"): lambda q, b: plans_api.set_session_mode(b.get("name")),
             ("GET", "/api/environment"): lambda q, b: {"done": environment.done(), "status": environment.status()},
             ("GET", "/api/prompts"): lambda q, b: prompts_api.prompt_list(),
@@ -226,6 +230,8 @@ def make_handler(app: App, port_holder: list):
                 return self._audio(query)
             if method == "GET" and url.path == "/api/image":
                 return self._image(query)
+            if method == "GET" and url.path == "/api/plan/image":
+                return self._plan_image(query)
             route = routes.get((method, url.path))
             if route is None:
                 return self._error(HTTPStatus.NOT_FOUND, f"Nieznane zapytanie {url.path}")
@@ -255,6 +261,15 @@ def make_handler(app: App, port_holder: list):
                 data = Path(path).read_bytes()
             except (KeyError, ValueError, OSError):
                 return self._error(HTTPStatus.NOT_FOUND, "Brak zdjęcia")
+            self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
+
+        def _plan_image(self, query: dict) -> None:
+            """Obrazek sceny planu (klucz w ?t=)."""
+            try:
+                path = plans_api.image_file(query["name"], query["file"])
+                data = Path(path).read_bytes()
+            except (KeyError, ValueError, OSError):
+                return self._error(HTTPStatus.NOT_FOUND, "Brak obrazka")
             self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
 
         def _audio(self, query: dict) -> None:
