@@ -455,3 +455,20 @@ body.in-session #app { visibility: hidden; }
 .sm-entry-text { min-width: 0; flex: 1; }
 .sm-more { padding: 2px 6px; margin-top: 4px; font-size: 13px; }
 .sm-card-notes { font-size: 14.5px; margin-top: 6px; }
+
+/* muzyka */
+.music-panel { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.music-pick { max-width: 220px; }
+.music-title { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--dim); }
+.music-volume { width: 90px; }
+.sm-bar .music-panel .btn.icon { min-height: 44px; min-width: 44px; font-size: 18px; }
+.sm-bar .music-pick { min-height: 44px; }
+.playlist-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
+.pl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.pl-row .grow, .pl-row input[type=text] { flex: 1; min-width: 180px; }
+.playlist-name { font-weight: 600; }
+.pl-track { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+.pl-track-title { width: 30%; }
+.pl-track-source { flex: 1; font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; font-size: 13px; }
+.pl-row label.check { margin: 0; }
+.scene-music { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--dim); }

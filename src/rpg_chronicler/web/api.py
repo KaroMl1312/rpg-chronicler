@@ -5,7 +5,7 @@ tekst od AI jest najpierw escapowany, żeby nie mógł wstawić do okna własneg
 """
 import os
 
-from .. import chronicle, envfile, notes, session_plans, settings
+from .. import chronicle, envfile, music, notes, session_plans, settings
 from ..campaigns import campaign_key
 from ..config import (CAMPAIGN_MEMORY, CHRONICLE_BRIEF, CHRONICLE_QUOTES, CHRONICLE_TWO_STEP, CLAUDE_CODE_MODEL,
                       DIARIZATION_ENGINE, GLOSSARY_PROPOSALS, LLM_PROVIDER, MODEL_SIZE, RCLONE_AUDIO_REMOTE,
@@ -193,6 +193,11 @@ def settings_payload() -> dict:
                     RECORDING_UPLOAD,
                     "Po obróbce nagranie trafia do folderu nagrań na Drive (np. z laptopa do komputera z transkrypcją)"),
          ]},
+        {"title": "Muzyka", "description": "Odtwarzacz mpv (sam dźwięk). Linki obsługiwane przez mpv - w tym YouTube, "
+                                           "jeśli zainstalowano yt-dlp - i pliki z folderu muzyki.", "fields": [
+            _field("muzyka.folder", "Folder muzyki", "text", music.default_folder(),
+                   "Pliki w playlistach podawane względem tego folderu działają na każdym komputerze z takim samym folderem"),
+        ]},
         {"title": "Foldery na dysku", "description": "Zmiana folderów działa po ponownym uruchomieniu programu.",
          "fields": [
              _field("foldery.nagrania", "Nagrania", "text", session_module.AUDIO_DIR),

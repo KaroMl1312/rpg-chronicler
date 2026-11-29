@@ -27,6 +27,7 @@ Program powstał i jest używany na **Linuksie (Fedora)**. Na innych dystrybucja
 - Python 3.11 do części obliczeniowej (dla nowszych wersji może brakować `onnxruntime`).
 - Do okna programu: systemowy Python z PyGObject i WebKitGTK 6 (Fedora: `python3-gobject`, `webkitgtk6.0`). Bez nich okno otworzy się w przeglądarce.
 - `ffmpeg` / `ffprobe`.
+- Opcjonalnie `mpv` do muzyki na sesji - odtwarza pliki i linki obsługiwane przez mpv (w tym YouTube, jeśli zainstalowano `yt-dlp`). Za przestrzeganie regulaminów serwisów, z których pochodzą linki, odpowiada użytkownik.
 - `rclone` z remote'em `gdrive:`, jeśli nagrania mają przychodzić z Google Drive (opcjonalnie; można też wrzucać pliki do folderu lokalnie).
 - Darmowy token [HuggingFace](https://huggingface.co/settings/tokens) z zaakceptowaną licencją modelu [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1).
 - Dostęp do modelu językowego, jedno z:
@@ -90,7 +91,7 @@ Rozpoznawanie mówców ma dwa silniki (ustawienia → „Rozpoznawanie głosów�
 
 Dane kampanii (słownik, opisy, zdjęcia, przygotowania) synchronizują się przez Google Drive w obie strony: zmiany z drugiego komputera trafiają tutaj i odwrotnie, a gdy ten sam plik zmieni się na obu, program pokaże obie wersje i zapyta, którą zostawić.
 
-**Plany sesji i tryb sesji:** „+” → „Zaplanuj sesję…” tworzy plan ze scenami i przypiętymi BN-ami, a „Rozpocznij sesję” otwiera ekran do prowadzenia gry (sceny, opisy, zdjęcia i statystyki BN-ów i przeciwników, nagrywanie) wygodny także na tablecie z ekranem dotykowym.
+**Plany sesji i tryb sesji:** „+” → „Zaplanuj sesję…” tworzy plan ze scenami i przypiętymi BN-ami, a „Rozpocznij sesję” otwiera ekran do prowadzenia gry (sceny, opisy, zdjęcia i statystyki BN-ów i przeciwników, muzyka sceny, nagrywanie) wygodny także na tablecie z ekranem dotykowym.
 
 Sesję można nagrać w programie: „+” nad listą sesji → „Nagraj sesję…”. Po zatrzymaniu nagranie przechodzi przez filtr (ustawienia → „Nagrywanie sesji”) i trafia jako FLAC do folderu nagrań. W konsoli: `rpg-chronicler record Kampania_RRMMDD`.
 

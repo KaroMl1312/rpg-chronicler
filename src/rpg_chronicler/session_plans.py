@@ -91,11 +91,12 @@ class Scene:
     entries: list[str] = field(default_factory=list)   # przypięte hasła kampanii (BN-i, miejsca, przeciwnicy…)
     played: bool = False
     created: str = ""
+    music: str = ""            # identyfikator playlisty kampanii (music.py) włączanej w tej scenie
     version: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "body": self.body, "entries": self.entries,
-                "played": self.played, "version": self.version}
+                "played": self.played, "music": self.music, "version": self.version}
 
 
 @dataclass
@@ -153,7 +154,7 @@ def _read_scene(path: Path) -> Scene:
     return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body,
                  entries=[str(e) for e in entries] if isinstance(entries, list) else [],
                  played=bool(meta.get("rozegrana", False)), created=str(meta.get("utworzono", "")),
-                 version=version_of(path))
+                 music=str(meta.get("muzyka", "")), version=version_of(path))
 
 
 def load(name: str) -> Plan:
@@ -203,8 +204,10 @@ def _scene_path(name: str, scene_id: str) -> Path:
 
 
 def _scene_text(scene: Scene) -> str:
-    return write_document({"tytul": scene.title.strip(), "hasla": scene.entries, "rozegrana": scene.played,
-                           "utworzono": scene.created}, scene.body)
+    meta = {"tytul": scene.title.strip(), "hasla": scene.entries, "rozegrana": scene.played, "utworzono": scene.created}
+    if scene.music:
+        meta["muzyka"] = scene.music
+    return write_document(meta, scene.body)
 
 
 def add_scene(name: str, title: str = "") -> Scene:
@@ -216,7 +219,8 @@ def add_scene(name: str, title: str = "") -> Scene:
     return scene
 
 
-def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None, entries=None, played=None) -> Scene:
+def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None, entries=None, played=None,
+               music=None) -> Scene:
     """Zmienia podane pola sceny; reszta zostaje z pliku."""
     path = _scene_path(name, scene_id)
     if not path.is_file():
@@ -230,6 +234,8 @@ def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None
         scene.entries = list(dict.fromkeys(str(e).strip() for e in entries if str(e).strip()))
     if played is not None:
         scene.played = bool(played)
+    if music is not None:
+        scene.music = str(music).strip()
     scene.version = _write(path, _scene_text(scene), expected)
     return scene
 

@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.015 – 2026-11-29
+
+- **Muzyka na sesji:** zakładka Kampanie → „Muzyka” z playlistami kampanii (tagi, zapętlenie, losowa kolejność). Utwór to plik z folderu muzyki albo link obsługiwany przez odtwarzacz mpv. Muzyka gra w tle bez obrazu, więc zajmuje mało pamięci.
+- **Muzyka sceny:** w planie sesji przypnij playlistę do sceny - w trybie sesji wejście do sceny sama ją włączy, z płynnym wyciszeniem poprzedniej. Na górze ekranu sesji jest odtwarzacz: wybór playlisty, pauza, następny utwór, głośność.
+- Wymaga programu mpv (Fedora: `sudo dnf install mpv yt-dlp`); `./sprawdz-srodowisko` sprawdza, czy jest.
+
 ## 1.014 – 2026-11-29
 
 - **Przeciwnicy w słowniku kampanii:** nowa kategoria obok BN-ów, miejsc i przedmiotów - na potwory i wrogów, których przygotowujesz na sesję.

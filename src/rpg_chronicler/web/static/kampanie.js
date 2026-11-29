@@ -2,7 +2,7 @@
 // Dokumenty, strona hasła z opisem i obrazkiem). Korzysta z funkcji z app.js i sesja.js.
 "use strict";
 
-const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"],
+const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["muzyka", "Muzyka"],
                        ["dokumenty", "Dokumenty"]];
 const PREVIEW_CHARS = 90;
 const NO_DESCRIPTION = "Brak opisu - kliknij, żeby dodać opis albo zdjęcie.";
@@ -139,6 +139,7 @@ function drawCampaign() {
   else if (camp.tab === "slownik") {
     page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
   } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
+  else if (camp.tab === "muzyka") page.append(musicGroup(camp.key));
   else page.append(encyclopediaGroup(), diariesGroup());
   view.replaceChildren(page);
   view.dataset.place = place;

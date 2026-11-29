@@ -3,7 +3,7 @@ okno dostaje {"conflict": True, ...} z aktualną treścią i samo decyduje (wczy
 import datetime
 import os
 
-from .. import cards, notes, session_plans
+from .. import cards, music, notes, session_plans
 from ..campaigns import campaign_for, image_path
 from ..session import list_sessions
 from .api import markdown_html
@@ -65,6 +65,8 @@ def plan(name: str) -> dict:
         scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
         scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
     data["html"] = markdown_html(data["body"]) if data["body"].strip() else ""
+    data["playlists"] = [{"id": p.id, "name": p.name, "tags": p.tags} for p in music.list_playlists(data["campaign"])] \
+        if data["campaign"] else []
     data["recorded"] = name in {s.name for s in list_sessions()}
     return data
 
@@ -111,7 +113,7 @@ def add_scene(name: str, title: str = "") -> dict:
 
 
 def save_scene(name: str, scene_id: str, version: str, fields: dict) -> dict:
-    allowed = {k: fields[k] for k in ("title", "body", "entries", "played") if k in fields}
+    allowed = {k: fields[k] for k in ("title", "body", "entries", "played", "music") if k in fields}
     try:
         scene = session_plans.save_scene(name, scene_id, version, **allowed).to_dict()
     except session_plans.VersionConflict as e:

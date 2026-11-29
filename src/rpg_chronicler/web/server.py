@@ -18,11 +18,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from ..config import IS_WINDOWS
+from ..music import MusicError
 from ..recording import RecordingError
 from ..session_plans import PlanError
 from ..storage.campaign_sync import SyncError
 from ..session import SessionNotFound
-from . import api, campaign_api, environment, plans_api, prompts_api, record_api, recording_api, session_api, sync_api
+from . import api, campaign_api, environment, music_api, plans_api, prompts_api, record_api, recording_api, session_api, sync_api
 from .tasks import TaskRunner
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -115,6 +116,13 @@ class App:
             ("GET", "/api/card-template"): lambda q, b: campaign_api.card_template(q["key"]),
             ("POST", "/api/card-template"): lambda q, b: campaign_api.save_card_template(
                 b["key"], b["text"], b.get("life", ""), b.get("version")),
+            ("GET", "/api/music/playlists"): lambda q, b: music_api.playlists(q["key"]),
+            ("POST", "/api/music/create"): lambda q, b: music_api.create(b["key"], b.get("name", "")),
+            ("POST", "/api/music/playlist"): lambda q, b: music_api.save(b["key"], b["id"], b["version"], b),
+            ("POST", "/api/music/delete"): lambda q, b: music_api.delete(b["key"], b["id"]),
+            ("POST", "/api/music/play"): lambda q, b: music_api.play(b["key"], b["id"], int(b.get("index", 0))),
+            ("GET", "/api/music"): lambda q, b: music_api.status(),
+            ("POST", "/api/music"): lambda q, b: music_api.control(b["action"], b.get("value")),
             ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),
             ("GET", "/api/plan/name"): lambda q, b: plans_api.suggest_name(q.get("campaign", ""), q.get("date", "")),
             ("POST", "/api/plan/create"): lambda q, b: plans_api.create(b["campaign"], b["date"], b.get("title", "")),
@@ -233,7 +241,7 @@ def make_handler(app: App, port_holder: list):
                     return self._error(HTTPStatus.BAD_REQUEST, "Niepoprawny JSON")
             try:
                 self._json(route(query, body))
-            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError, PlanError) as e:
+            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError, PlanError, MusicError) as e:
                 self._error(HTTPStatus.BAD_REQUEST, str(e.args[0]) if e.args else str(e))
             except Exception as e:  # błąd programu - komunikat do okna, szczegóły w konsoli
                 import traceback

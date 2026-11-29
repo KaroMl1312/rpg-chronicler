@@ -45,6 +45,7 @@ src/rpg_chronicler/
   session.py                  # Session (nazwa + ścieżki pochodne), list_sessions(), SessionNotFound
   session_plans.py            # plany sesji: plan.md + sceny/<id>.md w kampanie/<K>/sesje/<nazwa>/, wersje przy zapisie, tekst dla AI; stdlib
   cards.py                    # karty haseł: statystyki + notatki (kampanie/<K>/karty/), szablon karty per system; stdlib
+  music.py                    # muzyka: playlisty kampanii (kampanie/<K>/muzyka/<id>.toml) + odtwarzacz mpv (JSON IPC); stdlib
   notes.py                    # sesje bez nagrania: notatki MG (<nazwa>.notatki.md), obecni, nazwa sesji, adnotacja; stdlib
   campaigns.py                # Campaign (system, opis, postacie graczy, słownik), odczyt/zapis kampanie.toml, session_date()
   voices.py                   # odciski głosu (.glosy.json), profile głosów kampanii, podpowiedzi imion; tylko stdlib
@@ -70,8 +71,8 @@ src/rpg_chronicler/
   web/                        # okno programu (HTML): server.py (http.server na 127.0.0.1, losowy port i klucz X-Token,
                               #   sprawdzanie Host), api.py / session_api / campaign_api / recording_api / prompts_api
                               #   (dane jako JSON), text.py (logika bez HTTP: stan sesji, formatowanie, Markdown),
-                              #   environment.py (sprawdzenie .venv w tle → baner), record_api.py (nagrywanie), plans_api.py (plany i tryb sesji), sync_api.py (synchronizacja kampanii w tle), tasks.py (CLI w podprocesie, postęp),
-                              #   static/ (index.html, style.css, app.js, sesja.js, kampanie.js, nagranie.js, prompty.js, nagrywanie.js, synchronizacja.js, plan.js, karty.js),
+                              #   environment.py (sprawdzenie .venv w tle → baner), record_api.py (nagrywanie), plans_api.py (plany i tryb sesji), music_api.py (muzyka), sync_api.py (synchronizacja kampanii w tle), tasks.py (CLI w podprocesie, postęp),
+                              #   static/ (index.html, style.css, app.js, sesja.js, kampanie.js, nagranie.js, prompty.js, nagrywanie.js, synchronizacja.js, plan.js, karty.js, muzyka.js),
                               #   __main__.py (okno: pywebview → okno_gtk.py na systemowym Pythonie z WebKit 6 → przeglądarka)
   prompts/                    # szablony .md + render(name, **pola) (str.format → klamry trzeba podwajać)
                               #   custom.py: zmiany użytkownika (okno „Prompty AI”), catalog.py: opisy promptów i pól
@@ -184,6 +185,10 @@ Rozbudowa w „kombajn” do prowadzenia sesji (etap 2). **Plan sesji** (`sessio
 
 Etap 3 rozbudowy. Słownik ma kategorię **`przeciwnicy`** (nie „potwory” - prośba użytkownika; prompty AI słownika jej nie znają, więc AI wpisuje wrogów do BN-ów, a przeciwników dodaje MG). Hasła z kategorii `cards.CARD_CATEGORIES` (postacie graczy, BN-i, przeciwnicy) mają **kartę** (`cards.py`): `kampanie/<K>/karty/<image_stem(nazwa)>.md` - nagłówek TOML `statystyki = [["WW", "35"], …]` (kolejność, wartości tekstem; puste odpadają, pusta karta = brak pliku) + notatki Markdown; zapis z wersją jak plany (`session_plans._write`). Pola z **szablonu karty** kampanii `kampanie/<K>/karta-szablon.toml` (`pola = [[skrót, nazwa]]`, `zycie` = pole punktów życia dla okna walki w etapie 6); bez pliku - domyślny wg systemu (`cards.TEMPLATES`: Warhammer, Fallout, Dragonbane, inaczej ogólny) - nazwy pól różnią się między wydaniami, więc użytkownik je poprawia (Kampanie → Ogólne → „Szablon karty”, linie „SKRÓT - Nazwa”). Karta zachowuje pola spoza szablonu. Okno: sekcja „Karta” na stronie hasła (autozapis w kolejce `queueSave` z `plan.js`; `leaveEntry` woła `flushPlan`), w trybie sesji karty przypiętych haseł pokazują statystyki i notatki (przeciwnicy z czerwoną ramką). Testy: `tests/test_cards.py`.
 
+## Muzyka na sesji
+
+Etap 4 rozbudowy (`music.py`, `web/music_api.py`, `static/muzyka.js`). **Playlisty** kampanii: `kampanie/<K>/muzyka/<id>.toml` (nazwa, tagi, zapętlenie, losowo, `utwory = [[tytuł, źródło]]`; zapis z wersją jak plany). Źródło = link albo plik; ścieżka względna liczy się od folderu muzyki (`muzyka.folder`, domyślnie `XDG_MUSIC_DIR` → `~/Muzyka`/`~/Music`), więc playlista działa na komputerach z takim samym układem folderu; brakujące pliki są pomijane z komunikatem. **Odtwarzacz**: jeden `mpv --idle --no-video` (sam dźwięk, ~60 MB RAM), uruchamiany przy pierwszym odtworzeniu, sterowany przez JSON IPC (`Connection`: odpowiedzi po `request_id`, zdarzenia w wątku - `end-file` z błędem trafia do `status().error`); gniazdo w `XDG_RUNTIME_DIR` (ścieżka gniazda uniksowego ma limit ~108 znaków - nie w folderach tymczasowych pytest), na Windowsie nazwany potok. Zmiana playlisty wycisza poprzednią (`FADE_SECONDS`). Zamknięcie okna zamyka mpv. **YouTube**: program nie ma własnego kodu do serwisów - tylko podaje link mpv, które samo używa yt-dlp (jeśli zainstalowany); w repozytorium bez linków do muzyki, w README neutralna wzmianka (decyzja użytkownika). Okno: zakładka Kampanie → „Muzyka” (playlisty z autozapisem, odtwarzacz), wybór „Muzyka sceny” w planie (`muzyka = "<id>"` w pliku sceny), panel odtwarzacza w trybie sesji; wejście do sceny z przypiętą playlistą ją włącza (`sceneMusic`). Testy: `tests/test_music.py` (prawdziwy mpv z `--ao=null` na plikach z tonem, gdy mpv jest).
+
 ## Pamięć kampanii
 
 `memory.py`: zwięzły stan świata po ostatniej sesji (sekcje: Drużyna, Zasoby i ekwipunek, Gdzie jesteśmy, Otwarte wątki, Ważni BN-i, Zamknięte wątki; prompt `prompts/campaign_state.md`). Po każdej nowej kronice (`ai.pamiec_kampanii`) AI aktualizuje stan — gdy stanu nie ma, buduje go ze wszystkich kronik kampanii. Wynik to **propozycja** w cache; kolejne kroniki przed zatwierdzeniem aktualizują tę propozycję. Zatwierdza użytkownik (GUI: zakładka „Kampanie”, z możliwością poprawek; CLI: `memory KAMPANIA --accept`). Do kroniki sesji trafia (`context.campaign_context`) tylko stan sprzed tej sesji (`memory.is_before`; stan bez nagłówka = wpisany ręcznie, zawsze), a stan aktualizuje się tylko kroniką sesji nowszej niż ta, po której go zapisano — ponowne pisanie starszej kroniki nie cofa stanu. Gdy propozycja sprzed sesji czeka na zatwierdzenie (`memory.unaccepted_warning`), `summarize` wypisuje ostrzeżenie, a GUI przed generowaniem kroniki pyta („Otwórz Kampanie” / „Generuj mimo to”) - kronika dostałaby tylko stan zatwierdzony.
@@ -278,7 +283,8 @@ Zastąpiło okno GTK (decyzja 2026-11: GTK z MSYS2 na Windowsie ważyłby ~1 GB;
 
 ## Zależności zewnętrzne
 
-- `ffmpeg`/`ffprobe` (przycinanie ciszy).
+- `ffmpeg`/`ffprobe` (przycinanie ciszy, nagrywanie).
+- Opcjonalnie `mpv` (muzyka na sesji) i `yt-dlp` (linki z serwisów wideo w mpv).
 - `rclone` z remote'em `gdrive:` (foldery: `Audio_sesje_rpg`, `Transkrypcje_rpg`, `Podsumowania_rpg`).
 - Token HuggingFace z akceptacją licencji `pyannote/speaker-diarization-3.1`.
 - Dla `claude-code`: zainstalowane i zalogowane CLI `claude`.

@@ -189,7 +189,13 @@ function sceneCard(data, scene, index, rerender) {
        iconButtonText("✕", "Usuń scenę", remove)),
     body,
     el("div", { class: "scene-entries" }, chips, entryInput,
-       el("datalist", { id: listId }, data.names.map((n) => el("option", { value: n.name }, n.group)))));
+       el("datalist", { id: listId }, data.names.map((n) => el("option", { value: n.name }, n.group)))),
+    (data.playlists || []).length || scene.music ? el("label", { class: "scene-music" }, "♪ Muzyka sceny ",
+      el("select", { onchange: (e) => { scene.music = e.target.value; save(); } },
+        el("option", { value: "" }, "(bez zmiany muzyki)"),
+        ...(data.playlists || []).map((p) => el("option", { value: p.id, selected: p.id === scene.music }, p.name)),
+        scene.music && !(data.playlists || []).some((p) => p.id === scene.music)
+          ? el("option", { value: scene.music, selected: true }, "(usunięta playlista)") : null)) : null);
 }
 
 function iconButtonText(text, title, onclick, disabled = false) {
@@ -216,7 +222,7 @@ function saveSceneFile(data, scene) {
   queueSave(`scene:${data.name}:${scene.id}`, async () => {
     const names = scene.entries.map((e) => e.name);
     const r = await api("/api/scene", { name: data.name, id: scene.id, version: scene.version, title: scene.title,
-                                        body: scene.body, entries: names, played: scene.played });
+                                        body: scene.body, entries: names, played: scene.played, music: scene.music || "" });
     if (r.conflict) {
       const fresh = r.plan.scenes.find((s) => s.id === scene.id);
       return resolvePlanConflict(r, () => { if (fresh) { scene.version = fresh.version; saveSceneFile(data, scene); } });
@@ -291,6 +297,7 @@ async function startSessionMode(name) {
   overlay.hidden = false;
   document.body.classList.add("in-session");
   renderSessionMode();
+  watchMusic();
 }
 
 function renderSessionMode() {
@@ -301,7 +308,7 @@ function renderSessionMode() {
     el("button", { class: `sm-scene${plans.scene === null ? " active" : ""}`, onclick: () => { plans.scene = null; renderSessionMode(); } },
        el("span", { class: "sm-scene-title" }, "Cel i notatki")),
     ...data.scenes.map((s, i) => el("button", { class: `sm-scene${s.id === plans.scene ? " active" : ""}${s.played ? " played" : ""}`,
-      onclick: () => { plans.scene = s.id; renderSessionMode(); } },
+      onclick: () => { plans.scene = s.id; renderSessionMode(); sceneMusic(data.campaign, s); } },
       el("span", { class: "scene-number" }, i + 1), el("span", { class: "sm-scene-title" }, s.title || `Scena ${i + 1}`),
       s.played ? el("span", { class: "sm-check", html: ICONS.check }) : null)));
   const scene = data.scenes.find((s) => s.id === plans.scene);
@@ -318,7 +325,7 @@ function renderSessionMode() {
         scene.played = r.played;
         if (r.played) {
           const next = data.scenes[data.scenes.indexOf(scene) + 1];
-          if (next) plans.scene = next.id;
+          if (next) { plans.scene = next.id; sceneMusic(data.campaign, next); }
         }
         renderSessionMode();
       } catch (e) { toast(e.message); }
@@ -333,6 +340,7 @@ function renderSessionMode() {
       button("← Wyjdź", exitSessionMode, "btn flat", { title: "Wyjdź z trybu sesji (nagrywanie trwa dalej)" }),
       el("b", { class: "sm-name" }, data.title ? `${data.name} · ${data.title}` : data.name),
       el("span", { class: "grow" }),
+      musicPanel(data.campaign, data.playlists),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
       button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
     el("div", { class: "sm-body" }, list, main));
