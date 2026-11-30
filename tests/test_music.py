@@ -123,7 +123,8 @@ def test_search_url_and_files(tmp_path):
         music.find_files(str(tmp_path / "brak"), "x")
 
 
-def test_search_phrase_default_words():
-    assert music.search_phrase("karczma noc", "rpg music") == "karczma noc rpg music"
-    assert music.search_phrase("RPG bitwa", "rpg music") == "RPG bitwa music"
-    assert music.search_phrase(" las ", "") == "las"
+def test_search_phrase_default_tags():
+    assert music.parse_tags(" rpg  music, ambient,, RPG ") == ["rpg", "music", "ambient"]
+    assert music.search_phrase("karczma noc", ["rpg music"]) == "karczma noc rpg music"
+    assert music.search_phrase("RPG bitwa", ["rpg music", "music"]) == "RPG bitwa music"
+    assert music.search_phrase(" las ", []) == "las" and music.search_phrase("", ["ambient"]) == "ambient"

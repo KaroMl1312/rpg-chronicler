@@ -71,25 +71,65 @@ function fillMusicPanel(panel) {
     volume].filter(Boolean));   // replaceChildren wypisałby null jako tekst
 }
 
-// Wejście do sceny z muzyką włącza ją (chyba że już gra): najpierw własne utwory sceny, potem playlista
-function sceneMusic(plan, scene, again = false) {
+// Własne utwory sceny z wpisanym źródłem
+function sceneTracks(scene) { return (scene.tracks || []).filter((t) => t.source && t.source.trim()); }
+
+// Nazwa utworu na listach: tytuł, a bez niego nazwa pliku albo skrócony link
+function trackLabel(t) {
+  if (t.title) return t.title;
+  const source = t.source.trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(source)) return source.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+  return source.replace(/^[a-z]+:\/\/(www\.)?/i, "").slice(0, 60);
+}
+
+// Wejście do sceny z muzyką włącza ją (chyba że już gra): najpierw własne utwory sceny, potem playlista;
+// `index` - od którego utworu sceny
+function sceneMusic(plan, scene, again = false, index = 0) {
   if (!scene) return;
-  const own = (scene.tracks || []).some((t) => t.trim());
+  const own = sceneTracks(scene).length > 0;
   if (!own && !scene.music) return;
   const id = own ? `scena-${scene.id}` : scene.music;
   const s = musicView.status;
   if (!again && s && s.playlist && s.playlist.id === id && !s.idle) return;
-  if (own) playPlaylist(plan.campaign, id, 0, { plan: plan.name, scene: scene.id });
+  if (own) playPlaylist(plan.campaign, id, index, { plan: plan.name, scene: scene.id, index });
   else playPlaylist(plan.campaign, scene.music);
 }
 
 // --- szukanie utworu: plik z folderu muzyki albo link z przeglądarki ---
 
-let musicSearchWords = "";   // słowa dopisywane do szukania linków (ustawienie muzyka.slowa), z odpowiedzi /api/music/files
-
 // onAdd(źródło, tytuł) dodaje utwór; okienko zostaje otwarte, żeby dodać kilka po kolei
 function musicSearchDialog(onAdd, query = "") {
-  const phrase = el("input", { type: "text", value: query, placeholder: "np. tawerna, deszcz, bitwa" });
+  // Pole szukania jak pole tagów: wpisane słowa (spacja = kafelek) + w zakładce „Link” tagi z ustawień (np. „rpg”,
+  // „music”), które można tu usunąć na to jedno szukanie
+  const phrase = el("input", { type: "text", class: "tag-text", placeholder: "np. tawerna deszcz bitwa" });
+  const words = splitWords(query);
+  const tags = [];
+  const tagBox = el("span", { class: "ms-tags" });
+  const chip = (text, list, title) => el("span", { class: `chip tag${list === tags ? " default" : ""}`, title }, text,
+    el("button", { class: "chip-x", title: "Usuń", onclick: (e) => { e.stopPropagation(); list.splice(list.indexOf(text), 1); renderTags(); phrase.focus(); } }, "×"));
+  const renderTags = () => tagBox.replaceChildren(
+    ...(mode.value === "link" ? tags.map((t) => chip(t, tags, "Tag domyślny - usuń na to jedno szukanie")) : []),
+    ...words.map((w) => chip(w, words, "Szukane słowo")));
+  const commitWords = () => {
+    for (const w of splitWords(phrase.value)) if (!words.some((x) => x.toLowerCase() === w.toLowerCase())) words.push(w);
+    phrase.value = "";
+    renderTags();
+  };
+  const loadTags = async () => {
+    try { tags.splice(0, tags.length, ...(await api("/api/music/tags")).tags); } catch (e) { /* bez tagów */ }
+    renderTags();
+  };
+  const field = el("div", { class: "tag-input ms-phrase", onclick: () => phrase.focus() }, tagBox, phrase);
+  const query_ = () => { commitWords(); return words.join(" "); };
+  // Okno programu (GTK, przeglądarka) otwiera adres samo - przeglądarka dostaje wtedy fokus; w oknie pywebview
+  // (Windows) otwiera go serwer
+  const search = async () => {
+    const here = !window.pywebview;
+    try {
+      const r = await api("/api/music/search", { query: query_(), tags, open: !here });
+      if (here) window.open(r.url, "_blank", "noopener");
+    } catch (err) { toast(err.message); }
+  };
   const results = el("div", { class: "ms-results" });
   const mode = { value: "file" };
   const tabs = el("div", { class: "switcher" });
@@ -97,7 +137,7 @@ function musicSearchDialog(onAdd, query = "") {
   const showFiles = async () => {
     results.replaceChildren(el("div", { class: "hint" }, "Szukanie…"));
     let r;
-    try { r = await api(`/api/music/files?q=${encodeURIComponent(phrase.value)}`); }
+    try { r = await api(`/api/music/files?q=${encodeURIComponent(query_())}`); }
     catch (e) { return results.replaceChildren(el("div", { class: "error-text" }, e.message)); }
     musicSearchWords = r.words || "";
     results.replaceChildren(...(r.files.length ? r.files.map((f) => el("div", { class: "ms-row" },
@@ -117,28 +157,36 @@ function musicSearchDialog(onAdd, query = "") {
     link.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
     results.replaceChildren(
       el("div", { class: "pl-row" }, button("Otwórz wyszukiwanie w przeglądarce", async () => {
-        try { await api("/api/music/search", { query: phrase.value }); } catch (e) { return toast(e.message); }
+        await search();
         link.focus();
-      }, "btn suggested")),
-      el("div", { class: "hint" }, "Znajdź utwór w przeglądarce, skopiuj jego adres i wklej poniżej. Adres wyszukiwarki "
-         + `${musicSearchWords ? `i słowa dopisywane do frazy („${musicSearchWords}”) ` : "i słowa dopisywane do frazy "}`
-         + "ustawisz w Ustawieniach → Muzyka."),
+      }, "btn suggested"),
+        button("⚙ Tagi domyślne…", () => showSettings({ focus: "muzyka.slowa", onclose: loadTags }), "btn flat",
+               { title: "Tagi dopisywane do każdego szukania linków i adres wyszukiwarki (Ustawienia → Muzyka)" })),
+      el("div", { class: "hint" }, "Znajdź utwór w przeglądarce, skopiuj jego adres i wklej poniżej. Tagi w polu szukania "
+         + "z przerywaną ramką (np. „rpg”, „music”) dopisują się do frazy - „×” usuwa tag na ten raz, a „Tagi domyślne…” zmienia je na stałe."),
       el("div", { class: "pl-row" }, link, title, button("Dodaj", add, "btn")));
   };
   const render = () => {
     tabs.replaceChildren(
       el("button", { class: mode.value === "file" ? "active" : "", onclick: () => { mode.value = "file"; render(); } }, "Plik z folderu muzyki"),
       el("button", { class: mode.value === "link" ? "active" : "", onclick: () => { mode.value = "link"; render(); } }, "Link (przeglądarka)"));
+    renderTags();
     if (mode.value === "file") showFiles(); else showLink();
   };
   phrase.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === ",") && phrase.value.trim()) { e.preventDefault(); commitWords(); return; }
+    if (e.key === "Backspace" && !phrase.value) {    // najpierw szukane słowa, potem tagi domyślne
+      if (words.length) words.pop(); else if (mode.value === "link" && tags.length) tags.pop();
+      renderTags();
+      return;
+    }
     if (e.key !== "Enter") return;
-    if (mode.value === "file") showFiles();
-    else api("/api/music/search", { query: phrase.value }).catch((err) => toast(err.message));
+    if (mode.value === "file") showFiles(); else search();
   });
-  const dialog = openDialog("Szukaj muzyki", [el("div", { class: "pl-row" }, phrase), tabs, results],
+  const dialog = openDialog("Szukaj muzyki", [field, tabs, results],
                             { footer: [button("Gotowe", () => dialog.close(), "btn suggested")] });
   render();
+  loadTags();
   phrase.focus();
 }
 

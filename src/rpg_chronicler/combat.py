@@ -20,6 +20,7 @@ INITIATIVE_KEYS = ("ini", "inicjatywa", "i", "init", "initiative")
 SIDES = ("gracze", "sojusznicy", "wrogowie")
 MAX_STROKES = 400            # kresek na mapce (stare odpadają) - plik i pamięć zostają małe
 MAX_LOG = 300
+MAX_TOKEN_SIZE = 10          # krążek na mapce: od 1×1 do 10×10 kratek
 
 
 def path(name: str) -> Path:
@@ -78,7 +79,15 @@ def _participant(p: dict) -> dict:
     return {"id": str(p.get("id") or secrets.token_hex(3))[:20], "name": str(p.get("name", "?"))[:80],
             "entry": str(p.get("entry", ""))[:80], "side": side if side in SIDES else "wrogowie",
             "init": _number(p.get("init"), 0), "hp": _number(p.get("hp")), "hp_max": _number(p.get("hp_max")),
-            "conditions": [str(c)[:40] for c in p.get("conditions", [])][:12], "note": str(p.get("note", ""))[:300]}
+            "conditions": [str(c)[:40] for c in p.get("conditions", [])][:12], "note": str(p.get("note", ""))[:300],
+            **_token_size(p)}
+
+
+def _token_size(p: dict) -> dict:
+    """Znacznik na mapce: w×h kratek (kwadrat = koło, inne = prostokąt)."""
+    clamp = lambda n: max(1, min(MAX_TOKEN_SIZE, n or 1))  # noqa: E731
+    w = clamp(_number(p.get("w"), _number(p.get("size"), 1)))
+    return {"w": w, "h": clamp(_number(p.get("h"), w))}
 
 
 def save(name: str, state: dict) -> dict:

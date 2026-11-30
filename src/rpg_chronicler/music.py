@@ -165,11 +165,26 @@ def resolve(source: str, music_folder: str) -> str | None:
     return str(path) if path.is_file() else None
 
 
-def search_phrase(query: str, extra: str) -> str:
-    """Fraza z dopisanymi słowami domyślnymi (np. „rpg music”) - bez powtórzeń słów, które już są."""
+def parse_tags(value: str) -> list[str]:
+    """Tagi szukania z ustawienia `muzyka.slowa`: pojedyncze słowa („rpg, music” albo „rpg music”)."""
+    seen, tags = set(), []
+    for tag in str(value or "").replace(",", " ").split():
+        if tag.casefold() not in seen:
+            seen.add(tag.casefold())
+            tags.append(tag)
+    return tags
+
+
+def search_phrase(query: str, tags) -> str:
+    """Fraza z dopisanymi tagami (np. „rpg music”) - bez powtórzeń słów, które już są."""
+    extra = " ".join(tags) if isinstance(tags, (list, tuple)) else str(tags or "")
     words = query.split()
     present = {w.casefold() for w in words}
-    return " ".join(words + [w for w in extra.split() if w.casefold() not in present])
+    for word in extra.split():
+        if word.casefold() not in present:
+            present.add(word.casefold())
+            words.append(word)
+    return " ".join(words)
 
 
 def search_url(template: str, query: str) -> str:

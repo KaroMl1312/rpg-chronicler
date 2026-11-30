@@ -200,8 +200,9 @@ def settings_payload() -> dict:
             _field("muzyka.wyszukiwarka", "Wyszukiwarka linków", "text", music.SEARCH_DEFAULT,
                    "Adres, który „Szukaj → Link” otwiera w przeglądarce; {} = szukana fraza. Wpisz tu adres "
                    "wyszukiwania serwisu, z którego bierzesz muzykę"),
-            _field("muzyka.slowa", "Słowa dopisywane do wyszukiwania", "text", "",
-                   "Dopisywane do frazy przy szukaniu linków w przeglądarce, np. „rpg music” albo „ambient”"),
+            _field("muzyka.slowa", "Tagi dopisywane do wyszukiwania", "tags", "",
+                   "Dopisywane do frazy przy szukaniu linków w przeglądarce, np. „rpg music”, „ambient”. Wpisz i naciśnij "
+                   "Enter; w okienku szukania można je jednorazowo usunąć"),
         ]},
         {"title": "Foldery na dysku", "description": "Zmiana folderów działa po ponownym uruchomieniu programu.",
          "fields": [

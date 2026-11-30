@@ -42,6 +42,10 @@ def test_save_and_map_image_kept(workspace, monkeypatch):
     combat.save("Warhammer_261204", state)
     loaded = combat.load("Warhammer_261204")
     assert loaded["round"] == 2 and loaded["participants"][1]["side"] == "wrogowie"
+    assert (loaded["participants"][0]["w"], loaded["participants"][0]["h"]) == (1, 1)
+    sizes = [{"w": 3}, {"w": 1, "h": 4}, {"w": 0, "h": 50}, {"w": "x"}, {"size": 2}]
+    assert [(p["w"], p["h"]) for p in combat.clean({"participants": sizes})["participants"]] == \
+        [(3, 3), (1, 4), (1, 10), (1, 1), (2, 2)]
     assert loaded["map"]["strokes"][0]["points"] == [[0.1235, 0.5]]
     sp.save_scene("Warhammer_261204", scene.id, saved.version, images=[])   # scena już nie używa - mapka tak
     assert sp.image_file("Warhammer_261204", mapa).is_file()

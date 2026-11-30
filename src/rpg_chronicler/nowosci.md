@@ -1,5 +1,16 @@
 # Nowości
 
+## 1.020 – 2026-11-30
+
+- **Gumka na mapce bitewnej:** przycisk „🧽 Gumka” w oknie walki - przeciągnij palcem, piórem albo myszą po rysunku, a wymaże się tylko to, czego dotknie gumka (tło mapki i znaczniki zostają). Kółko pokazuje zasięg gumki.
+- „↶ Cofnij” cofa teraz także wymazanie i „Wyczyść”, nie tylko ostatnią kreskę. Biały kolor jest zwykłym pisakiem (np. na ciemnych mapach).
+- **Większe znaczniki na mapce:** przycisk „1×1” przy uczestniku walki zmienia wielkość jego krążka na 2×2 albo 3×3 - np. dla trolla czy smoka. „Inne…” pozwala wpisać szerokość i wysokość osobno (do 10 kratek): takie same liczby dają koło, różne - prostokąt (np. 1×4 na węża albo wóz).
+- **Wybór utworu sceny w trakcie gry:** gdy scena ma kilka utworów, „♪ Muzyka sceny” pokazuje listę - wszystkie od początku albo wybrany utwór. Przycisk „🔍” obok (i „Szukaj nowego…” na liście) pozwala w trakcie sesji znaleźć nowy utwór (plik albo link); trafia do sceny i od razu gra.
+- Utwory sceny mają opcjonalny tytuł (jak w playlistach) - na liście widać „Bitwa w lesie” zamiast samego linku.
+- **Tagi przy szukaniu muzyki:** słowa dopisywane do wyszukiwania linków są teraz tagami - pojedynczymi słowami (np. „rpg” i „music”). W Ustawieniach → Muzyka spacja, przecinek albo Enter zamienia wpisane słowo w tag, a „×” usuwa cały tag. W okienku „Szukaj muzyki” pole szukania działa tak samo: spacja robi z wpisanego słowa kafelek, a w zakładce „Link” tagi domyślne (z przerywaną ramką) są już w środku - „×” usuwa je na to jedno szukanie, a przycisk „⚙ Tagi domyślne…” otwiera ustawienia.
+- „Otwórz wyszukiwanie w przeglądarce” otwiera teraz stronę z okna programu, a nie z działającego w tle serwera - na Fedorze/KDE przeglądarka powinna dostać fokus także wtedy, gdy była już otwarta.
+- W trybie sesji szerokość listy scen po lewej zmienisz, przeciągając uchwyt między listą a sceną (jak granicę notatek) - program ją pamięta.
+
 ## 1.019 – 2026-11-29
 
 - **Szukanie muzyki:** przycisk „🔍 Szukaj” przy playliście i przy muzyce sceny. „Plik z folderu muzyki” pokazuje pasujące pliki z Twojego folderu muzyki - „Dodaj” przy każdym. „Link (przeglądarka)” otwiera wyszukiwanie w przeglądarce, a skopiowany adres utworu wklejasz i dodajesz. Okienko zostaje otwarte, więc można dodać kilka utworów po kolei.

@@ -257,17 +257,19 @@ function sceneCard(data, scene, index, rerender) {
 function sceneMusicEditor(data, scene, save) {
   scene.tracks = scene.tracks || [];
   const rows = el("div", { class: "scene-tracks" });
+  const blank = () => ({ title: "", source: "" });
   const render = () => {
-    const tracks = scene.tracks.length ? scene.tracks : [""];
-    rows.replaceChildren(...tracks.map((t, i) => el("div", { class: "scene-track" },
-      el("input", { type: "text", class: "pl-track-source", value: t, placeholder: "Link (np. YouTube) albo plik z folderu muzyki",
-                    oninput: (e) => { scene.tracks[i] = e.target.value; save(); } }),
-      i > 0 || t ? iconButtonText("✕", "Usuń utwór", () => { scene.tracks.splice(i, 1); render(); save(); }) : null)));
+    if (!scene.tracks.length) scene.tracks.push(blank());   // zawsze jedno pole (puste nie trafia do pliku)
+    rows.replaceChildren(...scene.tracks.map((t, i) => el("div", { class: "scene-track" },
+      el("input", { type: "text", class: "pl-track-source", value: t.source, placeholder: "Link (np. YouTube) albo plik z folderu muzyki",
+                    oninput: (e) => { t.source = e.target.value; save(); } }),
+      el("input", { type: "text", class: "scene-track-title", value: t.title, placeholder: "tytuł (opcjonalnie)",
+                    oninput: (e) => { t.title = e.target.value; save(); } }),
+      i > 0 || t.source ? iconButtonText("✕", "Usuń utwór", () => { scene.tracks.splice(i, 1); render(); save(); }) : null)));
   };
   render();
   const more = iconButtonText("+", "Kolejny utwór sceny", () => {
-    if (!scene.tracks.length) scene.tracks.push("");
-    scene.tracks.push("");
+    scene.tracks.push(blank());
     render();
     rows.lastElementChild.querySelector("input").focus();
   });
@@ -280,9 +282,9 @@ function sceneMusicEditor(data, scene, save) {
         ? el("option", { value: scene.music, selected: true }, "(usunięta playlista)") : null)) : null;
   return el("div", { class: "scene-music-box" },
     el("div", { class: "scene-music-head" }, el("span", {}, "♪ Muzyka sceny"), more,
-       button("🔍 Szukaj", () => musicSearchDialog((src) => {
-         scene.tracks = scene.tracks.filter((t) => t.trim());
-         scene.tracks.push(src);
+       button("🔍 Szukaj", () => musicSearchDialog((src, name) => {
+         scene.tracks = scene.tracks.filter((t) => t.source.trim());
+         scene.tracks.push({ title: name || "", source: src });
          render(); save();
        }, scene.title || ""), "btn flat", { title: "Szukaj pliku w folderze muzyki albo linku w przeglądarce" }),
        el("span", { class: "hint" }, "gra w pętli po wejściu do sceny w trybie sesji")),
@@ -498,11 +500,13 @@ function renderSessionMode() {
         renderSessionMode();
       } catch (e) { toast(e.message); }
     }, scene.played ? "btn" : "btn suggested");
-    const hasMusic = (scene.tracks || []).length || scene.music;
+    const hasMusic = sceneTracks(scene).length || scene.music;
     main = el("article", { class: "sm-main" },
       el("div", { class: "sm-scene-head" }, el("h2", {}, scene.title || `Scena ${data.scenes.indexOf(scene) + 1}`),
          button("✎", () => improviseScene(data, scene), "btn", { title: "Popraw tytuł i opis sceny" }),
-         hasMusic ? button("♪ Muzyka sceny", () => sceneMusic(data, scene, true), "btn", { title: "Włącz muzykę tej sceny od początku" }) : null,
+         hasMusic ? button("♪ Muzyka sceny", (e) => sceneMusicMenu(e, data, scene), "btn",
+                           { title: sceneTracks(scene).length > 1 ? "Wybierz utwór sceny" : "Włącz muzykę tej sceny od początku" }) : null,
+         button("🔍", () => searchSceneMusic(data, scene), "btn", { title: "Szukaj nowego utworu do tej sceny (plik albo link)" }),
          played),
       scene.html ? el("div", { class: "chronicle", html: scene.html }) : el("p", { class: "hint" }, "Scena bez opisu."),
       (scene.images || []).length ? el("div", { class: "sm-images" }, ...scene.images.map((img) => el("figure", { class: "scene-image" },
@@ -523,9 +527,51 @@ function renderSessionMode() {
              `btn${plans.notesOpen ? " active" : ""}`, { title: "Pokaż lub ukryj notatki robocze" }),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
       button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
-    el("div", { class: "sm-body" }, plans.view === "combat" ? null : list,
+    el("div", { class: "sm-body" }, ...(plans.view === "combat" ? [] : [sizedScenes(list), scenesSplitter(list)]),
        el("div", { class: `sm-center${plans.view === "combat" ? " combat" : ""}` }, plans.view === "combat" ? combatMain(data) : main,
           plans.notesOpen ? notesSplitter() : null, plans.notesOpen ? sizedNotes() : null)));
+}
+
+// Ruchomy podział lista scen ↔ scena (szerokość listy w pikselach, pamiętana w przeglądarce)
+const SCENES_WIDTH = { min: 140, default: 260 };
+
+function scenesMax() { return Math.max(SCENES_WIDTH.min, Math.min(600, window.innerWidth * 0.6)); }
+
+function scenesWidth() {
+  let value = NaN;
+  try { value = parseFloat(localStorage.getItem("sm-scenes-w")); } catch (e) { /* bez pamięci przeglądarki */ }
+  return value >= SCENES_WIDTH.min ? Math.min(value, scenesMax()) : SCENES_WIDTH.default;
+}
+
+function sizedScenes(list) {
+  list.style.width = `${scenesWidth()}px`;
+  return list;
+}
+
+function scenesSplitter(list) {
+  const handle = el("div", { class: "sm-vsplit", title: "Przeciągnij, żeby zmienić szerokość listy scen" });
+  handle.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("dragging");
+    const left = list.getBoundingClientRect().left;
+    let width = scenesWidth();
+    const move = (ev) => {
+      width = Math.round(Math.min(scenesMax(), Math.max(SCENES_WIDTH.min, ev.clientX - left)));
+      list.style.width = `${width}px`;
+    };
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      handle.classList.remove("dragging");
+      try { localStorage.setItem("sm-scenes-w", String(width)); } catch (err) { /* jw. */ }
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+  return handle;
 }
 
 // Ruchomy podział scena/walka ↔ notatki (osobno dla sceny i walki, pamiętany w przeglądarce)
@@ -577,6 +623,33 @@ function combatMain(data) {
 
 function saveNotesOpen() {
   try { localStorage.setItem("sm-notes-open", plans.notesOpen ? "1" : "0"); } catch (e) { /* bez pamięci przeglądarki */ }
+}
+
+// Muzyka sceny w trakcie gry: przy kilku utworach wybór, który puścić, i szukanie nowego
+function sceneMusicMenu(e, data, scene) {
+  const tracks = sceneTracks(scene);
+  if (tracks.length <= 1) return sceneMusic(data, scene, true);
+  e.stopPropagation();
+  popover(e.currentTarget, [
+    { label: "▶ Wszystkie od początku", onclick: () => sceneMusic(data, scene, true) },
+    "-",
+    ...tracks.map((t, i) => ({ label: `${i + 1}. ${trackLabel(t)}`, onclick: () => sceneMusic(data, scene, true, i) })),
+    "-",
+    { label: "🔍 Szukaj nowego…", onclick: () => searchSceneMusic(data, scene) },
+  ]);
+}
+
+function searchSceneMusic(data, scene) {
+  musicSearchDialog(async (source, title) => {
+    const list = [...sceneTracks(scene), { title: title || "", source }];
+    try {
+      const r = await api("/api/scene", { name: data.name, id: scene.id, version: scene.version, tracks: list });
+      if (r.conflict) { plans.mode = r.plan; toast("Scena zmieniła się na innym komputerze - wczytano nową wersję."); return renderSessionMode(); }
+      Object.assign(scene, { tracks: r.tracks, version: r.version });
+    } catch (err) { return toast(err.message); }
+    renderSessionMode();
+    sceneMusic(data, scene, true, scene.tracks.length - 1);   // nowy utwór od razu gra
+  }, scene.title || "");
 }
 
 // Scena dodana albo poprawiona w trakcie gry (gracze poszli gdzie indziej niż w planie)

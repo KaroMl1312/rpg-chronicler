@@ -560,3 +560,25 @@ body.in-session #app { visibility: hidden; }
 .ms-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
 .ms-file { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px;
            font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
+.cb-canvas.erasing { cursor: none; }
+.cb-eraser.active { background: var(--selected); box-shadow: 0 0 0 2px var(--accent); }
+.sm-vsplit { flex-shrink: 0; width: 14px; margin-left: -1px; cursor: col-resize; touch-action: none; display: flex;
+             align-items: center; justify-content: center; }
+.sm-vsplit::after { content: ""; width: 5px; height: 56px; border-radius: 3px; background: var(--border); }
+.sm-vsplit:hover::after, .sm-vsplit.dragging::after { background: var(--accent); }
+@media (max-width: 760px) { .sm-vsplit { display: none; } .sm-scenes { width: auto !important; } }
+.cb-size { min-height: 32px; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cb-dim { width: 70px; text-align: center; }
+.scene-track-title { width: 30%; min-width: 120px; }
+/* pole z tagami (ustawienia, szukanie muzyki) */
+.tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 240px; padding: 3px 6px; cursor: text;
+             border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.tag-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tag-input .tag-text { flex: 1; min-width: 120px; border: none; outline: none; background: transparent; box-shadow: none; padding: 4px 2px; }
+.chip.tag { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.ms-tags { display: contents; }
+.ms-phrase { margin-bottom: 8px; }
+.row.highlight { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 8px; }
+.row .tag-input { width: 340px; max-width: 45vw; flex: none; box-sizing: border-box; }
+.row .tag-input input[type=text].tag-text { width: auto; max-width: none; min-width: 80px; }
+.chip.tag.default { background: var(--hover); border-style: dashed; }

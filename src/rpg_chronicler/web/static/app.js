@@ -578,7 +578,42 @@ async function showChangelog() {
   openDialog(`Nowości – wersja ${data.version}`, el("div", { class: "chronicle", html: data.html }));
 }
 
-async function showSettings() {
+// Pole z tagami (pojedyncze słowa): każdy tag to kafelek z „×”; spacja, przecinek albo Enter zamienia wpisane słowo
+// w tag, Backspace w pustym polu usuwa ostatni. `tags` - tablica zmieniana w miejscu, onChange(tags) po każdej zmianie.
+function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter") {
+  const input = el("input", { type: "text", class: "tag-text", placeholder });
+  const box = el("div", { class: "tag-input", onclick: () => input.focus() });
+  const render = () => box.replaceChildren(...tags.map((t, i) => el("span", { class: "chip tag" }, t,
+    el("button", { class: "chip-x", title: "Usuń", onclick: (e) => { e.stopPropagation(); tags.splice(i, 1); render(); onChange(tags); } }, "×"))),
+    input);
+  const commit = () => {
+    const fresh = splitWords(input.value).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()));
+    input.value = "";
+    if (!fresh.length) return false;
+    tags.push(...fresh);
+    render(); onChange(tags); input.focus();
+    return true;
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === "," || e.key === " ") {
+      if (input.value.trim()) { e.preventDefault(); e.stopPropagation(); commit(); } else if (e.key !== "Enter") e.preventDefault();
+    }
+    else if (e.key === "Backspace" && !input.value && tags.length) { tags.pop(); render(); onChange(tags); input.focus(); }
+  });
+  input.addEventListener("blur", commit);
+  render();
+  box.input = input;
+  return box;
+}
+
+// Słowa z tekstu (spacje i przecinki rozdzielają), bez powtórzeń
+function splitWords(text) {
+  const seen = new Set();
+  return String(text).split(/[\s,]+/).filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()));
+}
+
+// focus - klucz ustawienia, do którego przewinąć (np. z okienka szukania muzyki); onclose - po zamknięciu
+async function showSettings({ focus = null, onclose = null } = {}) {
   const data = await api("/api/settings");
   const pages = { ogolne: el("div"), klucze: el("div") };
   for (const group of data.groups) pages.ogolne.append(settingsGroup(group));
@@ -593,7 +628,14 @@ async function showSettings() {
         for (const b of tabs.children) b.classList.toggle("active", b === e.currentTarget);
         for (const [k, node] of Object.entries(pages)) node.hidden = k !== key;
       } }, label)));
-  openDialog("Ustawienia", [tabs, pages.ogolne, pages.klucze], { onclose: refresh });
+  openDialog("Ustawienia", [tabs, pages.ogolne, pages.klucze], { onclose: () => { refresh(); if (onclose) onclose(); } });
+  const target = focus && pages.ogolne.querySelector(`[data-key="${focus}"]`);
+  if (target) {
+    target.scrollIntoView({ block: "center" });
+    target.classList.add("highlight");
+    const input = target.querySelector("input");
+    if (input) input.focus();
+  }
 }
 
 async function saveSetting(key, value) {
@@ -611,12 +653,15 @@ function settingsGroup(group) {
     } else if (f.kind === "choice") {
       input = el("select", { onchange: (e) => saveSetting(f.key, e.target.value) },
         f.options.map((o) => el("option", { value: o.key, selected: o.key === f.value }, o.label)));
+    } else if (f.kind === "tags") {   // zapis jako tekst z przecinkami
+      const tags = splitWords(f.value || "");
+      input = tagInput(tags, (list) => saveSetting(f.key, list.join(", ")));
     } else if (f.kind === "int") {
       input = el("input", { type: "number", min: 1, value: f.value, onchange: (e) => saveSetting(f.key, e.target.value) });
     } else {
       input = el("input", { type: "text", value: f.value, onchange: (e) => saveSetting(f.key, e.target.value) });
     }
-    rows.append(el("div", { class: "row" },
+    rows.append(el("div", { class: "row", "data-key": f.key },
       el("div", { class: "label" }, f.label, f.hint ? el("div", { class: "hint" }, f.hint) : null), input));
   }
   return el("div", { class: "group" }, el("h3", {}, group.title),

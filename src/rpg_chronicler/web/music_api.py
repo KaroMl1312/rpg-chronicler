@@ -42,32 +42,36 @@ def play(key: str, playlist_id: str, index: int = 0) -> dict:
     return player.play(key, music.load(key, playlist_id), folder(), index)
 
 
-def play_scene(name: str, scene_id: str) -> dict:
+def play_scene(name: str, scene_id: str, index: int = 0) -> dict:
     """Własne utwory sceny planu (linki/pliki wpisane w scenie) jako playlista z zapętleniem."""
     scene = next((s for s in session_plans.load(name).scenes if s.id == scene_id), None)
     if scene is None:
         raise music.MusicError("Tej sceny już nie ma.")
-    playlist = music.Playlist(f"scena-{scene.id}", scene.title or "Muzyka sceny", [], [("", t) for t in scene.tracks])
+    playlist = music.Playlist(f"scena-{scene.id}", scene.title or "Muzyka sceny", [], list(scene.tracks))
     key = session_plans.campaign_key(name) or ""
-    return player.play(key, playlist, folder())
+    return player.play(key, playlist, folder(), index)
 
 
-def search_words() -> str:
-    return settings.load().get("muzyka.slowa") or ""
+def search_tags() -> list[str]:
+    return music.parse_tags(settings.load().get("muzyka.slowa") or "")
 
 
 def search_files(query: str) -> dict:
-    return {"files": music.find_files(folder(), query), "folder": folder(), "words": search_words()}
+    return {"files": music.find_files(folder(), query), "folder": folder()}
 
 
-def search_web(query: str) -> dict:
-    """Otwiera przeglądarkę z wyszukiwaniem (adres z ustawień) - link użytkownik wkleja potem sam."""
-    if not query.strip():
+def search_web(query: str, tags: list[str] | None = None, open_here: bool = True) -> dict:
+    """Adres wyszukiwania (z ustawień) dla frazy - link użytkownik wkleja potem sam.
+    `tags` - tagi z okienka (domyślne z ustawień, część mogła zostać usunięta); None = z ustawień.
+    `open_here` - otwiera przeglądarkę z serwera; False = tylko adres, otworzy go okno programu (okno GTK
+    przekazuje przeglądarce fokus, serwer w tle tego nie umie)."""
+    phrase = music.search_phrase(query, search_tags() if tags is None else [str(t) for t in tags])
+    if not phrase.strip():
         raise ValueError("Wpisz, czego szukać.")
     values = settings.load()
-    phrase = music.search_phrase(query, values.get("muzyka.slowa") or "")
     url = music.search_url(values.get("muzyka.wyszukiwarka") or music.SEARCH_DEFAULT, phrase)
-    webbrowser.open(url)
+    if open_here:
+        webbrowser.open(url)
     return {"url": url}
 
 

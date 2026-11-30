@@ -1,10 +1,15 @@
 // RPG Chronicles - okno walki w trybie sesji: inicjatywa i rundy, punkty życia, stany, mapka bitewna, log do notatek.
 
-const fight = { name: null, state: null, party: [], view: null, list: null, board: null, last: null, tool: { color: "#e01b24" } };
+const fight = { name: null, state: null, party: [], view: null, list: null, board: null, last: null,
+                tool: { color: "#e01b24", eraser: false }, history: [] };
+const ERASER_RADIUS = 0.022;   // promień gumki (część szerokości mapki)
+const HISTORY_LIMIT = 30;      // kroków „Cofnij” (kreski i gumka)
 const CONDITIONS = ["powalony", "ogłuszony", "krwawi", "unieruchomiony", "oślepiony", "przestraszony", "w szale",
                     "nieprzytomny", "ukryty", "zatruty"];
 const SIDE_LABELS = { gracze: "drużyna", sojusznicy: "sojusznik", wrogowie: "wróg" };
 const SIDE_ORDER = ["wrogowie", "sojusznicy", "gracze"];
+const CELL = 40;                 // kratka mapki w px (tło „kratka” i krążek 1×1)
+const MAX_TOKEN_SIZE = 10;
 const PEN_COLORS = ["#e01b24", "#1c71d8", "#26a269", "#f6d32d", "#000000", "#ffffff"];
 
 // Widok walki: jeden węzeł na cały tryb sesji (mapka i przewinięcie listy nie znikają przy przerysowaniu ekranu)
@@ -25,7 +30,7 @@ async function combatView(plan) {
   return fight.view;
 }
 
-function resetCombatView() { fight.view = null; fight.name = null; }
+function resetCombatView() { fight.view = null; fight.name = null; fight.history = []; }
 
 function saveCombat() {
   const name = fight.name, state = fight.state;
@@ -102,6 +107,8 @@ function participantRow(p, active) {
       } }),
       init,
       el("span", { class: "cb-name" }, p.name),
+      button(tokenSize(p).join("×"), (e) => { e.stopPropagation(); setTokenSize(e.currentTarget, p); }, "btn flat cb-size",
+             { title: "Wielkość krążka na mapce (w kratkach)" }),
       iconButtonText("✕", "Usuń z walki", () => removeParticipant(p))),
     el("div", { class: "cb-line" },
       button("−5", () => changeHp(p, -5), "btn cb-pm"), button("−1", () => changeHp(p, -1), "btn cb-pm"), hp,
@@ -151,6 +158,44 @@ function addCondition(anchor, p) {
     renderCombat(); saveCombat();
   };
   popover(anchor, [...CONDITIONS.filter((c) => !p.conditions.includes(c)).map((c) => ({ label: c, onclick: () => apply(c) })), "-", custom]);
+}
+
+// Wielkość znacznika w kratkach: [szerokość, wysokość]; kwadrat = koło, inne (np. 1×4) = prostokąt
+function tokenSize(p) {
+  const w = p.w || p.size || 1;
+  return [w, p.h || w];
+}
+
+function setTokenSize(anchor, p) {
+  const apply = (w, h) => {
+    w = Math.round(Number(w)); h = Math.round(Number(h));
+    const ok = (n) => n >= 1 && n <= MAX_TOKEN_SIZE;
+    if (!ok(w) || !ok(h)) return false;
+    p.w = w; p.h = h;
+    delete p.size;
+    renderCombat(); saveCombat();
+    return true;
+  };
+  const [cw, ch] = tokenSize(p);
+  const other = { label: "Inne…", onclick: () => {
+    const width = el("input", { type: "number", min: 1, max: MAX_TOKEN_SIZE, value: cw, class: "cb-dim" });
+    const height = el("input", { type: "number", min: 1, max: MAX_TOKEN_SIZE, value: ch, class: "cb-dim" });
+    const error = el("div", { class: "error-text" });
+    const done = () => {
+      if (apply(width.value, height.value)) dialog.close();
+      else error.textContent = `Szerokość i wysokość od 1 do ${MAX_TOKEN_SIZE} kratek.`;
+    };
+    const dialog = openDialog(`Wielkość znacznika: ${p.name}`, [
+      el("div", { class: "field" }, el("label", {}, "Kratek: szerokość × wysokość"),
+         el("div", { class: "pl-row" }, width, el("span", {}, "×"), height)),
+      el("div", { class: "hint" }, "Takie same liczby = koło (np. 4×4), różne = prostokąt (np. 1×4 - wąż, wóz, ściana)."),
+      error,
+    ], { footer: [button("Anuluj", () => dialog.close()), button("Ustaw", done, "btn suggested")] });
+    for (const input of [width, height]) input.addEventListener("keydown", (e) => { if (e.key === "Enter") done(); });
+    width.focus(); width.select();
+  } };
+  popover(anchor, [1, 2, 3].map((n) => ({ label: `${n}×${n}`, checked: cw === n && ch === n, onclick: () => apply(n, n) }))
+    .concat(["-", other]));
 }
 
 function removeParticipant(p) {
@@ -232,6 +277,7 @@ async function endCombat() {
   appendSessionNotes(lines.join("\n"));
   fight.state = { active: false, round: 0, turn: 0, participants: [], log: [], map: { image: s.map.image, strokes: [], tokens: [] } };
   fight.last = null;
+  fight.history = [];
   fight.board.redraw();
   renderCombat(); saveCombat();
   toast("Log walki dopisany do notatek.");
@@ -281,16 +327,78 @@ function combatBoard(plan) {
     for (const s of fight.state.map.strokes) drawStroke(s);
     if (drawing) drawStroke(drawing);
   };
+  // Gumka: usuwa punkty kresek w promieniu i dzieli kreski w tym miejscu (wymazany środek = dwie kreski)
+  const eraserRadius = () => Math.max(14, ERASER_RADIUS * canvas.clientWidth);
+  const densify = (pts) => {     // długie odcinki dostają punkty pośrednie, żeby gumka mogła przeciąć je w środku
+    const out = [];
+    pts.forEach((pt, i) => {
+      if (i) {
+        const [x0, y0] = pts[i - 1], steps = Math.floor(Math.hypot(pt[0] - x0, pt[1] - y0) / 0.004);
+        for (let k = 1; k < steps; k++) out.push([x0 + (pt[0] - x0) * k / steps, y0 + (pt[1] - y0) * k / steps]);
+      }
+      out.push(pt);
+    });
+    return out;
+  };
+  const eraseAt = ([x, y]) => {
+    const w = canvas.clientWidth, h = canvas.clientHeight, r = eraserRadius();
+    const near = ([px, py]) => Math.hypot((px - x) * w, (py - y) * h) <= r;
+    let changed = false;
+    const result = [];
+    for (const stroke of fight.state.map.strokes) {
+      if (!stroke.points.some(near) && !densify(stroke.points).some(near)) { result.push(stroke); continue; }
+      changed = true;
+      let part = [];
+      for (const pt of densify(stroke.points)) {
+        if (near(pt)) { if (part.length) result.push({ ...stroke, points: part }); part = []; }
+        else part.push([Math.round(pt[0] * 1e4) / 1e4, Math.round(pt[1] * 1e4) / 1e4]);
+      }
+      if (part.length) result.push({ ...stroke, points: part });
+    }
+    if (changed) fight.state.map.strokes = result;
+    return changed;
+  };
+  const showEraser = (p) => {
+    redraw();
+    if (!p) return;
+    const dpr = canvas.width / canvas.clientWidth;
+    ctx.beginPath();
+    ctx.arc(p[0] * canvas.width, p[1] * canvas.height, eraserRadius() * dpr, 0, Math.PI * 2);
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.stroke();
+    ctx.lineWidth = 1 * dpr; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.stroke();
+  };
+  const remember = () => {       // stan kresek przed zmianą - do „Cofnij”
+    fight.history.push(JSON.stringify(fight.state.map.strokes));
+    if (fight.history.length > HISTORY_LIMIT) fight.history.shift();
+  };
+  let erasing = null;
+
   const point = (e) => {
     const r = canvas.getBoundingClientRect();
     return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
   };
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
-    drawing = { color: fight.tool.color, width: fight.tool.color === "#ffffff" ? 0.02 : 0.005, points: [point(e)] };
+    if (fight.tool.eraser) {
+      remember();
+      erasing = { last: point(e), changed: eraseAt(point(e)) };
+      showEraser(point(e));
+      return;
+    }
+    drawing = { color: fight.tool.color, width: 0.005, points: [point(e)] };
     redraw();
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (fight.tool.eraser) {
+      const p = point(e);
+      if (erasing) {          // ścieżka gumki co kilka pikseli - szybki ruch nie przeskakuje kresek
+        const [x0, y0] = erasing.last, steps = Math.max(1, Math.ceil(Math.hypot(p[0] - x0, p[1] - y0) / (ERASER_RADIUS / 2)));
+        for (let k = 1; k <= steps; k++) erasing.changed = eraseAt([x0 + (p[0] - x0) * k / steps, y0 + (p[1] - y0) * k / steps]) || erasing.changed;
+        erasing.last = p;
+      }
+      showEraser(e.pointerType === "mouse" || erasing ? p : null);
+      return;
+    }
     if (!drawing) return;
     const p = point(e), last = drawing.points[drawing.points.length - 1];
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.003) return;   // mniej punktów = mniejszy plik
@@ -298,13 +406,22 @@ function combatBoard(plan) {
     redraw();
   });
   const finish = () => {
+    if (erasing) {
+      if (!erasing.changed) fight.history.pop();   // nic nie wymazano - bez kroku „Cofnij”
+      else saveCombat();
+      erasing = null;
+      showEraser(null);
+      return;
+    }
     if (!drawing) return;
+    remember();
     fight.state.map.strokes.push(drawing);
     drawing = null;
     saveCombat();
   };
   canvas.addEventListener("pointerup", finish);
   canvas.addEventListener("pointercancel", finish);
+  canvas.addEventListener("pointerleave", () => { if (fight.tool.eraser && !erasing) showEraser(null); });
 
   const renderTokens = () => {
     const s = fight.state, turn = current();
@@ -325,6 +442,13 @@ function combatBoard(plan) {
       const node = el("div", { class: `cb-token side-${p.side}${p === turn ? " active" : ""}${down ? " down" : ""}`, title: p.name },
         initials(p.name));
       node.style.left = `${t.x * 100}%`; node.style.top = `${t.y * 100}%`;
+      const [w, h] = tokenSize(p);
+      if (w > 1 || h > 1) {     // większy przeciwnik: w×h kratek (środek znacznika = punkt na mapce)
+        const pw = w * CELL - 4, ph = h * CELL - 4;
+        Object.assign(node.style, { width: `${pw}px`, height: `${ph}px`, margin: `${-ph / 2}px 0 0 ${-pw / 2}px`,
+                                    borderRadius: w === h ? "50%" : "10px",
+                                    fontSize: `${Math.min(40, 14 + 6 * (Math.min(w, h) - 1))}px` });
+      }
       node.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         node.setPointerCapture(e.pointerId);
@@ -370,16 +494,26 @@ function combatBoard(plan) {
     ].filter(Boolean));
   };
   const colors = el("span", { class: "cb-colors" });
-  const renderColors = () => colors.replaceChildren(...PEN_COLORS.map((c) => el("button", {
-    class: `cb-color${fight.tool.color === c ? " active" : ""}`, title: c === "#ffffff" ? "Gumka (biały, gruby)" : "Kolor pisaka",
-    style: `background:${c}`, onclick: () => { fight.tool.color = c; renderColors(); } })));
+  const eraser = button("🧽 Gumka", () => { fight.tool.eraser = !fight.tool.eraser; renderColors(); }, "btn flat cb-eraser",
+                        { title: "Gumka: przeciągnij po rysunku, żeby go wymazać (tło i znaczniki zostają)" });
+  const renderColors = () => {
+    colors.replaceChildren(...PEN_COLORS.map((c) => el("button", {
+      class: `cb-color${!fight.tool.eraser && fight.tool.color === c ? " active" : ""}`, title: "Kolor pisaka",
+      style: `background:${c}`, onclick: () => { fight.tool.color = c; fight.tool.eraser = false; renderColors(); } })));
+    eraser.classList.toggle("active", fight.tool.eraser);
+    canvas.classList.toggle("erasing", fight.tool.eraser);
+  };
   renderColors();
-  const tools = el("div", { class: "cb-tools" }, colors,
-    button("↶ Cofnij", () => { fight.state.map.strokes.pop(); redraw(); saveCombat(); }, "btn flat", { title: "Usuń ostatnią kreskę" }),
+  const tools = el("div", { class: "cb-tools" }, colors, eraser,
+    button("↶ Cofnij", () => {
+      if (fight.history.length) fight.state.map.strokes = JSON.parse(fight.history.pop());
+      else fight.state.map.strokes.pop();
+      redraw(); saveCombat();
+    }, "btn flat", { title: "Cofnij ostatnią kreskę albo wymazanie" }),
     button("Wyczyść", async () => {
       if (!fight.state.map.strokes.length) return;
       const a = await ask("Wyczyścić rysunki?", "Kreski na mapce znikną (znaczniki i tło zostają).", [["no", "Anuluj"], ["yes", "Wyczyść", "destructive"]]);
-      if (a === "yes") { fight.state.map.strokes = []; redraw(); saveCombat(); }
+      if (a === "yes") { remember(); fight.state.map.strokes = []; redraw(); saveCombat(); }
     }, "btn flat"),
     el("span", { class: "grow" }),
     button("🖼 Tło…", (e) => { e.stopPropagation(); pickBackground(e.currentTarget); }, "btn flat"));

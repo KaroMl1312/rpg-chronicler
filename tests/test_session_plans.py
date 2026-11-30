@@ -92,10 +92,13 @@ def test_scene_tracks_and_images(workspace):
     assert mapa.endswith("-mapa_lasu.png") and sp.image_caption(mapa) == "mapa lasu"
     with pytest.raises(sp.PlanError):
         sp.add_image("Warhammer_261204", "skrypt.sh", b"x")
-    saved = sp.save_scene("Warhammer_261204", first.id, first.version, tracks=["https://example.org/a", " ", "las.ogg"],
+    saved = sp.save_scene("Warhammer_261204", first.id, first.version,
+                          tracks=["https://example.org/a", " ", {"title": "Las nocą", "source": "las.ogg"}],
                           images=[mapa, "../zly.png"])
     loaded = sp.load("Warhammer_261204").scenes[0]
-    assert loaded.tracks == ["https://example.org/a", "las.ogg"] and loaded.images == [mapa]
+    assert loaded.tracks == [("", "https://example.org/a"), ("Las nocą", "las.ogg")] and loaded.images == [mapa]
+    text = (sp.plan_dir("Warhammer_261204") / "sceny" / f"{first.id}.md").read_text(encoding="utf-8")
+    assert 'utwory = ["https://example.org/a", ["Las nocą", "las.ogg"]]' in text
     second = sp.save_scene("Warhammer_261204", second.id, second.version, images=[mapa])   # ten sam obrazek w 2 scenach
     sp.save_scene("Warhammer_261204", first.id, saved.version, images=[])
     assert sp.image_file("Warhammer_261204", mapa).is_file()     # druga scena go używa
@@ -118,7 +121,7 @@ def test_plan_api_new_entry_and_scene_image(workspace, monkeypatch):
     image = plans_api.upload_image("Warhammer_261204", "list.jpg", base64.b64encode(b"jpg").decode())
     saved = plans_api.save_scene("Warhammer_261204", scene["id"], scene["version"],
                                  {"images": [image], "tracks": ["x.ogg"], "entries": ["Troll Gruby"]})
-    assert saved["images"] == [image] and saved["tracks"] == ["x.ogg"] and saved["entries"][0]["description"] == "Śmierdzi."
+    assert saved["images"] == [image] and saved["tracks"] == [{"title": "", "source": "x.ogg"}] and saved["entries"][0]["description"] == "Śmierdzi."
     assert plans_api.image_file("Warhammer_261204", image["file"]).endswith(".jpg")
 
 

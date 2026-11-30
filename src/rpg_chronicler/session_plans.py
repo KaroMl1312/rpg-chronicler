@@ -99,13 +99,14 @@ class Scene:
     played: bool = False
     created: str = ""
     music: str = ""            # identyfikator playlisty kampanii (music.py) włączanej w tej scenie
-    tracks: list[str] = field(default_factory=list)   # własne utwory sceny (linki/pliki) - przed playlistą
+    tracks: list[tuple[str, str]] = field(default_factory=list)   # własne utwory sceny (tytuł, link/plik) - przed playlistą
     images: list[str] = field(default_factory=list)   # pliki w obrazy/ planu
     version: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "body": self.body, "entries": self.entries,
-                "played": self.played, "music": self.music, "tracks": self.tracks, "images": self.images,
+                "played": self.played, "music": self.music, "images": self.images,
+                "tracks": [{"title": t, "source": s} for t, s in self.tracks],
                 "version": self.version}
 
 
@@ -161,6 +162,21 @@ def list_plans(campaign: str | None = None) -> list[str]:
     return sorted(names, key=lambda n: (session_date(n) or datetime.date.min, n), reverse=True)
 
 
+def track_list(items) -> list[tuple[str, str]]:
+    """Utwory sceny z pliku albo z okna: "źródło", ["tytuł", "źródło"] lub {"title", "source"} → (tytuł, źródło)."""
+    result = []
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict):
+            title, source = item.get("title", ""), item.get("source", "")
+        elif isinstance(item, (list, tuple)) and len(item) == 2:
+            title, source = item
+        else:
+            title, source = "", item
+        if str(source).strip():
+            result.append((str(title).strip(), str(source).strip()))
+    return result
+
+
 def _read_scene(path: Path) -> Scene:
     meta, body = read_document(path.read_text(encoding="utf-8"))
     def strings(key: str) -> list[str]:
@@ -168,7 +184,7 @@ def _read_scene(path: Path) -> Scene:
         return [str(v) for v in value if str(v).strip()] if isinstance(value, list) else []
     return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body, entries=strings("hasla"),
                  played=bool(meta.get("rozegrana", False)), created=str(meta.get("utworzono", "")),
-                 music=str(meta.get("muzyka", "")), tracks=strings("utwory"),
+                 music=str(meta.get("muzyka", "")), tracks=track_list(meta.get("utwory", [])),
                  images=[i for i in strings("obrazy") if IMAGE_NAME_RE.match(i)], version=version_of(path))
 
 
@@ -224,8 +240,8 @@ def _scene_text(scene: Scene) -> str:
     meta = {"tytul": scene.title.strip(), "hasla": scene.entries, "rozegrana": scene.played, "utworzono": scene.created}
     if scene.music:
         meta["muzyka"] = scene.music
-    if scene.tracks:
-        meta["utwory"] = scene.tracks
+    if scene.tracks:   # sam link bez tytułu zostaje napisem (czytelniej w pliku)
+        meta["utwory"] = [[t, s] if t else s for t, s in scene.tracks]
     if scene.images:
         meta["obrazy"] = scene.images
     return write_document(meta, scene.body)
@@ -266,7 +282,7 @@ def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None
     if music is not None:
         scene.music = str(music).strip()
     if tracks is not None:
-        scene.tracks = [str(t).strip() for t in tracks if str(t).strip()]
+        scene.tracks = track_list(list(tracks))
     removed = []
     if images is not None:
         new = list(dict.fromkeys(str(i) for i in images if IMAGE_NAME_RE.match(str(i))))
