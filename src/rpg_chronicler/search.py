@@ -2,7 +2,7 @@
 
 Wyniki są posortowane od najstarszej sesji (data z nazwy), więc pierwszy wynik odpowiada na pytanie
 „kiedy pierwszy raz pojawił się X”. Trafienia w transkrypcji mają czas - GUI odtwarza ten fragment nagrania.
-Wieloczłonowe zapytanie („Ojciec Romulus”) musi trafić w okno kilku kolejnych wypowiedzi.
+Wieloczłonowe zapytanie („Ojciec Tadeusz”) musi trafić w okno kilku kolejnych wypowiedzi.
 """
 import datetime
 import os

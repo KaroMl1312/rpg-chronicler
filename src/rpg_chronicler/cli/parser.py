@@ -188,7 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_revise)
 
     p = sub.add_parser("search", help="szukaj w kronikach i transkrypcjach (od najstarszej sesji)")
-    p.add_argument("query", metavar="FRAZA", help="np. Ulrich albo „Ojciec Romulus” (odmiana nie przeszkadza)")
+    p.add_argument("query", metavar="FRAZA", help="np. Henryk albo „Ojciec Tadeusz” (odmiana nie przeszkadza)")
     p.add_argument("--campaign", metavar="KAMPANIA", help="tylko sesje tej kampanii")
     p.add_argument("--limit", type=int, default=50, help="najwyżej tyle wyników (domyślnie 50)")
     group = p.add_mutually_exclusive_group()
@@ -227,7 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("image", help="obrazek postaci, BN-a, miejsca… od AI (Cloudflare FLUX, darmowy limit dzienny)")
     p.add_argument("campaign", metavar="KAMPANIA", help="klucz kampanii, np. Warhammer")
-    p.add_argument("name", metavar="NAZWA", help="nazwa ze słownika albo postać gracza, np. \"Sir Amos\"")
+    p.add_argument("name", metavar="NAZWA", help="nazwa ze słownika albo postać gracza, np. \"Pan Tomasz\"")
     provider_arg(p)
     p.add_argument("--zachowaj", dest="keep", action="store_true",
                    help="od razu ustaw jako zdjęcie hasła (bez tego: propozycja do przejrzenia w GUI)")
@@ -247,7 +247,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("diary", help="dziennik postaci: wydarzenia kampanii z jej perspektywy (wpisy AI) w PDF")
     p.add_argument("campaign", metavar="KAMPANIA", help="klucz kampanii, np. Warhammer")
-    p.add_argument("character", metavar="POSTAĆ", help="imię postaci, np. Fen")
+    p.add_argument("character", metavar="POSTAĆ", help="imię postaci, np. Jan")
     provider_arg(p)
     p.add_argument("--force", action="store_true", help="napisz wszystkie wpisy od nowa (bez cache)")
     p.set_defaults(func=cmd_diary)

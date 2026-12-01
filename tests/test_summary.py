@@ -2,8 +2,8 @@ from rpg_chronicler import after_chronicle, summary
 from rpg_chronicler.session import list_sessions
 from rpg_chronicler.transcript import save_speaker_mapping
 
-TRANSCRIPT = "[SPEAKER_00] [0.00s -> 2.00s]  Witajcie w Altdorfie.\n"
-LEGACY = "[0.00s -> 2.00s]  Witajcie w Altdorfie.\n"
+TRANSCRIPT = "[SPEAKER_00] [0.00s -> 2.00s]  Witajcie w Lublinie.\n"
+LEGACY = "[0.00s -> 2.00s]  Witajcie w Lublinie.\n"
 
 
 def test_non_interactive_skips_sessions_without_speakers(workspace):
@@ -17,20 +17,20 @@ def test_allow_unnamed_summarizes_without_speakers(workspace):
     workspace.add_transcript("Warhammer_1", TRANSCRIPT)
     summary.summarize_sessions(list_sessions(), interactive=False, allow_unnamed=True)
     assert list_sessions()[0].has_summary
-    assert "SPEAKER_00: Witajcie w Altdorfie." in workspace.llm.prompts[0]
+    assert "SPEAKER_00: Witajcie w Lublinie." in workspace.llm.prompts[0]
 
 
 def test_legacy_transcript_without_speakers_is_not_skipped(workspace):
     workspace.add_transcript("Warhammer_1", LEGACY)
     summary.summarize_sessions(list_sessions(), interactive=False)
-    assert "\nWitajcie w Altdorfie." in workspace.llm.prompts[0]
+    assert "\nWitajcie w Lublinie." in workspace.llm.prompts[0]
 
 
 def test_uses_saved_speaker_names_and_skips_existing_summaries(workspace):
     workspace.add_transcript("Warhammer_1", TRANSCRIPT)
     save_speaker_mapping(list_sessions()[0].txt_path, {"SPEAKER_00": "MG"})
     summary.summarize_sessions(list_sessions(), interactive=False)
-    assert "MG: Witajcie w Altdorfie." in workspace.llm.prompts[0]
+    assert "MG: Witajcie w Lublinie." in workspace.llm.prompts[0]
     assert "**Warhammer**" in workspace.llm.prompts[0]
 
     summary.summarize_sessions(list_sessions(), interactive=False)
@@ -67,11 +67,11 @@ def test_campaign_context_goes_into_prompt(workspace, monkeypatch):
     from rpg_chronicler import campaigns
     from rpg_chronicler.campaigns import Campaign
     monkeypatch.setattr(campaigns, "load_campaigns",
-                        lambda: {"Warhammer": Campaign("Warhammer", "WFRP", "Altdorf, rok 2512.")})
+                        lambda: {"Warhammer": Campaign("Warhammer", "WFRP", "Lublin, rok 1890.")})
     workspace.add_transcript("Warhammer_1", LEGACY)
     summary.summarize_sessions(list_sessions(), interactive=False)
     assert "**WFRP**" in workspace.llm.prompts[0]
-    assert "Altdorf, rok 2512." in workspace.llm.prompts[0]
+    assert "Lublin, rok 1890." in workspace.llm.prompts[0]
 
 
 def test_select_sessions_by_name_or_filename(workspace):
@@ -99,10 +99,10 @@ def test_previous_chronicle_of_same_campaign_goes_into_prompt(workspace):
 def test_glossary_proposals_after_new_chronicle(workspace, monkeypatch):
     from rpg_chronicler.campaign_tools import glossary
     monkeypatch.setattr(after_chronicle, "GLOSSARY_PROPOSALS", True)
-    responses = iter(["KRONIKA o Altdorfie", '{"npc": ["Eustachy"], "miejsca": ["Altdorf"], "opis": "Imperium."}'])
+    responses = iter(["KRONIKA o Lublinie", '{"npc": ["Krzysiek"], "miejsca": ["Lublin"], "opis": "Królestwo."}'])
     workspace.llm.generate = lambda prompt: workspace.llm.prompts.append(prompt) or next(responses)
     workspace.add_transcript("Warhammer_261001", LEGACY)
 
     summary.summarize_sessions(list_sessions(), interactive=False)
-    assert "KRONIKA o Altdorfie" in workspace.llm.prompts[1]  # kronika trafiła do zapytania o słownik
-    assert glossary.load_proposals("Warhammer") == {"npc": ["Eustachy"], "miejsca": ["Altdorf"], "opis": "Imperium."}
+    assert "KRONIKA o Lublinie" in workspace.llm.prompts[1]  # kronika trafiła do zapytania o słownik
+    assert glossary.load_proposals("Warhammer") == {"npc": ["Krzysiek"], "miejsca": ["Lublin"], "opis": "Królestwo."}

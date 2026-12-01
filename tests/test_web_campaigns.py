@@ -21,8 +21,8 @@ def zakon(workspace, monkeypatch):
     monkeypatch.setattr(campaigns, "load_campaigns", load_campaigns)
     monkeypatch.setattr(config, "TXT_DIR", str(workspace.dirs["txt"]))
     campaigns.update_campaign(Campaign("Inna", "Inny system"))
-    campaigns.update_campaign(Campaign("Zakon", "Zakon", player_characters={"Fen": ""},
-                                       glossary={"npc": ("Hans", "Ojciec Romulus")},
+    campaigns.update_campaign(Campaign("Zakon", "Zakon", player_characters={"Jan": ""},
+                                       glossary={"npc": ("Hans", "Ojciec Tadeusz")},
                                        descriptions={"Hans": "Karczmarz."}))
     workspace.add_transcript("Nowa_261015", "[0.00s -> 1.00s] Tekst.\n")
     return workspace
@@ -47,16 +47,16 @@ def test_list_create_and_detail(zakon):
 
 def test_changes_are_saved_and_keep_other_campaigns(zakon):
     for what, body in (("system", {"value": " Nowy "}), ("context", {"value": "Dolina"}),
-                       ("add_character", {"value": "Amos = Ania"}), ("set_player", {"name": "Fen", "value": "Ola"}),
-                       ("add_names", {"category": "miejsca", "value": "Altdorf, Dolina,"}),
-                       ("remove_name", {"category": "npc", "name": "Ojciec Romulus"}),
-                       ("description", {"name": "fen", "value": "Tropicielka"}),
+                       ("add_character", {"value": "Tomasz = Ania"}), ("set_player", {"name": "Jan", "value": "Ola"}),
+                       ("add_names", {"category": "miejsca", "value": "Lublin, Dolina,"}),
+                       ("remove_name", {"category": "npc", "name": "Ojciec Tadeusz"}),
+                       ("description", {"name": "jan", "value": "Tropicielka"}),
                        ("voice_threshold", {"value": "0,65"})):
         campaign_api.change("Zakon", what, body)
     c = load()
-    assert (c.system, c.context, c.player_characters) == ("Nowy", "Dolina", {"Fen": "Ola", "Amos": "Ania"})
-    assert c.names("miejsca") == ("Altdorf", "Dolina") and c.names("npc") == ("Hans",)
-    assert c.description("Fen") == "Tropicielka" and "Inna" in load_campaigns()
+    assert (c.system, c.context, c.player_characters) == ("Nowy", "Dolina", {"Jan": "Ola", "Tomasz": "Ania"})
+    assert c.names("miejsca") == ("Lublin", "Dolina") and c.names("npc") == ("Hans",)
+    assert c.description("Jan") == "Tropicielka" and "Inna" in load_campaigns()
     assert c.voice_threshold == 0.65 and campaign_api.detail("Zakon")["voice_threshold"] == "0.65"
     campaign_api.change("Zakon", "voice_threshold", {"value": ""})
     assert load().voice_threshold is None
@@ -96,7 +96,7 @@ def test_resolve_proposals_only_what_was_shown(zakon):
     glossary.add_proposals(load(), {"npc": ["Doszła później"]})     # zadanie w tle w międzyczasie
     result = campaign_api.resolve_proposals("Zakon", shown, {"npc": ["Kapłanka", "Wymyślona"], "opis": "podmieniony"})
     assert result == {"added": 2} and load().context == "Dolina."
-    assert load().names("npc") == ("Hans", "Ojciec Romulus", "Kapłanka")
+    assert load().names("npc") == ("Hans", "Ojciec Tadeusz", "Kapłanka")
     assert glossary.pending_for(load())["npc"] == ["Doszła później"]
 
 
@@ -129,10 +129,10 @@ def test_entry_images(zakon):
             campaign_api.upload_image("Zakon", name, filename, content)
     folder = images.candidates_dir("Zakon")
     folder.mkdir(parents=True)
-    (folder / "ojciec_romulus__20261123.jpg").write_bytes(b"jpg")
-    assert campaign_api.entry("Zakon", "Ojciec Romulus")["proposal"]
-    campaign_api.image_action("Zakon", "Ojciec Romulus", "keep")
-    assert campaigns.image_path("Zakon", "Ojciec Romulus").endswith(".jpg")
+    (folder / "ojciec_tadeusz__20261123.jpg").write_bytes(b"jpg")
+    assert campaign_api.entry("Zakon", "Ojciec Tadeusz")["proposal"]
+    campaign_api.image_action("Zakon", "Ojciec Tadeusz", "keep")
+    assert campaigns.image_path("Zakon", "Ojciec Tadeusz").endswith(".jpg")
     campaign_api.image_action("Zakon", "Hans", "remove")
     assert campaign_api.entry("Zakon", "Hans")["image"] == ""
 
@@ -140,7 +140,7 @@ def test_entry_images(zakon):
     server, url = start_server(app)
     base = url.split("#")[0].rstrip("/")
     try:
-        address = f"{base}/api/image?key=Zakon&name=Ojciec%20Romulus"
+        address = f"{base}/api/image?key=Zakon&name=Ojciec%20Tadeusz"
         assert _request(address)[0] == 403
         assert _request(f"{address}&t={app.token}") == (200, b"jpg")
         assert _request(f"{base}/api/image?key=Zakon&name=Hans&t={app.token}")[0] == 404

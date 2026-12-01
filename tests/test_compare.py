@@ -3,9 +3,9 @@ from rpg_chronicler.transcript import Segment
 
 
 def test_names_found_tolerates_polish_inflection():
-    text = "Dotarliśmy do Altdorfie, Eustachosa nie było, a Sir Amos czekał."
-    names = ["Altdorf", "Eustachos", "Sir Amos", "Ubersreik", "Fen"]
-    assert names_found(text, names) == ["Altdorf", "Eustachos", "Sir Amos"]
+    text = "Dotarliśmy do Lublinie, Krzysztofa nie było, a Pan Tomasz czekał."
+    names = ["Lublin", "Krzysztof", "Pan Tomasz", "Radom", "Jan"]
+    assert names_found(text, names) == ["Lublin", "Krzysztof", "Pan Tomasz"]
 
 
 def test_agreement_and_format():

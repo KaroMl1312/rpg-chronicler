@@ -582,3 +582,46 @@ body.in-session #app { visibility: hidden; }
 .row .tag-input { width: 340px; max-width: 45vw; flex: none; box-sizing: border-box; }
 .row .tag-input input[type=text].tag-text { width: auto; max-width: none; min-width: 80px; }
 .chip.tag.default { background: var(--hover); border-style: dashed; }
+
+/* karty z sekcjami (umiejętności, zdolności, broń…) */
+.card-part { margin: 10px 0; }
+.card-part-title { font-size: 12.5px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: 0.03em; margin: 10px 0 4px; }
+.card-rows { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.card-row { display: flex; gap: 6px; align-items: center; width: 100%; }
+.card-row .grow { flex: 1; min-width: 0; }
+.card-row .card-num { width: 110px; }
+.card-total { min-width: 70px; font-variant-numeric: tabular-nums; }
+.card-notes.short { min-height: 60px; }
+.stat.mod span { color: var(--accent); }
+.card-foot { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-top: 6px; }
+.check-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.card-details { margin-top: 6px; font-size: 14px; }
+.cd-line { margin: 3px 0; }
+.cd-inline p { display: inline; margin: 0; }
+.cd-notes { font-size: 14px; margin-bottom: 6px; }
+.sm-weapons { font-size: 14px; margin-top: 4px; }
+/* okno walki: broń i pola przy uczestniku, ikonka karty */
+.cb-info { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--dim); margin: 0 0 2px 24px; }
+.cb-weapon { color: var(--text); }
+.cb-card-btn { width: 22px; height: 22px; flex-shrink: 0; border: 1.5px solid var(--dim); border-radius: 4px; background: none;
+               cursor: pointer; position: relative; padding: 0; }
+.cb-card-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+                      border-radius: 3px; background: var(--dim); }
+.cb-card-btn:hover { border-color: var(--accent); }
+.cb-card-btn:hover::after { background: var(--accent); }
+.tip.cb-card { pointer-events: auto; z-index: 80; width: 360px; max-height: 70vh; overflow-y: auto; font-size: 14px; }
+.cb-card-name { font-size: 16px; display: block; margin-bottom: 4px; }
+.stat.wide { grid-column: span 2; }
+.stat.wide input { text-align: left; }
+.card-kind { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--dim); margin-bottom: 8px; }
+.card-attack { width: 100%; border-left: 3px solid var(--border); padding-left: 8px; margin: 4px 0; }
+.card-attack-n { min-width: 22px; text-align: center; }
+.cd-attacks ol { margin: 4px 0 6px; padding-left: 22px; }
+.cd-attacks li { margin: 3px 0; }
+.cd-attack-text { font-size: 13.5px; }
+.cd-attack-text p { margin: 2px 0; }
+.cb-attack { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.cb-pips { display: inline-flex; gap: 4px; align-items: center; }
+.cb-pip { width: 18px; height: 18px; border-radius: 9px; border: 2px solid var(--danger); background: var(--danger); cursor: pointer; padding: 0; }
+.cb-pip.used { background: none; opacity: 0.6; }
+.cb-attack-text { font-size: 15px; max-width: 560px; }

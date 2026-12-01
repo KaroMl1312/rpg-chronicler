@@ -114,7 +114,7 @@ def test_drive_first_to_trash_and_failure_keeps_local(full_session, monkeypatch)
 
 
 def test_trash_purge_and_campaign_warnings(full_session):
-    memory.save_state("Warhammer", "## Drużyna\n- Fen", NAME)
+    memory.save_state("Warhammer", "## Drużyna\n- Jan", NAME)
     assert any("memory Warhammer --rebuild" in w for w in deletion.campaign_warnings(NAME))
     old = datetime.datetime(2026, 1, 1, 12, 0, 0)
     deletion.delete_local(deletion.plan(NAME, deletion.CHRONICLE), now=old)

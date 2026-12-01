@@ -10,23 +10,23 @@ SEGMENTS = [Segment(10, 20, "Wchodzicie do karczmy pełnej dymu.", "SPEAKER_00")
             Segment(400, 410, "Wracamy po przerwie.", "SPEAKER_00"),   # 368 s ciszy = przerwa
             Segment(410, 412, "Co?", "SPEAKER_UNKNOWN"),
             Segment(412, 413, "  ", "SPEAKER_01")]                       # pusty segment się nie liczy
-MAPPING = {"SPEAKER_00": "MG", "SPEAKER_01": "Ania", "SPEAKER_02": "fen"}
+MAPPING = {"SPEAKER_00": "MG", "SPEAKER_01": "Ania", "SPEAKER_02": "jan"}
 
 
 def test_session_stats_names_shares_and_breaks():
-    campaign = Campaign(key="W", system="W", player_characters={"Fen": "", "Eustachos": "Ania"})
+    campaign = Campaign(key="W", system="W", player_characters={"Jan": "", "Krzysztof": "Ania"})
     stats = session_stats(Transcript(SEGMENTS, duration=500), MAPPING, campaign)
     by_name = {s.name: s for s in stats.speakers}
-    assert [s.name for s in stats.speakers] == ["MG", "Eustachos", "Fen", "nierozpoznany"]  # gracz → postać
+    assert [s.name for s in stats.speakers] == ["MG", "Krzysztof", "Jan", "nierozpoznany"]  # gracz → postać
     assert by_name["MG"].seconds == 20 and by_name["MG"].utterances == 2 and by_name["MG"].words == 8
-    assert by_name["Eustachos"].utterances == 1 and by_name["Eustachos"].seconds == 10
+    assert by_name["Krzysztof"].utterances == 1 and by_name["Krzysztof"].seconds == 10
     assert stats.breaks == [(32, 400)] and stats.duration == 500
     assert stats.play_seconds == 412 - 10 - 368
-    assert [s.name for s in stats.players] == ["Eustachos", "Fen"]
+    assert [s.name for s in stats.players] == ["Krzysztof", "Jan"]
     assert round(stats.share(stats.gm_seconds), 2) == 0.59
     assert breaks_text(stats) == "1 przerwa, razem 6 min"
     report = format_report(stats)
-    assert "MG 59% · gracze 35% czasu mówienia" in report and "Eustachos" in report
+    assert "MG 59% · gracze 35% czasu mówienia" in report and "Krzysztof" in report
 
 
 def test_merge_and_command(workspace, capsys):

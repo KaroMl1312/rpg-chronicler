@@ -13,27 +13,27 @@
 [Warhammer]
 system = "Warhammer Fantasy Roleplay"
 kontekst = '''
-Imperium, rok 2512. Drużyna podróżuje po Reiklandzie i tropi kult Nurgla,
-który rozsiewa zarazę w okolicach Ubersreiku.
+Królestwo, rok 1890. Drużyna podróżuje po Mazowszu i tropi kult Czarnej Róży,
+który rozsiewa zarazę w okolicach Radomia.
 '''
 npc = [
-    "Eustachy",
-    "Matka Helga",
+    "Krzysiek",
+    "Matka Helena",
 ]
 przeciwnicy = [
-    "Kultysta Nurgla",
+    "Kultysta Czarnej Róży",
 ]
 miejsca = [
-    "Altdorf",
-    "Ubersreik",
+    "Lublin",
+    "Radom",
 ]
 przedmioty = [
     "Sygnet Rodowy",
 ]
 inne = [
-    "Zakon Mora",
+    "Zakon Kupców",
 ]
 
 [Warhammer.postacie_graczy]
-Fen = "Ania"
-"Sir Amos" = ""
+Jan = "Ania"
+"Pan Tomasz" = ""

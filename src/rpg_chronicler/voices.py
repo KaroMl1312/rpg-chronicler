@@ -23,7 +23,7 @@ EMBEDDING_MODEL = "pyannote/wespeaker-voxceleb-resnet34-LM"
 CONFIDENT_SCORE = 0.65    # podobieństwo do najbliższego znanego odcisku
 CONFIDENT_MARGIN = 0.10   # przewaga nad drugim kandydatem
 HINT_SCORE = 0.50         # poniżej - nie podpowiadamy wcale
-FUZZY_NAME_RATIO = 0.85   # „Eustahos” i „Eustachos” to ta sama postać (literówki w nazwach mówców)
+FUZZY_NAME_RATIO = 0.85   # „Krzystof” i „Krzysztof” to ta sama postać (literówki w nazwach mówców)
 GAME_MASTER = "MG"
 
 

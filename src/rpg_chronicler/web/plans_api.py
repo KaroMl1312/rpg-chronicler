@@ -27,11 +27,26 @@ def _version(path) -> str:
 def _entry(campaign, name: str) -> dict:
     canonical = next((n for n in campaign.all_names() if n.casefold() == name.casefold()), name)
     card = cards.load_card(campaign.key, canonical)
-    template = cards.load_template(campaign.key, campaign.system)
-    return {"name": canonical, "known": canonical in campaign.all_names(),
-            "category": campaign.category_of(canonical) or "",
+    category = campaign.category_of(canonical) or ""
+    template = cards.template_for(campaign.key, campaign.system, category, card.kind)
+    return {"name": canonical, "known": canonical in campaign.all_names(), "category": category,
             "description": campaign.description(canonical), "image": _version(image_path(campaign.key, canonical)),
-            "stats": cards.summary(card, template), "notes_html": markdown_html(card.notes) if card.notes.strip() else ""}
+            **card_view(card, template)}
+
+
+def card_view(card, template) -> dict:
+    """Karta do pokazania (tryb sesji, okienko karty w walce): pola, sekcje, opis w HTML."""
+    view = cards.view(card, template)
+    return {**view, "notes_html": markdown_html(card.notes) if card.notes.strip() else "",
+            "equipment_html": markdown_html(view["equipment"]) if view["equipment"].strip() else "",
+            "other_html": markdown_html(view["other"]) if view["other"].strip() else "",
+            "attacks": [{**a, "html": markdown_html(a["description"]) if a["description"].strip() else ""}
+                        for a in view["attacks"]]}
+
+
+def entry_card(name: str, entry: str) -> dict:
+    """Karta hasła do okienka w oknie walki (kampania z nazwy planu)."""
+    return _entry(campaign_for(name), entry)
 
 
 def scenes_label(count: int) -> str:

@@ -30,7 +30,7 @@ async function combatView(plan) {
   return fight.view;
 }
 
-function resetCombatView() { fight.view = null; fight.name = null; fight.history = []; }
+function resetCombatView() { fight.view = null; fight.name = null; fight.history = []; hideCombatCard(); }
 
 function saveCombat() {
   const name = fight.name, state = fight.state;
@@ -107,9 +107,16 @@ function participantRow(p, active) {
       } }),
       init,
       el("span", { class: "cb-name" }, p.name),
+      p.entry ? cardButton(p) : null,
       button(tokenSize(p).join("×"), (e) => { e.stopPropagation(); setTokenSize(e.currentTarget, p); }, "btn flat cb-size",
              { title: "Wielkość krążka na mapce (w kratkach)" }),
       iconButtonText("✕", "Usuń z walki", () => removeParticipant(p))),
+    (p.weapons || []).length || (p.info || []).length || (p.attacks || []).length || turnsCount(p) > 1 ? el("div", { class: "cb-info" },
+      (p.attacks || []).length ? button("🎲 Atak", (e) => { e.stopPropagation(); attackMenu(e.currentTarget, p); }, "btn cb-attack",
+                                        { title: "Losuj atak z tabeli albo wybierz" }) : null,
+      turnPips(p),
+      ...(p.weapons || []).map((w) => el("span", { class: "cb-weapon" }, `⚔ ${w}`)),
+      ...(p.info || []).map((i) => el("span", {}, i))) : null,
     el("div", { class: "cb-line" },
       button("−5", () => changeHp(p, -5), "btn cb-pm"), button("−1", () => changeHp(p, -1), "btn cb-pm"), hp,
       button("+1", () => changeHp(p, 1), "btn cb-pm"), button("+5", () => changeHp(p, 5), "btn cb-pm"),
@@ -166,6 +173,109 @@ function tokenSize(p) {
   return [w, p.h || w];
 }
 
+// Ikonka karty przy uczestniku: najechanie myszą pokazuje całą kartę, dotknięcie (Surface) ją otwiera/zamyka
+const cardCache = new Map();
+
+async function combatCard(p) {
+  const key = `${fight.name}|${p.entry}`;
+  let card = cardCache.get(key);
+  if (!card) {
+    try { card = await api(`/api/combat/card?name=${encodeURIComponent(fight.name)}&entry=${encodeURIComponent(p.entry)}`); }
+    catch (e) { toast(e.message); return null; }
+    cardCache.set(key, card);
+    setTimeout(() => cardCache.delete(key), 60000);   // karta mogła się zmienić - po minucie wczytaj od nowa
+  }
+  return card;
+}
+
+// Tury potwora w rundzie: liczba albo „PG-1 (min. 1)” (PG = postacie graczy w walce)
+function turnsCount(p) {
+  const rule = String(p.turns_rule || "").trim();
+  if (!rule) return 1;
+  let n = /^\d+$/.test(rule) ? Number(rule) : NaN;
+  const pg = rule.match(/PG\s*(?:([+\-−–])\s*(\d+))?/i);
+  if (Number.isNaN(n) && pg) {
+    const players = fight.state.participants.filter((x) => x.side === "gracze").length;
+    n = players + (pg[1] ? (pg[1] === "+" ? 1 : -1) * Number(pg[2]) : 0);
+  }
+  if (Number.isNaN(n)) n = Number((rule.match(/\d+/) || [1])[0]);
+  const min = rule.match(/min\.?\s*(\d+)/i);
+  return Math.max(min ? Number(min[1]) : 1, Math.min(10, n));
+}
+
+function turnPips(p) {
+  const n = turnsCount(p);
+  if (n <= 1) return null;
+  const used = Math.min(p.turns_used || 0, n);
+  return el("span", { class: "cb-pips", title: `Tury w tej rundzie: ${used}/${n} - dotknij, żeby odhaczyć` },
+    ...Array.from({ length: n }, (_, i) => el("button", { class: `cb-pip${i < used ? " used" : ""}`, onclick: () => {
+      p.turns_used = i < used ? i : i + 1;
+      renderCombat(); saveCombat();
+    } })));
+}
+
+// Atak potwora z tabeli: losowanie (bez powtórzenia ostatniego ataku) albo wybór; opis w okienku, wpis w logu
+function attackMenu(anchor, p) {
+  const n = p.attacks.length;
+  popover(anchor, [
+    { label: `🎲 Losuj (k${n})`, onclick: () => attackMenuRoll(p) },
+    "-",
+    ...p.attacks.map((a, i) => ({ label: `${i + 1}. ${a}`, checked: p.last_attack === i + 1, onclick: () => showAttack(p, i + 1, false) })),
+  ]);
+}
+
+async function showAttack(p, number, rolled) {
+  p.last_attack = number;
+  const name = p.attacks[number - 1] || `Atak ${number}`;
+  logLine(`${fight.state.active ? `R${fight.state.round}: ` : ""}${p.name} - atak ${number}: ${name}`);
+  renderCombat(); saveCombat();
+  const card = await combatCard(p);
+  const attack = card && (card.attacks || []).find((a) => a.n === number);
+  const dialog = openDialog(`${p.name}: ${rolled ? `🎲 ${number} - ` : ""}${name}`, [
+    attack && attack.html ? el("div", { class: "chronicle cb-attack-text", html: attack.html }) : el("div", { class: "hint" }, "Atak bez opisu."),
+  ], { footer: [button("Losuj jeszcze raz", () => { dialog.close(); attackMenuRoll(p); }, "btn"), button("Zamknij", () => dialog.close(), "btn suggested")] });
+}
+
+function attackMenuRoll(p) {
+  const n = p.attacks.length;
+  const options = Array.from({ length: n }, (_, i) => i + 1).filter((i) => n < 2 || i !== p.last_attack);
+  showAttack(p, options[Math.floor(Math.random() * options.length)], true);
+}
+
+function cardButton(p) {
+  const node = el("button", { class: "cb-card-btn", title: "Karta", "aria-label": `Karta: ${p.entry}` });
+  let pinned = false;
+  const show = async () => {
+    hideCombatCard();
+    const card = await combatCard(p);
+    if (!card || !node.isConnected) return;
+    const tip = el("div", { class: "tip cb-card" }, el("b", { class: "cb-card-name" }, card.name),
+      card.description ? el("div", { class: "hint" }, card.description) : null,
+      hasCardDetails(card) || (card.stats || []).length ? cardDetails(card) : el("div", { class: "hint" }, "Karta jest pusta."));
+    document.body.append(tip);
+    const r = node.getBoundingClientRect();
+    tip.style.left = `${Math.min(r.right + 8, window.innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${Math.max(8, Math.min(r.top, window.innerHeight - tip.offsetHeight - 8))}px`;
+  };
+  node.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) show(); });
+  node.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hideCombatCard(); });
+  node.addEventListener("click", (e) => {     // dotknięcie / kliknięcie: karta zostaje, aż dotkniesz gdzie indziej
+    e.stopPropagation();
+    if (pinned) { pinned = false; hideCombatCard(); return; }
+    pinned = true;
+    show();
+    const outside = (ev) => {
+      if (ev.target.closest(".cb-card")) return document.addEventListener("click", outside, { once: true });   // w karcie - zostaje
+      pinned = false;
+      hideCombatCard();
+    };
+    document.addEventListener("click", outside, { once: true });
+  });
+  return node;
+}
+
+function hideCombatCard() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }
+
 function setTokenSize(anchor, p) {
   const apply = (w, h) => {
     w = Math.round(Number(w)); h = Math.round(Number(h));
@@ -211,6 +321,7 @@ function startCombat() {
   const s = fight.state;
   s.active = true;
   s.round = 1;
+  for (const p of s.participants) p.turns_used = 0;
   sortParticipants();
   s.turn = 0;
   logLine(`— Walka: ${s.participants.map((p) => p.name).join(", ")} —`);
@@ -222,7 +333,10 @@ function step(delta) {
   const s = fight.state;
   if (!s.participants.length) return;
   s.turn += delta;
-  if (s.turn >= s.participants.length) { s.turn = 0; s.round += 1; logLine(`— Runda ${s.round} —`); }
+  if (s.turn >= s.participants.length) {
+    s.turn = 0; s.round += 1; logLine(`— Runda ${s.round} —`);
+    for (const p of s.participants) p.turns_used = 0;     // nowa runda - tury potworów od nowa
+  }
   if (s.turn < 0) { s.turn = s.participants.length - 1; s.round = Math.max(1, s.round - 1); }
   renderCombat(); saveCombat();
 }

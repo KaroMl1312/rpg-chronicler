@@ -1,7 +1,7 @@
 """Dziennik postaci: wydarzenia kolejnych sesji kampanii z perspektywy jednej postaci (wpisy pisze AI).
 
 Jeden wpis na sesję z kroniką, w której postać była (mówiła na sesji wg mapowania mówców albo pojawia się
-w kronice - także skrótem imienia, „Fen” dla „Fen Wanderer”). Wpis powstaje z kroniki i listy wydarzeń
+w kronice - także skrótem imienia, „Jan” dla „Jan Kowalski”). Wpis powstaje z kroniki i listy wydarzeń
 sesji (jeśli jest - więcej szczegółów), z cytatami postaci i poprzednim wpisem (ten sam głos i rodzaj
 gramatyczny). Wpisy są w cache (~/.cache/rpg-chronicler/dziennik/), dopóki nie zmieni się prompt, więc
 odświeżenie dziennika po nowej sesji pyta AI tylko o nowy wpis.
@@ -22,7 +22,7 @@ from ..textmatch import contains_name
 from ..transcript import load_speaker_mapping
 
 EVENTS_LIMIT = 40_000   # znaków listy wydarzeń w zapytaniu (dłuższa jest ucinana)
-# Słowa, które w imieniu postaci nie są jej skrótem („Sir Amos” → „Amos”, ale nie „Sir”)
+# Słowa, które w imieniu postaci nie są jej skrótem („Pan Tomasz” → „Tomasz”, ale nie „Pan”)
 TITLE_WORDS = {"sir", "pan", "pani", "lord", "lady", "brat", "siostra", "ojciec", "matka", "mistrz",
                "von", "van", "der", "de", "del", "di", "la", "le"}
 ABSENT = "BRAK"
@@ -45,7 +45,7 @@ def pdf_path(key: str, character: str) -> str:
 
 
 def aliases(character: str) -> list[str]:
-    """Imię i jego skróty: „Fen Wanderer” → [„Fen Wanderer”, „Fen”, „Wanderer”] (kroniki i mówcy używają skrótów)."""
+    """Imię i jego skróty: „Jan Kowalski” → [„Jan Kowalski”, „Jan”, „Kowalski”] (kroniki i mówcy używają skrótów)."""
     words = character.split()
     short = [w for w in words if len(w) >= 3 and w.casefold() not in TITLE_WORDS] if len(words) > 1 else []
     return [character, *short]
@@ -56,7 +56,7 @@ def _is_alias(name: str, character: str) -> bool:
 
 
 def canonical_character(campaign: Campaign, name: str) -> str:
-    """Pisownia postaci z kampanii („fen” albo „Fen” → „Fen Wanderer”); inne imiona (np. BN-ów) bez zmian."""
+    """Pisownia postaci z kampanii („jan” albo „Jan” → „Jan Kowalski”); inne imiona (np. BN-ów) bez zmian."""
     for known in campaign.player_characters:
         if known.casefold() == name.strip().casefold():
             return known

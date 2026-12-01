@@ -8,10 +8,11 @@ load_campaigns = campaigns.load_campaigns   # fixture workspace podmienia ją na
 def _campaign(workspace, monkeypatch):
     monkeypatch.setattr(campaigns, "load_campaigns", load_campaigns)
     monkeypatch.setattr(config, "TXT_DIR", str(workspace.dirs["txt"]))   # plik kampanii tylko w tym teście
-    campaigns.update_campaign(Campaign("Warhammer", "Warhammer 4", player_characters={"Fen Wanderer": "Ola"},
+    campaigns.update_campaign(Campaign("Warhammer", "Warhammer 4", player_characters={"Jan Kowalski": "Ola"},
                                        glossary={"przeciwnicy": ("Troll",), "npc": ("Hans",)}))
-    cards.save_card("Warhammer", "Troll", {"Żyw": "18", "I": "25"}, "", "")
-    cards.save_card("Warhammer", "Fen Wanderer", {"Żyw": "12/14", "I": "41"}, "", "")
+    cards.save_template("Warhammer", [("Zdr", "Zdrowie"), ("Ini", "Inicjatywa")], "Zdr", None)
+    cards.save_card("Warhammer", "Troll", {"Zdr": "18", "Ini": "25"}, "", "")
+    cards.save_card("Warhammer", "Jan Kowalski", {"Zdr": "12/14", "Ini": "41"}, "", "")
 
 
 def test_participants_from_cards(workspace, monkeypatch):
@@ -20,12 +21,12 @@ def test_participants_from_cards(workspace, monkeypatch):
     trolls = combat.participants("Warhammer_261204", ["troll"], 2)
     assert [(p["name"], p["hp"], p["hp_max"], p["init"], p["side"]) for p in trolls] == \
         [("Troll 1", 18, 18, 25, "wrogowie"), ("Troll 2", 18, 18, 25, "wrogowie")]
-    many = combat.participants("Warhammer_261204", ["Fen Wanderer", "Hans"], 3)
-    assert [p["name"] for p in many] == ["Fen Wanderer", "Hans 1", "Hans 2", "Hans 3"]   # postać gracza zawsze 1
-    fen, hans, other = combat.participants("Warhammer_261204", ["Fen Wanderer", "Hans", "Bandyta"])
-    assert (fen["name"], fen["hp"], fen["init"], fen["side"]) == ("Fen Wanderer", 12, 41, "gracze")
+    many = combat.participants("Warhammer_261204", ["Jan Kowalski", "Hans"], 3)
+    assert [p["name"] for p in many] == ["Jan Kowalski", "Hans 1", "Hans 2", "Hans 3"]   # postać gracza zawsze 1
+    jan, hans, other = combat.participants("Warhammer_261204", ["Jan Kowalski", "Hans", "Bandyta"])
+    assert (jan["name"], jan["hp"], jan["init"], jan["side"]) == ("Jan Kowalski", 12, 41, "gracze")
     assert (hans["side"], hans["hp"]) == ("sojusznicy", None) and other["name"] == "Bandyta"
-    assert combat.party("Warhammer_261204") == ["Fen Wanderer"]
+    assert combat.party("Warhammer_261204") == ["Jan Kowalski"]
 
 
 def test_save_and_map_image_kept(workspace, monkeypatch):

@@ -3,7 +3,7 @@
 Notatki leżą w TXT_DIR jako `<nazwa>.notatki.md` (synchronizują się z Drive jak transkrypcje) i dla takiej
 sesji zastępują transkrypcję: z nich powstaje kronika, poprawka kroniki i trafienia wyszukiwarki.
 Nie ma nagrania, mówców, cytatów ani statystyk. Pierwsza linia pliku to opcjonalna lista obecnych postaci
-(`<!-- obecni: Fen Wanderer, Sir Amos -->`) - zastępuje mapowanie mówców (dziennik postaci, kronika).
+(`<!-- obecni: Jan Kowalski, Pan Tomasz -->`) - zastępuje mapowanie mówców (dziennik postaci, kronika).
 Kronika jest nieaktualna, gdy notatki są od niej nowsze. Tylko stdlib (GUI).
 """
 import datetime

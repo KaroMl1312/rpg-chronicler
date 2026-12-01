@@ -85,15 +85,15 @@ def test_requests_after_chronicle_share_identical_prefix(workspace, monkeypatch)
     monkeypatch.setattr(after_chronicle, "CHRONICLE_BRIEF", True)
     monkeypatch.setattr(after_chronicle, "GLOSSARY_PROPOSALS", True)
     monkeypatch.setattr(after_chronicle, "CAMPAIGN_MEMORY", True)
-    memory.save_state("Fallout", "## Drużyna\n- Fen", "Fallout_260930")
+    memory.save_state("Fallout", "## Drużyna\n- Jan", "Fallout_260930")
     workspace.add_transcript("Fallout_261014", LEGACY)
-    fake = CachingLLM(["KRONIKA SESJI", "SKRÓT", '{"npc": []}', "## Drużyna\n- Fen ranny"])
+    fake = CachingLLM(["KRONIKA SESJI", "SKRÓT", '{"npc": []}', "## Drużyna\n- Jan ranny"])
     monkeypatch.setattr(llm, "get_client", lambda provider: fake)
 
     summary.summarize_sessions(list_sessions(), interactive=False)
     (_, chronicle), brief, glossary_call, memory_call = fake.calls
     assert brief[0] == glossary_call[0] == memory_call[0] == chronicle_blocks([("Fallout_261014", "KRONIKA SESJI")])
-    assert "streszczenie" in brief[1] and "JSON" in glossary_call[1] and "## Drużyna\n- Fen" in memory_call[1]
+    assert "streszczenie" in brief[1] and "JSON" in glossary_call[1] and "## Drużyna\n- Jan" in memory_call[1]
 
 
 def test_event_parts_share_identical_prefix(workspace, monkeypatch):

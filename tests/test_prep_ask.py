@@ -11,17 +11,17 @@ from rpg_chronicler.campaign_tools.glossary import chronicles_for
 from rpg_chronicler.prompts import chronicle_blocks
 from rpg_chronicler.session import list_sessions
 
-CAMPAIGN = Campaign("Warhammer", "Warhammer Fantasy", context="Reikland.", player_characters={"Fen": ""})
+CAMPAIGN = Campaign("Warhammer", "Warhammer Fantasy", context="Mazowsze.", player_characters={"Jan": ""})
 
 
 @pytest.fixture
 def chronicles(workspace, monkeypatch):
     monkeypatch.setattr(campaigns, "load_campaigns", lambda: {"Warhammer": CAMPAIGN})
-    for name, text in (("Warhammer_261015", "Fen kupił linę."), ("Warhammer_261105", "Drużyna zeszła do krypty.")):
+    for name, text in (("Warhammer_261015", "Jan kupił linę."), ("Warhammer_261105", "Drużyna zeszła do krypty.")):
         workspace.add_transcript(name, "[0.00s -> 1.00s] Witajcie.\n")
         (workspace.dirs["summary"] / f"{name}_podsumowanie.txt").write_text(text, encoding="utf-8")
         time.sleep(0.01)
-    memory.save_state("Warhammer", "## Otwarte wątki\n- Kult w Ubersreiku", "Warhammer_261105")
+    memory.save_state("Warhammer", "## Otwarte wątki\n- Kult w Radomiu", "Warhammer_261105")
     return workspace
 
 
@@ -32,8 +32,8 @@ def test_recap_written_and_current(chronicles, capsys):
     assert prep.read(path) == ("Warhammer_261105", "Poprzednio… zeszliście do krypty.")
     assert prep.is_current(path, "Warhammer", list_sessions())
     prompt = chronicles.llm.prompts[0]
-    assert prompt.startswith('<kronika sesja="Warhammer_261105">') and "Fen kupił" not in prompt  # tylko ostatnia
-    assert "Kult w Ubersreiku" in prompt and "Reikland." in prompt and "{" not in prompt
+    assert prompt.startswith('<kronika sesja="Warhammer_261105">') and "Jan kupił" not in prompt  # tylko ostatnia
+    assert "Kult w Radomiu" in prompt and "Mazowsze." in prompt and "{" not in prompt
     assert cli.main(["recap", "Warhammer"]) == 0                     # aktualny - bez nowego zapytania
     assert len(chronicles.llm.prompts) == 1
 
@@ -61,14 +61,14 @@ def test_ideas_from_last_chronicle_and_state_without_repeats(chronicles, capsys)
     assert prep.read(path) == ("Warhammer_261105", chronicles.llm.response)
     prompt = chronicles.llm.prompts[0]
     recap_prefix, _ = prep.recap_prompt(CAMPAIGN, "Warhammer_261105", "Drużyna zeszła do krypty.")
-    assert prompt.startswith(recap_prefix) and "Fen kupił" not in prompt     # ostatnia kronika, prefiks jak skrót
-    assert "Kult w Ubersreiku" in prompt and f"{prep.IDEAS_COUNT} pomysłów" in prompt and "{" not in prompt
+    assert prompt.startswith(recap_prefix) and "Jan kupił" not in prompt     # ostatnia kronika, prefiks jak skrót
+    assert "Kult w Radomiu" in prompt and f"{prep.IDEAS_COUNT} pomysłów" in prompt and "{" not in prompt
     assert "<poprzednie>" not in prompt
 
-    chronicles.llm.response = "1. **Kupiec z Altdorfu** - Ktoś szuka Fena."
+    chronicles.llm.response = "1. **Kupiec z Lublina** - Ktoś szuka Jana."
     assert cli.main(["ideas", "Warhammer"]) == 0                       # zawsze nowe - z poprzednimi w prompcie
     assert "<poprzednie>\n1. **Zasadzka w krypcie**" in chronicles.llm.prompts[1]
-    assert prep.read(path)[1].startswith("1. **Kupiec z Altdorfu**")
+    assert prep.read(path)[1].startswith("1. **Kupiec z Lublina**")
 
     time.sleep(0.01)                                                    # nowa sesja - stare pomysły nie pasują
     (chronicles.dirs["summary"] / "Warhammer_261112_podsumowanie.txt").write_text("Ucieczka.", encoding="utf-8")
@@ -93,7 +93,7 @@ def test_gm_notes_share_prefix_with_encyclopedia(chronicles, monkeypatch):
 
 
 def test_ask_with_session_references_and_history(chronicles, capsys):
-    chronicles.llm.response = ("Linę kupił Fen [Warhammer_261015]. "
+    chronicles.llm.response = ("Linę kupił Jan [Warhammer_261015]. "
                                "Kryptę zbadaliście później [Warhammer_261105, Nie_ma].")
     assert cli.main(["ask", "Warhammer", "Kto kupił linę?"]) == 0
     assert "Sesje: Warhammer_261015, Warhammer_261105" in capsys.readouterr().out

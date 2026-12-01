@@ -7,7 +7,7 @@ from rpg_chronicler.session import list_sessions
 from rpg_chronicler.transcript import Segment, Transcript
 
 LEGACY = "[0.00s -> 2.00s]  Witajcie.\n"
-STATE = "## Drużyna\n- Fen: ranny\n\n## Otwarte wątki\n- Zaginiony kupiec"
+STATE = "## Drużyna\n- Jan: ranny\n\n## Otwarte wątki\n- Zaginiony kupiec"
 
 
 def _long_transcript(minutes: int) -> str:

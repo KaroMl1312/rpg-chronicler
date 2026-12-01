@@ -57,7 +57,7 @@ def test_undo_restores_json_too(workspace):
 # --- niezatwierdzony stan kampanii ---
 
 def test_unaccepted_state_warning(workspace, capsys):
-    state = "## Drużyna\n- Fen"
+    state = "## Drużyna\n- Jan"
     assert memory.unaccepted_warning("Fallout", "Fallout_261014") is None
     memory.save_proposal("Fallout", memory.State(state, "Fallout_260930"))
     assert "nic jeszcze nie zatwierdzono" in memory.unaccepted_warning("Fallout", "Fallout_261014")
@@ -88,9 +88,9 @@ def test_backfill_plan(workspace):
     for suffix in ("skrot.txt", "cytaty.txt", "kronika.pdf"):
         (summary_dir / f"Warhammer_261015_{suffix}").write_text("x", encoding="utf-8")
     (summary_dir / "encyklopedia-Warhammer.md").write_text("x", encoding="utf-8")
-    (summary_dir / "dziennik-Warhammer-Fen_Wanderer.md").write_text("# Dziennik: Fen Wanderer\n", encoding="utf-8")
-    diary_md = str(summary_dir / "dziennik-Warhammer-Fen_Wanderer.md")
-    assert backfill.existing_diaries("Warhammer") == [("Fen Wanderer", diary_md)]
+    (summary_dir / "dziennik-Warhammer-Jan_Kowalski.md").write_text("# Dziennik: Jan Kowalski\n", encoding="utf-8")
+    diary_md = str(summary_dir / "dziennik-Warhammer-Jan_Kowalski.md")
+    assert backfill.existing_diaries("Warhammer") == [("Jan Kowalski", diary_md)]
 
     steps = backfill.plan(list_sessions())
     assert [s.label for s in steps] == ["skrót Fallout_261014", "cytaty Fallout_261014", "PDF Fallout_261014",
@@ -100,10 +100,10 @@ def test_backfill_plan(workspace):
                                        "PDF-y: 1 (Fallout_261014)\nencyklopedie: 1 (Fallout)")
 
     time.sleep(0.01)
-    (summary_dir / "Warhammer_261015_podsumowanie.txt").write_text("# Nowa kronika\n\nFen.", "utf-8")
+    (summary_dir / "Warhammer_261015_podsumowanie.txt").write_text("# Nowa kronika\n\nJan.", "utf-8")
     labels = [s.label for s in backfill.plan(list_sessions())]
     assert "skrót Warhammer_261015" in labels and "encyklopedia Warhammer" in labels
-    assert labels[-1] == "dziennik Warhammer (Fen Wanderer)"
+    assert labels[-1] == "dziennik Warhammer (Jan Kowalski)"
 
 
 def test_backfill_command(workspace, monkeypatch, capsys):

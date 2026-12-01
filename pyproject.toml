@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rpg-chronicler"
 dynamic = ["version"]
-description = "Transkrypcja i podsumowania nagrań sesji RPG z Google Drive"
+description = "Narzędzie Mistrza Gry: plany sesji, karty, muzyka, okno walki, nagrywanie, transkrypcja i kroniki sesji RPG"
 requires-python = ">=3.11"
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]

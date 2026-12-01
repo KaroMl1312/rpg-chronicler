@@ -11,9 +11,9 @@ from rpg_chronicler import campaigns, cli, config
 from rpg_chronicler.campaign_tools import images
 from rpg_chronicler.campaigns import Campaign, load_campaigns
 
-CAMPAIGN = Campaign("Warhammer", "Warhammer Fantasy", context="Reikland, rok 2512.",
-                    player_characters={"Sir Amos": ""}, glossary={"miejsca": ("Ubersreik",)},
-                    descriptions={"Sir Amos": "Niziołek-rycerz z łukiem."})
+CAMPAIGN = Campaign("Warhammer", "Warhammer Fantasy", context="Mazowsze, rok 1890.",
+                    player_characters={"Pan Tomasz": ""}, glossary={"miejsca": ("Radom",)},
+                    descriptions={"Pan Tomasz": "Niziołek-rycerz z łukiem."})
 
 
 class FakeImages:
@@ -41,7 +41,7 @@ def campaign_store(workspace, monkeypatch):
 
 
 def test_category_and_style_roundtrip(tmp_path):
-    assert CAMPAIGN.category_of("sir amos") == "postacie_graczy" and CAMPAIGN.category_of("Ubersreik") == "miejsca"
+    assert CAMPAIGN.category_of("pan tomasz") == "postacie_graczy" and CAMPAIGN.category_of("Radom") == "miejsca"
     assert CAMPAIGN.category_of("Nikt") is None
     path = str(tmp_path / "kampanie.toml")
     from dataclasses import replace
@@ -76,50 +76,50 @@ def test_cloudflare_client(monkeypatch):
 
 def test_candidate_style_and_keep(campaign_store, workspace):
     fake = FakeImages()
-    path = images.generate_candidate(workspace.llm, fake, CAMPAIGN, "Sir Amos")
+    path = images.generate_candidate(workspace.llm, fake, CAMPAIGN, "Pan Tomasz")
     assert campaign_store["Warhammer"].image_style == "grimdark fantasy, ink and watercolor, muted palette"
     style_prompt, image_prompt = workspace.llm.prompts
     assert "Warhammer Fantasy" in style_prompt and "{" not in style_prompt
-    assert "Sir Amos (postać gracza)" in image_prompt and "Niziołek-rycerz z łukiem." in image_prompt
+    assert "Pan Tomasz (postać gracza)" in image_prompt and "Niziołek-rycerz z łukiem." in image_prompt
     assert "grimdark fantasy, ink and watercolor, muted palette" in image_prompt
-    assert fake.prompts[0].endswith("unsigned") and images.candidate("Warhammer", "Sir Amos") == path
-    assert images.prompt_for("Warhammer", "Sir Amos") == fake.prompts[0]
+    assert fake.prompts[0].endswith("unsigned") and images.candidate("Warhammer", "Pan Tomasz") == path
+    assert images.prompt_for("Warhammer", "Pan Tomasz") == fake.prompts[0]
 
-    images.generate_candidate(workspace.llm, fake, campaign_store["Warhammer"], "Sir Amos")   # styl już jest
+    images.generate_candidate(workspace.llm, fake, campaign_store["Warhammer"], "Pan Tomasz")   # styl już jest
     assert len(workspace.llm.prompts) == 3
-    saved = images.keep_candidate("Warhammer", "Sir Amos")
-    assert open(saved, "rb").read() == b"JPEG2" and saved == campaigns.image_path("Warhammer", "Sir Amos")
-    assert images.candidate("Warhammer", "Sir Amos") is None and not list(images.candidates_dir("Warhammer").iterdir())
+    saved = images.keep_candidate("Warhammer", "Pan Tomasz")
+    assert open(saved, "rb").read() == b"JPEG2" and saved == campaigns.image_path("Warhammer", "Pan Tomasz")
+    assert images.candidate("Warhammer", "Pan Tomasz") is None and not list(images.candidates_dir("Warhammer").iterdir())
     with pytest.raises(images.ImageError):
         images.generate_candidate(workspace.llm, fake, CAMPAIGN, "Nikt")
 
 
 def test_image_command(campaign_store, workspace, monkeypatch, capsys):
     monkeypatch.setattr(images, "get_image_client", FakeImages)
-    assert cli.main(["image", "Warhammer", "ubersreik"]) == 0
-    assert "Propozycja obrazka „Ubersreik”" in capsys.readouterr().out
-    assert images.candidate("Warhammer", "Ubersreik") is not None
-    assert cli.main(["image", "Warhammer", "Ubersreik", "--zachowaj"]) == 0
-    assert os.path.exists(campaigns.image_path("Warhammer", "Ubersreik"))
+    assert cli.main(["image", "Warhammer", "radom"]) == 0
+    assert "Propozycja obrazka „Radom”" in capsys.readouterr().out
+    assert images.candidate("Warhammer", "Radom") is not None
+    assert cli.main(["image", "Warhammer", "Radom", "--zachowaj"]) == 0
+    assert os.path.exists(campaigns.image_path("Warhammer", "Radom"))
     monkeypatch.setattr(images, "get_image_client", lambda: (_ for _ in ()).throw(images.ImageError("brak kluczy")))
-    assert cli.main(["image", "Warhammer", "Ubersreik"]) == 1
+    assert cli.main(["image", "Warhammer", "Radom"]) == 1
     assert "brak kluczy" in capsys.readouterr().err
 
 
 def test_user_hints_translated_in_prompt(campaign_store, workspace, monkeypatch, capsys):
     fake = FakeImages()
-    images.generate_candidate(workspace.llm, fake, CAMPAIGN, "Sir Amos", "  rude włosy,\n blizna na policzku ")
+    images.generate_candidate(workspace.llm, fake, CAMPAIGN, "Pan Tomasz", "  rude włosy,\n blizna na policzku ")
     image_prompt = workspace.llm.prompts[-1]
     assert "Wskazówki użytkownika (najważniejsze): rude włosy, blizna na policzku" in image_prompt
     assert "przetłumacz je na angielski" in image_prompt
-    assert images.last_hints("Warhammer", "Sir Amos") == "rude włosy,\n blizna na policzku"
-    images.discard_candidates("Warhammer", "Sir Amos")
-    assert images.last_hints("Warhammer", "Sir Amos")                     # odrzucenie obrazka zostawia wskazówki
-    images.generate_candidate(workspace.llm, fake, campaign_store["Warhammer"], "Sir Amos")
+    assert images.last_hints("Warhammer", "Pan Tomasz") == "rude włosy,\n blizna na policzku"
+    images.discard_candidates("Warhammer", "Pan Tomasz")
+    assert images.last_hints("Warhammer", "Pan Tomasz")                     # odrzucenie obrazka zostawia wskazówki
+    images.generate_candidate(workspace.llm, fake, campaign_store["Warhammer"], "Pan Tomasz")
     assert "Wskazówki użytkownika (najważniejsze)" not in workspace.llm.prompts[-1]
-    assert images.last_hints("Warhammer", "Sir Amos") == ""
+    assert images.last_hints("Warhammer", "Pan Tomasz") == ""
 
     monkeypatch.setattr(images, "get_image_client", FakeImages)
-    assert cli.main(["image", "Warhammer", "Sir Amos", "--wskazowki", "w deszczu"]) == 0
+    assert cli.main(["image", "Warhammer", "Pan Tomasz", "--wskazowki", "w deszczu"]) == 0
     assert "Wskazówki użytkownika (najważniejsze): w deszczu" in workspace.llm.prompts[-1]
     assert "(wskazówki: w deszczu)" in capsys.readouterr().out

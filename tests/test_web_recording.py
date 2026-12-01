@@ -67,14 +67,14 @@ def test_transcript_issues_and_stats(workspace):
     workspace.add_transcript("Zakon_261022", "[SPEAKER_00] [0.00s -> 10.00s] Dalej.\n")
     workspace.add_transcript("Inna_261022", "[SPEAKER_00] [0.00s -> 10.00s] Obca kampania.\n")
     for name in ("Zakon_261015", "Zakon_261022"):
-        (workspace.dirs["txt"] / f"{name}.mowcy.json").write_text('{"SPEAKER_00": "MG", "SPEAKER_01": "Fen"}',
+        (workspace.dirs["txt"] / f"{name}.mowcy.json").write_text('{"SPEAKER_00": "MG", "SPEAKER_01": "Jan"}',
                                                                   encoding="utf-8")
     data = api.transcript("Zakon_261015")
     assert data["loops"] and not data["undo_loops"] and "11 segmentów" in data["info"]
     assert any(i["kind"] == "petla" and i["at"] == 10.0 for i in data["issues"])
 
     one = recording_api.session_stats("Zakon_261015")
-    assert [s["name"] for s in one["speakers"]] == ["MG", "Fen"] and one["count"] == 1
+    assert [s["name"] for s in one["speakers"]] == ["MG", "Jan"] and one["count"] == 1
     assert recording_api.session_stats("Zakon_261015", campaign=True)["count"] == 2
 
 

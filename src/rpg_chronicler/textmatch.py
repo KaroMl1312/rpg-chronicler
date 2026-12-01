@@ -1,7 +1,7 @@
 """Dopasowanie słów odporne na polską odmianę (wyszukiwarka, encyklopedia, benchmark). Tylko stdlib.
 
-Zamiast lematyzacji: porównujemy początki słów. „Altdorf” trafia „Altdorfie”, „Ulrich” - „Ulricha”,
-„Eustachos” - „Eustachosa”. Krótkie słowa (≤ 4 litery) muszą pasować od początku w całości.
+Zamiast lematyzacji: porównujemy początki słów. „Lublin” trafia „Lublinie”, „Henryk” - „Henryka”,
+„Krzysztof” - „Krzysztofa”. Krótkie słowa (≤ 4 litery) muszą pasować od początku w całości.
 """
 import re
 

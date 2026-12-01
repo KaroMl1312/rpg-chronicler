@@ -9,7 +9,7 @@ from rpg_chronicler.chronicle_pdf import chronicle_html, strip_emoji
 from rpg_chronicler.session import list_sessions
 
 WEBHOOK = "https://discord.com/api/webhooks/123/abc-DEF_1"
-CHRONICLE = "📜 **Kronika Sesji [Warhammer]: Lekarstwo**\n\n---\n\n### 🌿 **Mobilizacja**\n\n* **Sojusz:** Fen i Sir Amos.\n"
+CHRONICLE = "📜 **Kronika Sesji [Warhammer]: Lekarstwo**\n\n---\n\n### 🌿 **Mobilizacja**\n\n* **Sojusz:** Jan i Pan Tomasz.\n"
 
 
 class FakeResponse(io.BytesIO):

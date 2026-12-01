@@ -1,5 +1,18 @@
 # Nowości
 
+## 1.021 – 2026-12-01
+
+- **Karty BN-ów i przeciwników jak bloki statystyk z podręcznika:** osobny szablon karty dla BN-ów i przeciwników (Kampanie → Ogólne → „Szablon karty BN-ów i przeciwników”) - własne pola (np. ruch, pancerz, wytrzymałość), a postacie graczy zostają przy szablonie głównym.
+- Szablon włącza sekcje karty: **umiejętności** (nazwa i wartość, „+” dodaje kolejną), **zdolności** (nazwy), **broń** (nazwa, umiejętność, obrażenia), **wyposażenie** i **inne**. Opis jest na górze karty.
+- **Modyfikator obrażeń:** pole wskazane w szablonie dolicza się do obrażeń każdej broni - karta, tryb sesji i okno walki pokazują np. „2k8+k4”.
+- **„Kopiuj z karty…”** na karcie: przenosi statystyki i sekcje z innej karty (np. druga osoba z tej samej grupy przeciwników), potem poprawiasz różnice.
+- **Okno walki:** przy uczestniku widać jego broń z obrażeniami i pola wybrane w szablonie (np. ruch, pancerz). Ikonka obok imienia pokazuje całą kartę - po najechaniu myszą albo po dotknięciu (zamyka ją dotknięcie obok).
+- W trybie sesji karta hasła pokazuje broń od razu, a resztę („Cała karta”) po dotknięciu.
+- **Potwory:** trzeci szablon karty („Szablon karty potworów” w Kampanie → Ogólne) i przełącznik „Rodzaj karty: BN / przeciwnik ↔ Potwór” na karcie. Potwór ma **tabelę ataków** (numer, nazwa, opis), pole **rozmiaru** zamieniane na wielkość znacznika na mapce (np. 2×2) i pole **liczby tur w rundzie** (liczba albo „PG-1 (min. 1)” - liczona z postaci graczy w walce).
+- **W oknie walki potwór** ma kropki tur do odhaczania (odnawiają się co rundę) i przycisk „🎲 Atak”: losuje atak z tabeli (ten sam nie wypadnie dwa razy z rzędu) albo pozwala wybrać, pokazuje jego opis i zapisuje go w logu walki.
+- Nowy opis programu w README - to już narzędzie do całej sesji: przygotowania, prowadzenia gry i kroniki.
+- Program nie podpowiada już pól kart dla konkretnych systemów (Warhammer, Fallout, Dragonbane) - bez własnego szablonu kampania dostaje ogólne pola, a pola swojego systemu wpisujesz raz w Kampanie → Ogólne → „Szablon karty”. Kampanie, które korzystały z podpowiedzi, warto od razu zapisać jako własny szablon.
+
 ## 1.020 – 2026-11-30
 
 - **Gumka na mapce bitewnej:** przycisk „🧽 Gumka” w oknie walki - przeciągnij palcem, piórem albo myszą po rysunku, a wymaże się tylko to, czego dotknie gumka (tło mapki i znaczniki zostają). Kółko pokazuje zasięg gumki.

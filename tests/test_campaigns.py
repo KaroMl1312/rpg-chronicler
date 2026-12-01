@@ -8,7 +8,7 @@ from rpg_chronicler.campaigns import Campaign, campaign_for, load_campaigns
 TOML = """
 [Warhammer]
 system = "Warhammer Fantasy Roleplay"
-kontekst = "Imperium, Altdorf."
+kontekst = "Królestwo, Lublin."
 
 [Zakon]
 """
@@ -20,7 +20,7 @@ def test_load_campaigns_from_toml():
         with open(path, "w", encoding="utf-8") as f:
             f.write(TOML)
         loaded = load_campaigns(path)
-    assert loaded["Warhammer"] == Campaign("Warhammer", "Warhammer Fantasy Roleplay", "Imperium, Altdorf.")
+    assert loaded["Warhammer"] == Campaign("Warhammer", "Warhammer Fantasy Roleplay", "Królestwo, Lublin.")
     assert loaded["Zakon"] == Campaign("Zakon", "Zakon")  # bez "system" -> nazwa sekcji
 
 
@@ -38,9 +38,9 @@ def test_missing_file_means_no_campaigns():
 
 FULL = Campaign(
     key="Warhammer", system="Warhammer Fantasy Roleplay",
-    context="Imperium, rok 2512.\nZaraza w Ubersreiku. Cytat: 'cisza'",
-    player_characters={"Fen": "Ania", "Sir Amos": ""},
-    glossary={"npc": ("Eustachy", "Matka Helga"), "miejsca": ("Altdorf",), "inne": ('Zakon "Mora"',)},
+    context="Królestwo, rok 1890.\nZaraza w Radomiu. Cytat: 'cisza'",
+    player_characters={"Jan": "Ania", "Pan Tomasz": ""},
+    glossary={"npc": ("Krzysiek", "Matka Helena"), "miejsca": ("Lublin",), "inne": ('Zakon "Kupców"',)},
 )
 
 
@@ -73,9 +73,9 @@ def test_player_characters_as_list_and_names_deduplicated(tmp_path):
 
 def test_prompt_info():
     info = FULL.prompt_info()
-    assert "Zaraza w Ubersreiku" in info
-    assert "- Fen (gracz: Ania)" in info and "- Sir Amos\n" in info
-    assert "Postacie niezależne (NPC): Eustachy, Matka Helga" in info
+    assert "Zaraza w Radomiu" in info
+    assert "- Jan (gracz: Ania)" in info and "- Pan Tomasz\n" in info
+    assert "Postacie niezależne (NPC): Krzysiek, Matka Helena" in info
     assert Campaign("X", "X").prompt_info() == ""
 
 

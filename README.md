@@ -1,22 +1,31 @@
 # Kronikarz sesji RPG (rpg-chronicler)
 
-Program dla Mistrza Gry: z nagrania sesji RPG robi transkrypcję z podziałem na mówców, a z niej klimatyczną kronikę sesji, którą można wysłać graczom jako PDF albo na Discord.
+Narzędzie dla Mistrza Gry do całej pracy wokół sesji RPG: przygotowania, prowadzenia gry przy stole i opisania jej po fakcie. Program planuje sesję ze scenami, kartami postaci i przeciwników oraz muzyką. W trakcie gry daje ekran do prowadzenia (także na tablecie dotykowym) z oknem walki, mapką bitewną, notatkami i nagrywaniem. Z nagrania robi transkrypcję z podziałem na mówców i klimatyczną kronikę sesji dla graczy (PDF, Discord).
 
-Transkrypcja działa lokalnie na procesorze (bez karty graficznej): [faster-whisper](https://github.com/SYSTRAN/faster-whisper) rozpoznaje mowę, a [pyannote](https://github.com/pyannote/pyannote-audio) rozpoznaje mówców. Kroniki i dodatki pisze model językowy (Claude albo Gemini).
+Transkrypcja działa lokalnie na procesorze (bez karty graficznej): [faster-whisper](https://github.com/SYSTRAN/faster-whisper) rozpoznaje mowę, a [pyannote](https://github.com/pyannote/pyannote-audio) rozpoznaje mówców. Kroniki i dodatki pisze model językowy (Claude albo Gemini). Program nie zawiera zasad ani statystyk żadnego systemu RPG - pola kart i bloków statystyk ustawiasz sam w szablonach kampanii.
 
 ## Co potrafi
 
-- **Nagrania z Google Drive** (przez `rclone`): pobiera nowe nagrania, a gotowe transkrypcje i kroniki wysyła z powrotem.
-- **Nagrywanie sesji** z mikrofonu w programie, z wskaźnikiem głośności, automatycznym filtrem i odpornością na awarie.
-- **Transkrypcja po polsku** z rozpoznawaniem mówców, przycinaniem ciszy i kontrolą jakości (np. zapętlenia Whispera).
-- **Rozpoznawanie graczy po głosie** na podstawie wcześniejszych sesji kampanii.
-- **Kronika sesji** pisana przez AI, a do tego skrót, cytaty z odsłuchem fragmentu nagrania, PDF i wysyłka na Discord.
-- **Kampanie:** słownik nazw (postacie, miejsca, przedmioty) z opisami i obrazkami, pamięć kampanii (stan świata po ostatniej sesji), encyklopedia, dzienniki postaci.
-- **Przed sesją:** „Poprzednio w kampanii…” do przeczytania na głos, pomysły na następną sesję i notatki MG.
-- **„Zapytaj kronikarza”:** pytania o przebieg kampanii z odpowiedzią na podstawie kronik.
+**Przed sesją**
+- **Plan sesji ze scenami:** opis, przypięci BN-i, przeciwnicy i miejsca, obrazki (mapy, listy), muzyka sceny.
+- **Karty postaci, BN-ów, przeciwników i potworów:** pola z własnego szablonu kampanii, umiejętności, zdolności, broń z modyfikatorem obrażeń, tabela ataków potwora.
+- **Muzyka:** playlisty kampanii i utwory przypięte do scen (pliki albo linki) z wyszukiwaniem.
+- **„Poprzednio w kampanii…”** do przeczytania na głos, pomysły na następną sesję i notatki MG z przebiegu kampanii.
+- **Kampania:** słownik nazw z opisami i obrazkami (także generowanymi przez AI), pamięć kampanii (stan świata po ostatniej sesji), encyklopedia, dzienniki postaci, „Zapytaj kronikarza”.
+- **Synchronizacja przygotowań** między komputerami przez Google Drive, z rozstrzyganiem konfliktów.
+
+**Przy stole**
+- **Tryb sesji** na cały ekran, wygodny na tablecie: sceny, karty, zdjęcia, scena dodana w locie, gdy gracze pójdą gdzie indziej.
+- **Okno walki:** inicjatywa i rundy, punkty życia, stany, tury potworów, losowanie ataków, mapka bitewna z rysowaniem i znacznikami, log walki do notatek.
+- **Notatki** w trakcie gry z czasem nagrania i **muzyka** w tle (mpv, sam dźwięk).
+- **Nagrywanie sesji** z mikrofonu, z wskaźnikiem głośności, filtrem i odpornością na awarie.
+
+**Po sesji**
+- **Transkrypcja po polsku** z rozpoznawaniem mówców i graczy po głosie, przycinaniem ciszy i kontrolą jakości.
+- **Kronika sesji** pisana przez AI z transkrypcji, planu i notatek z gry, a do tego skrót, cytaty z odsłuchem fragmentu nagrania, PDF i wysyłka na Discord.
 - **Sesje bez nagrania:** kronika z notatek MG.
-- **Wyszukiwarka** po kronikach i transkrypcjach.
-- Okno programu (Linux i Windows) i pełny interfejs wiersza poleceń.
+- **Wyszukiwarka** po kronikach i transkrypcjach, statystyki sesji.
+- Nagrania i wyniki przez **Google Drive** (`rclone`), okno programu (Linux i Windows) i pełny interfejs wiersza poleceń.
 
 Interfejs, komunikaty i prompty są po polsku. Kroniki również powstają po polsku.
 

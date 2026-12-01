@@ -406,7 +406,7 @@ function charactersGroup() {
     player.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") save(); });
     player.addEventListener("change", save);
     return entryRow(x, removeButton(`Usuń postać ${x.name}`, () => confirmRemove(x.name, () => changeCampaign("remove_character", { name: x.name }))), player);
-  }), addRow("Dodaj postać (np. „Fen” albo „Fen = Ania”)", "add-character", (value) => changeCampaign("add_character", { value })));
+  }), addRow("Dodaj postać (np. „Jan” albo „Jan = Ania”)", "add-character", (value) => changeCampaign("add_character", { value })));
   return groupBox("Postacie graczy", "Podpowiadane przy nazywaniu mówców; AI rozpoznaje po nich, kto jest kim. Gracz jest opcjonalny.", rows);
 }
 
@@ -622,7 +622,7 @@ function askGroup() {
          el("span", { class: "grow" }), removeButton("Usuń z historii", async () => {
            try { await api("/api/campaign/forget", { key: c.key, question: h.question, asked: h.asked }); renderCampaigns(); } catch (e) { toast(e.message); }
          })))));
-  return groupBox("Zapytaj kronikarza", "Pytanie o kampanię, np. „Kiedy poznaliśmy Ojca Romulusa?” albo „Komu jesteśmy winni pieniądze?”. AI odpowie "
+  return groupBox("Zapytaj kronikarza", "Pytanie o kampanię, np. „Kiedy poznaliśmy Ojca Tadeusza?” albo „Komu jesteśmy winni pieniądze?”. AI odpowie "
     + "z kronik i stanu kampanii i wskaże sesje.", rows);
 }
 

@@ -80,6 +80,12 @@ def _participant(p: dict) -> dict:
             "entry": str(p.get("entry", ""))[:80], "side": side if side in SIDES else "wrogowie",
             "init": _number(p.get("init"), 0), "hp": _number(p.get("hp")), "hp_max": _number(p.get("hp_max")),
             "conditions": [str(c)[:40] for c in p.get("conditions", [])][:12], "note": str(p.get("note", ""))[:300],
+            "weapons": [str(w)[:120] for w in p.get("weapons", []) if str(w).strip()][:8],
+            "info": [str(i)[:120] for i in p.get("info", []) if str(i).strip()][:8],
+            # potwór: tabela ataków (nazwy; opisy z karty), ostatni wylosowany, zasada liczby tur i tury zużyte w rundzie
+            "attacks": [str(a)[:120] for a in p.get("attacks", [])][:20],
+            "last_attack": _number(p.get("last_attack"), 0), "turns_rule": str(p.get("turns_rule", ""))[:60],
+            "turns_used": max(0, _number(p.get("turns_used"), 0)),
             **_token_size(p)}
 
 
@@ -111,23 +117,33 @@ def participants(name: str, entries: list[str], count: int = 1) -> list[dict]:
     """Uczestnicy walki z haseł kampanii: PŻ i inicjatywa z kart, strona wg kategorii.
     `count` > 1 tworzy kilku takich samych (np. „Goblin 1”, „Goblin 2”)."""
     campaign = campaign_for(name)
-    template = cards.load_template(campaign.key, campaign.system) if campaign.key else cards.default_template("")
     result = []
     for raw in entries:
         entry = next((n for n in campaign.all_names() if n.casefold() == str(raw).strip().casefold()), str(raw).strip())
         if not entry:
             continue
-        stats = cards.load_card(campaign.key, entry).stats if campaign.key else {}
+        category = campaign.category_of(entry) or ""
+        card = cards.load_card(campaign.key, entry) if campaign.key else cards.Card(entry)
+        template = cards.template_for(campaign.key, campaign.system, category, card.kind) if campaign.key \
+            else cards.default_template("")
+        stats = card.stats
+        view = cards.view(card, template)
+        # przy uczestniku: broń z obrażeniami po modyfikatorze i pola wskazane w szablonie (np. pancerz, ruch)
+        weapons = [" · ".join(x for x in (w["name"], w["skill"], w["total"]) if x) for w in view["weapons"]]
+        info = [f"{c['key']}: {c['value']}" for c in view["combat"] if c["key"] != template.life]
         hp = first_number(stats.get(template.life, "")) if template.life else None
         init = next((first_number(v) for k, v in stats.items() if k.casefold() in INITIATIVE_KEYS
                      and first_number(v) is not None), None)
-        category = campaign.category_of(entry) or ""
         side = "gracze" if category == "postacie_graczy" else ("wrogowie" if category == "przeciwnicy" else
                                                               ("sojusznicy" if category == "npc" else "wrogowie"))
         copies = max(1, min(int(count), 20)) if side != "gracze" else 1
         for number in range(1, copies + 1):
             result.append(_participant({"name": f"{entry} {number}" if copies > 1 else entry, "entry": entry,
-                                        "side": side, "init": init or 0, "hp": hp, "hp_max": hp}))
+                                        "side": side, "init": init or 0, "hp": hp, "hp_max": hp,
+                                        "weapons": weapons, "info": info,
+                                        "attacks": [a["name"] or f"Atak {a['n']}" for a in view["attacks"]],
+                                        "turns_rule": view["turns"],
+                                        **({"w": view["size"], "h": view["size"]} if view["size"] else {})}))
     return result
 
 

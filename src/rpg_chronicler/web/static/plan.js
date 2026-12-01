@@ -689,16 +689,19 @@ function improviseScene(data, scene = null) {
 function entryCard(campaign, entry) {
   const image = entry.image ? el("img", { src: imageSrc(campaign, entry.name, entry.image), alt: entry.name, loading: "lazy",
                                           onclick: () => showImage(campaign, entry) }) : null;
-  const notes = entry.notes_html ? el("div", { class: "chronicle sm-card-notes", html: entry.notes_html, hidden: true }) : null;
-  const card = el("div", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}` }, image,
+  // Broń widać od razu (najczęściej potrzebna przy stole), reszta karty po dotknięciu
+  const weapons = (entry.weapons || []).length ? el("div", { class: "sm-weapons" }, ...entry.weapons.map((w) =>
+    el("div", {}, "⚔ ", el("b", {}, w.name || "broń"), [w.skill, w.total].filter(Boolean).length ? ` · ${[w.skill, w.total].filter(Boolean).join(" · ")}` : ""))) : null;
+  const details = hasCardDetails(entry) ? cardDetails(entry) : null;
+  if (details) { details.hidden = true; details.querySelector(".stats-line")?.remove(); }
+  return el("div", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}` }, image,
     el("div", { class: "sm-entry-text" }, el("b", {}, entry.name),
-       el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku")),
-       statsLine(entry), notes,
-       notes ? el("button", { class: "btn flat sm-more", onclick: (e) => {
-         notes.hidden = !notes.hidden;
-         e.currentTarget.textContent = notes.hidden ? "Notatki karty" : "Zwiń";
-       } }, "Notatki karty") : null));
-  return card;
+       entry.description || !entry.notes_html ? el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku")) : null,
+       statsLine(entry), weapons, details,
+       details ? el("button", { class: "btn flat sm-more", onclick: (e) => {
+         details.hidden = !details.hidden;
+         e.currentTarget.textContent = details.hidden ? "Cała karta" : "Zwiń";
+       } }, "Cała karta") : null));
 }
 
 function showImage(campaign, entry) {

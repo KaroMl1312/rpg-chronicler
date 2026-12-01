@@ -231,8 +231,8 @@ function fillRecognized(s, notify) {
 
 function reviseDialog() {
   const d = state.detail;
-  const text = el("textarea", { placeholder: "Np. „Dopisz, że Fen dostał od kapłanki amulet” albo "
-                                             + "„Popraw imię Eustachy na Eustachos”" });
+  const text = el("textarea", { placeholder: "Np. „Dopisz, że Jan dostał od kapłanki amulet” albo "
+                                             + "„Popraw imię Krzysiek na Krzysztof”" });
   const run = () => {
     const instruction = text.value.trim();
     if (!instruction) return toast("Napisz, co poprawić");

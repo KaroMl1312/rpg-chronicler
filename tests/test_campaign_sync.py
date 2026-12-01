@@ -34,7 +34,7 @@ def read(root, rel):
 
 
 def test_only_campaign_data_is_synced():
-    for rel in ("kampanie.toml", "kampanie/Warhammer/plany/Warhammer_261204.md", "obrazy/Warhammer/fen.jpg"):
+    for rel in ("kampanie.toml", "kampanie/Warhammer/plany/Warhammer_261204.md", "obrazy/Warhammer/jan.jpg"):
         assert cs.is_synced(rel), rel
     for rel in ("Warhammer_261126.txt", "kampanie/.ukryty.md", "kampanie/x.md.part", "archiwum/kampanie.toml",
                 "obrazy.jpg", "stan-kampanii-Warhammer.md"):
@@ -60,13 +60,13 @@ def test_changes_travel_between_computers(sides):
 
 def test_deletions_travel_and_go_to_trash(sides, tmp_path):
     (a, b), drive, sync = sides[0].values(), sides[1], sides[2]
-    write(a, "obrazy/Warhammer/fen.jpg", "zdjęcie")
+    write(a, "obrazy/Warhammer/jan.jpg", "zdjęcie")
     sync("a"), sync("b")
-    (b / "obrazy/Warhammer/fen.jpg").unlink()
-    assert sync("b").deleted_remote == ["obrazy/Warhammer/fen.jpg"]
-    assert sync("a").deleted_local == ["obrazy/Warhammer/fen.jpg"]
-    assert not (a / "obrazy/Warhammer/fen.jpg").exists()
-    assert list((tmp_path / "data/rpg-chronicler/kosz-synchronizacji").rglob("fen.jpg"))
+    (b / "obrazy/Warhammer/jan.jpg").unlink()
+    assert sync("b").deleted_remote == ["obrazy/Warhammer/jan.jpg"]
+    assert sync("a").deleted_local == ["obrazy/Warhammer/jan.jpg"]
+    assert not (a / "obrazy/Warhammer/jan.jpg").exists()
+    assert list((tmp_path / "data/rpg-chronicler/kosz-synchronizacji").rglob("jan.jpg"))
 
 
 def test_change_wins_over_deletion(sides):
@@ -193,7 +193,7 @@ def test_window_sync_in_background(sides, monkeypatch):
     sync("a"), sync("b")
     write(a, "kampanie.toml", "a")
     write(b, "kampanie.toml", "b")
-    write(b, "obrazy/W/fen.png", "png")
+    write(b, "obrazy/W/jan.png", "png")
     sync("b")
     monkeypatch.setattr(sync_api, "engine", lambda: cs.CampaignSync(a, cs.FolderRemote(drive)))
     monkeypatch.setattr(cs, "remote_configured", lambda remote=None: True)
@@ -203,7 +203,7 @@ def test_window_sync_in_background(sides, monkeypatch):
     while sync_api.status()["seq"] == seq and time.monotonic() < end:
         time.sleep(0.05)
     status = sync_api.status()
-    assert not status["running"] and status["result"]["downloaded"] == ["obrazy/W/fen.png"]
+    assert not status["running"] and status["result"]["downloaded"] == ["obrazy/W/jan.png"]
     assert status["pending"] == ["kampanie.toml"]
     detail = sync_api.conflict("kampanie.toml")
     assert detail["local"]["text"] == "a" and detail["remote"]["text"] == "b"

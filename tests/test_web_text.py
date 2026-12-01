@@ -62,7 +62,7 @@ def test_new_proposals_after_task(workspace):
     before = proposals_snapshot()
     assert new_proposals(before, proposals_snapshot()) == []
 
-    glossary.add_proposals(Campaign("Fallout", "Fallout"), {"miejsca": ["Megaton"]})
+    glossary.add_proposals(Campaign("Fallout", "Fallout"), {"miejsca": ["Toruń"]})
     memory.save_proposal("Warhammer", memory.State("## Drużyna", "Warhammer_261105"))
     assert new_proposals(before, proposals_snapshot()) == [
         ("Warhammer", "Nowy stan kampanii Warhammer do przejrzenia"),

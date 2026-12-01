@@ -35,11 +35,11 @@ def test_state_and_session_detail(workspace):
 
 def test_transcript_blocks_with_speaker_colors(workspace):
     workspace.add_transcript("Warhammer_261015", TRANSCRIPT)
-    (workspace.dirs["txt"] / "Warhammer_261015.mowcy.json").write_text('{"SPEAKER_00": "MG", "SPEAKER_01": "Fen"}',
+    (workspace.dirs["txt"] / "Warhammer_261015.mowcy.json").write_text('{"SPEAKER_00": "MG", "SPEAKER_01": "Jan"}',
                                                                         encoding="utf-8")
     data = api.transcript("Warhammer_261015")
     assert data["kind"] == "transkrypcja"
-    assert [(b["speaker"], b["color"], b["time"]) for b in data["blocks"]] == [("MG", 0, "0:00:00"), ("Fen", 1, "0:00:02")]
+    assert [(b["speaker"], b["color"], b["time"]) for b in data["blocks"]] == [("MG", 0, "0:00:00"), ("Jan", 1, "0:00:02")]
 
 
 def test_settings_and_keys(workspace, tmp_path, monkeypatch):
@@ -142,9 +142,9 @@ def test_speakers_rows_and_save(workspace):
     assert data["names"][0]["name"] == "MG"
     with pytest.raises(ValueError):
         session_api.save_speakers("Warhammer_261015", {"SPEAKER_00": "  "})
-    session_api.save_speakers("Warhammer_261015", {"SPEAKER_00": "MG", "SPEAKER_01": "Fen", "SPEAKER_99": "obcy"})
+    session_api.save_speakers("Warhammer_261015", {"SPEAKER_00": "MG", "SPEAKER_01": "Jan", "SPEAKER_99": "obcy"})
     saved = json.loads((workspace.dirs["txt"] / "Warhammer_261015.mowcy.json").read_text(encoding="utf-8"))
-    assert saved == {"SPEAKER_00": "MG", "SPEAKER_01": "Fen"}
+    assert saved == {"SPEAKER_00": "MG", "SPEAKER_01": "Jan"}
     assert api.session_detail("Warhammer_261015")["unnamed_speakers"] is False
 
 
@@ -153,10 +153,10 @@ def test_notes_new_session_name_and_save(workspace):
     assert session_api.notes_name("Warhammer", "2026-10-15")["error"].startswith("Sesja Warhammer_261015 już istnieje")
     info = session_api.notes_name("Warhammer", "2026-11-30")
     assert info == {"name": "Warhammer_261130", "error": "", "characters": []}
-    result = session_api.save_notes(None, "Warhammer", "2026-11-30", "- Drużyna dotarła do miasta.", ["Fen"])
+    result = session_api.save_notes(None, "Warhammer", "2026-11-30", "- Drużyna dotarła do miasta.", ["Jan"])
     assert result["name"] == "Warhammer_261130"
     saved = notes.read_notes(api.find_session("Warhammer_261130"))
-    assert saved.present == ("Fen",) and "dotarła" in saved.text
+    assert saved.present == ("Jan",) and "dotarła" in saved.text
     with pytest.raises(ValueError):
         session_api.save_notes(None, "Warhammer", "2026-12-01", "   ", [])
 

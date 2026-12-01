@@ -33,9 +33,9 @@ def test_scene_fields_and_version_check(workspace):
     sp.create("Warhammer_261204")
     scene = sp.add_scene("Warhammer_261204", "Karczma")
     saved = sp.save_scene("Warhammer_261204", scene.id, scene.version, body='Hans mówi: "uważajcie"\n{nie pole}',
-                          entries=["Hans", " Hans", "Ubersreik", ""])
+                          entries=["Hans", " Hans", "Radom", ""])
     loaded = sp.load("Warhammer_261204").scenes[0]
-    assert loaded.body.startswith('Hans mówi: "uważajcie"') and loaded.entries == ["Hans", "Ubersreik"]
+    assert loaded.body.startswith('Hans mówi: "uważajcie"') and loaded.entries == ["Hans", "Radom"]
     assert loaded.title == "Karczma" and not loaded.played
     with pytest.raises(sp.VersionConflict):
         sp.save_scene("Warhammer_261204", scene.id, scene.version, played=True)   # stara wersja
@@ -46,7 +46,7 @@ def test_scene_fields_and_version_check(workspace):
 def test_plan_reaches_chronicle_prompt(workspace):
     sp.create("Warhammer_261204", "Zasadzka")
     plan = sp.load("Warhammer_261204")
-    sp.save_plan("Warhammer_261204", "Zasadzka", "Gracze mają dotrzeć do Altdorfu.", plan.version)
+    sp.save_plan("Warhammer_261204", "Zasadzka", "Gracze mają dotrzeć do Lublina.", plan.version)
     scene = sp.add_scene("Warhammer_261204", "Most")
     sp.save_scene("Warhammer_261204", scene.id, scene.version, body="Trolle pod mostem.", entries=["Hans"])
     text = sp.prompt_text("Warhammer_261204")

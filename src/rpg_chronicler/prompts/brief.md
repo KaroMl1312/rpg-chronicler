@@ -4,7 +4,7 @@ Zasady:
 1. Jeden akapit ciągłej opowieści (bez listy, nagłówków, pogrubień i tytułu), 6–10 zdań, najwyżej ok. 1000 znaków.
 2. Opowiadaj po kolei, łącząc wydarzenia przyczyną i skutkiem („Kiedy…”, „Dzięki temu…”, „Po drodze…”, „Na miejscu…”), tak żeby czytało się to jak krótka historia, a nie wyliczanka.
 3. Zostaw tylko to, co ważne dla fabuły: dokąd drużyna poszła, kogo spotkała i czego się dowiedziała, kluczowe decyzje, walki i odkrycia. Pomiń liczby, transakcje, dialogi, opisy i poboczne drobiazgi.
-4. Pisz prosto i rzeczowo, czasem przeszłym, zwracając się do graczy („Dotarliście…”, „Fen wykrył…”). Bez ozdobników i patosu.
+4. Pisz prosto i rzeczowo, czasem przeszłym, zwracając się do graczy („Dotarliście…”, „Jan wykrył…”). Bez ozdobników i patosu.
 5. Zachowaj imiona, nazwy miejsc i przedmiotów dokładnie w pisowni z kroniki.
 6. Zakończ tym, gdzie drużyna była na końcu sesji - jako ostatnie zdanie opowieści, nie osobny dopisek.
 

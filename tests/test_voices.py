@@ -8,7 +8,7 @@ from rpg_chronicler.speakers import ask_speaker_names
 from rpg_chronicler.transcript import Transcript, save_speaker_mapping
 from rpg_chronicler.voices import NameResolver, Suggestion, Voiceprint
 
-CAMPAIGN = Campaign("Warhammer", "WFRP", player_characters={"Fen": "Ania", "Eustachos": ""})
+CAMPAIGN = Campaign("Warhammer", "WFRP", player_characters={"Jan": "Ania", "Krzysztof": ""})
 
 
 def vp(*values, seconds=60.0):
@@ -23,17 +23,17 @@ def angle(degrees):
 def test_name_resolver_unifies_case_typos_and_players():
     resolver = NameResolver(CAMPAIGN)
     assert resolver.resolve("mg") == "MG"
-    assert resolver.resolve("Eustahos") == "Eustachos"  # literówka
-    assert resolver.resolve("Ania") == "Fen"            # imię gracza -> jego postać
+    assert resolver.resolve("Krzystof") == "Krzysztof"  # literówka
+    assert resolver.resolve("Ania") == "Jan"            # imię gracza -> jego postać
     assert resolver.resolve("Kate") == "Kate" and resolver.resolve("kate") == "Kate"
 
 
 def test_suggest_confident_possible_and_none():
-    profiles = {"Fen": [angle(0)], "MG": [angle(90)]}
-    suggestions = voices.suggest({"SPEAKER_00": angle(10),     # cos 10° = 0.98, wyraźnie Fen
-                                  "SPEAKER_01": angle(47),     # między Fen a MG: 0.73 vs 0.68, przewaga za mała
+    profiles = {"Jan": [angle(0)], "MG": [angle(90)]}
+    suggestions = voices.suggest({"SPEAKER_00": angle(10),     # cos 10° = 0.98, wyraźnie Jan
+                                  "SPEAKER_01": angle(47),     # między Jan a MG: 0.73 vs 0.68, przewaga za mała
                                   "SPEAKER_02": angle(-80)}, profiles)  # nikt znany
-    assert suggestions["SPEAKER_00"].name == "Fen" and suggestions["SPEAKER_00"].confident
+    assert suggestions["SPEAKER_00"].name == "Jan" and suggestions["SPEAKER_00"].confident
     assert suggestions["SPEAKER_01"].name == "MG" and not suggestions["SPEAKER_01"].confident
     assert "SPEAKER_02" not in suggestions
     assert voices.suggest({"SPEAKER_00": angle(0)}, {}) == {}
@@ -59,14 +59,14 @@ def test_profiles_from_named_sessions_of_same_campaign(workspace):
     voices.save_voiceprints(voices.voices_path(sessions["Fallout_261014"]), {"SPEAKER_00": angle(90)})
     voices.save_voiceprints(voices.voices_path(sessions["Warhammer_261105"]), {"SPEAKER_00": angle(2)})
     save_speaker_mapping(sessions["Warhammer_261001"].txt_path, {"SPEAKER_00": "Ania"})
-    save_speaker_mapping(sessions["Warhammer_261015"].txt_path, {"SPEAKER_00": "fen"})
+    save_speaker_mapping(sessions["Warhammer_261015"].txt_path, {"SPEAKER_00": "jan"})
     save_speaker_mapping(sessions["Fallout_261014"].txt_path, {"SPEAKER_00": "Wei"})  # inna kampania
 
     profiles = voices.campaign_profiles(CAMPAIGN, exclude="Warhammer_261105")
-    assert list(profiles) == ["Fen"] and len(profiles["Fen"]) == 2
+    assert list(profiles) == ["Jan"] and len(profiles["Jan"]) == 2
 
     suggestion = voices.suggest(voices.load_voiceprints(voices.voices_path(sessions["Warhammer_261105"])), profiles)
-    assert suggestion["SPEAKER_00"].name == "Fen"
+    assert suggestion["SPEAKER_00"].name == "Jan"
     assert [s.name for s in voices.learning_candidates(CAMPAIGN)] == []  # nazwane mają już odciski
 
 
@@ -88,13 +88,13 @@ def test_voiceprints_file_is_not_a_session(workspace):
 def test_terminal_naming_accepts_confident_voice_suggestion(monkeypatch):
     transcript = Transcript.from_txt("[SPEAKER_00] [0.00s -> 1.00s] a\n[SPEAKER_01] [1.00s -> 2.00s] b\n"
                                      "[SPEAKER_02] [2.00s -> 3.00s] c\n")
-    suggestions = {"SPEAKER_00": Suggestion("Fen", 0.8, True), "SPEAKER_01": Suggestion("MG", 0.55, False),
-                   "SPEAKER_02": Suggestion("Fen", 0.9, True)}
+    suggestions = {"SPEAKER_00": Suggestion("Jan", 0.8, True), "SPEAKER_01": Suggestion("MG", 0.55, False),
+                   "SPEAKER_02": Suggestion("Jan", 0.9, True)}
     answers = iter(["", "", "-"])  # Enter przyjmuje pewną, przy niepewnej pomija, „-” pomija pewną
     prompts = []
     monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or next(answers))
-    assert ask_speaker_names(transcript, suggestions) == {"SPEAKER_00": "Fen"}
-    assert "[Fen]" in prompts[0] and "(może MG, 55%)" in prompts[1]
+    assert ask_speaker_names(transcript, suggestions) == {"SPEAKER_00": "Jan"}
+    assert "[Jan]" in prompts[0] and "(może MG, 55%)" in prompts[1]
 
 
 def test_cli_voices_without_audio_does_nothing(workspace, capsys):

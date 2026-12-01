@@ -174,7 +174,7 @@ def _set_text(field_name: str, required: bool = False):
 
 
 def _add_character(campaign: Campaign, body: dict) -> Campaign:
-    name, _, player = str(body.get("value", "")).partition("=")   # „Fen” albo „Fen = Ania”
+    name, _, player = str(body.get("value", "")).partition("=")   # „Jan” albo „Jan = Ania”
     name, player = name.strip(), player.strip()
     if not name:
         raise ValueError("Podaj imię postaci")
@@ -373,37 +373,84 @@ def image_action(key: str, name: str, action: str) -> dict:
 
 # --- karty (statystyki postaci, BN-ów, przeciwników) ------------------------------------------------------------
 
+def _card_template(campaign: Campaign, name: str, card_kind: str = "") -> cards.Template:
+    return cards.template_for(campaign.key, campaign.system, campaign.category_of(name) or "", card_kind)
+
+
 def card(key: str, name: str) -> dict:
     campaign = _campaign(key)
     name = _entry_name(campaign, name)
-    template = cards.load_template(key, campaign.system)
     data = cards.load_card(key, name)
+    template = _card_template(campaign, name, data.kind)
+    category = campaign.category_of(name) or ""
     labels = dict(template.fields)
-    fields = [{"key": k, "label": labels.get(k, k), "value": data.stats.get(k, ""), "life": k == template.life}
+    fields = [{"key": k, "label": labels.get(k, k), "value": data.stats.get(k, ""), "life": k == template.life,
+               "mod": k == template.mod}
               for k in [k for k, _ in template.fields] + [k for k in data.stats if k not in labels]]
+    sections = list(template.sections)
+    for section, filled in (("umiejetnosci", data.skills), ("zdolnosci", data.abilities), ("bron", data.weapons),
+                            ("ataki", data.attacks),
+                            ("wyposazenie", data.equipment.strip()), ("inne", data.other.strip())):
+        if filled and section not in sections:     # dane z sekcji, której szablon już nie ma - nie chowamy ich
+            sections.append(section)
     return {"name": name, "fields": fields, "notes": data.notes, "version": data.version,
-            "has_card": (campaign.category_of(name) or "") in cards.CARD_CATEGORIES}
+            "has_card": (campaign.category_of(name) or "") in cards.CARD_CATEGORIES,
+            "sections": sections, "section_labels": cards.SECTIONS, "mod": template.mod,
+            "skills": [{"name": n, "value": v} for n, v in data.skills], "abilities": data.abilities,
+            "weapons": [{"name": n, "skill": sk, "damage": d} for n, sk, d in data.weapons],
+            "equipment": data.equipment, "other": data.other,
+            "attacks": [{"name": n, "description": d} for n, d in data.attacks],
+            "kind": data.kind, "template_kind": template.kind,
+            # przełącznik „Rodzaj karty” - gdy kampania ma szablon potworów (albo karta już nim jest)
+            "can_be_monster": category in cards.NPC_CATEGORIES
+                              and (cards.template_path(key, "potwor").is_file() or data.kind == "potwor"),
+            "others": [n for n in cards.list_cards(key) if n != name]}
 
 
-def save_card(key: str, name: str, stats: dict, notes: str, version: str) -> dict:
+def save_card(key: str, name: str, body: dict, version: str) -> dict:
     campaign = _campaign(key)
     name = _entry_name(campaign, name)
+    stats = {str(k): str(v) for k, v in (body.get("stats") or {}).items()}
     try:
-        return {"version": cards.save_card(key, name, {str(k): str(v) for k, v in stats.items()}, str(notes), version)}
+        return {"version": cards.save_card(key, name, stats, str(body.get("notes", "")), version,
+                                           skills=body.get("skills"), abilities=body.get("abilities"),
+                                           weapons=body.get("weapons"), equipment=str(body.get("equipment", "")),
+                                           other=str(body.get("other", "")), attacks=body.get("attacks"),
+                                           kind=str(body.get("kind", "")))}
     except session_plans.VersionConflict as e:
         return {"conflict": True, "message": str(e), "card": card(key, name)}
 
 
-def card_template(key: str) -> dict:
+def copy_card(key: str, name: str, source: str) -> dict:
+    """Zawartość innej karty (np. drugiej osoby z tej samej grupy przeciwników) do wczytania w edytorze."""
     campaign = _campaign(key)
-    template = cards.load_template(key, campaign.system)
-    return {**template.to_dict(), "text": "\n".join(f"{k} - {label}" if label != k else k for k, label in template.fields)}
+    data = card(key, _entry_name(campaign, source))
+    return {k: data[k] for k in ("fields", "notes", "skills", "abilities", "weapons", "equipment", "other", "attacks",
+                                 "kind")}
 
 
-def save_card_template(key: str, text: str, life: str, version: str | None) -> dict:
+def card_template(key: str, kind: str = "") -> dict:
+    campaign = _campaign(key)
+    template = cards.load_template(key, campaign.system, kind)
+    return {**template.to_dict(), "section_labels": cards.SECTIONS,
+            "text": "\n".join(f"{k} - {label}" if label != k else k for k, label in template.fields),
+            "sizes_text": "\n".join(f"{v} = {n}" for v, n in template.sizes)}
+
+
+def save_card_template(key: str, text: str, life: str, version: str | None, kind: str = "", mod: str = "",
+                       combat: list | None = None, sections: list | None = None, size: str = "", sizes: str = "",
+                       turns: str = "") -> dict:
     fields = cards.parse_template_text(text)
     try:
-        cards.save_template(key, fields, life.strip(), version)
+        cards.save_template(key, fields, life.strip(), version, kind=kind, mod=mod.strip(),
+                            combat=[str(c) for c in combat or []], sections=[str(x) for x in sections or []],
+                            size=size.strip(), sizes=cards.parse_sizes(sizes), turns=turns.strip())
     except session_plans.VersionConflict as e:
         raise ValueError(f"{e} Odśwież widok i wprowadź zmianę ponownie.") from None
-    return card_template(key)
+    return card_template(key, kind)
+
+
+def delete_card_template(key: str, kind: str) -> dict:
+    _campaign(key)
+    cards.delete_template(key, kind)
+    return card_template(key, kind)

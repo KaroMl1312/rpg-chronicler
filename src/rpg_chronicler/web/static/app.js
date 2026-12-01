@@ -580,14 +580,16 @@ async function showChangelog() {
 
 // Pole z tagami (pojedyncze słowa): każdy tag to kafelek z „×”; spacja, przecinek albo Enter zamienia wpisane słowo
 // w tag, Backspace w pustym polu usuwa ostatni. `tags` - tablica zmieniana w miejscu, onChange(tags) po każdej zmianie.
-function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter") {
+// words: false - tagi wielowyrazowe („Zamaszyste cięcie”): kończy je tylko przecinek albo Enter.
+function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter", { words = true } = {}) {
   const input = el("input", { type: "text", class: "tag-text", placeholder });
   const box = el("div", { class: "tag-input", onclick: () => input.focus() });
   const render = () => box.replaceChildren(...tags.map((t, i) => el("span", { class: "chip tag" }, t,
     el("button", { class: "chip-x", title: "Usuń", onclick: (e) => { e.stopPropagation(); tags.splice(i, 1); render(); onChange(tags); } }, "×"))),
     input);
   const commit = () => {
-    const fresh = splitWords(input.value).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()));
+    const parts = words ? splitWords(input.value) : input.value.split(",").map((t) => t.trim().replace(/\s+/g, " ")).filter(Boolean);
+    const fresh = parts.filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()));
     input.value = "";
     if (!fresh.length) return false;
     tags.push(...fresh);
@@ -595,7 +597,7 @@ function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter") {
     return true;
   };
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === "," || e.key === " ") {
+    if (e.key === "Enter" || e.key === "," || (words && e.key === " ")) {
       if (input.value.trim()) { e.preventDefault(); e.stopPropagation(); commit(); } else if (e.key !== "Enter") e.preventDefault();
     }
     else if (e.key === "Backspace" && !input.value && tags.length) { tags.pop(); render(); onChange(tags); input.focus(); }
