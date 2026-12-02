@@ -686,22 +686,17 @@ function improviseScene(data, scene = null) {
   title.focus();
 }
 
+// Hasło sceny: sama nazwa; opis, zdjęcie i karta w dymku (najechanie myszą albo dotknięcie)
 function entryCard(campaign, entry) {
-  const image = entry.image ? el("img", { src: imageSrc(campaign, entry.name, entry.image), alt: entry.name, loading: "lazy",
-                                          onclick: () => showImage(campaign, entry) }) : null;
-  // Broń widać od razu (najczęściej potrzebna przy stole), reszta karty po dotknięciu
-  const weapons = (entry.weapons || []).length ? el("div", { class: "sm-weapons" }, ...entry.weapons.map((w) =>
-    el("div", {}, "⚔ ", el("b", {}, w.name || "broń"), [w.skill, w.total].filter(Boolean).length ? ` · ${[w.skill, w.total].filter(Boolean).join(" · ")}` : ""))) : null;
-  const details = hasCardDetails(entry) ? cardDetails(entry) : null;
-  if (details) { details.hidden = true; details.querySelector(".stats-line")?.remove(); }
-  return el("div", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}` }, image,
-    el("div", { class: "sm-entry-text" }, el("b", {}, entry.name),
-       entry.description || !entry.notes_html ? el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku")) : null,
-       statsLine(entry), weapons, details,
-       details ? el("button", { class: "btn flat sm-more", onclick: (e) => {
-         details.hidden = !details.hidden;
-         e.currentTarget.textContent = details.hidden ? "Cała karta" : "Zwiń";
-       } }, "Cała karta") : null));
+  const chip = el("button", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}${entry.known ? "" : " unknown"}` },
+    entry.name);
+  return attachCardTip(chip, () => {
+    const image = entry.image ? el("img", { class: "sm-tip-image", src: imageSrc(campaign, entry.name, entry.image), alt: entry.name,
+      title: "Pokaż na cały ekran", onclick: () => { hideCardTips(); showImage(campaign, entry); } }) : null;
+    return el("div", {}, image, el("b", { class: "cb-card-name" }, entry.name),
+      entry.description || !entry.notes_html ? el("div", { class: "hint" }, entry.description || (entry.known ? "bez opisu" : "nie ma w słowniku")) : null,
+      hasCardDetails(entry) || (entry.stats || []).length ? cardDetails(entry) : null);
+  }, { below: true });
 }
 
 function showImage(campaign, entry) {

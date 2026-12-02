@@ -244,37 +244,16 @@ function attackMenuRoll(p) {
 
 function cardButton(p) {
   const node = el("button", { class: "cb-card-btn", title: "Karta", "aria-label": `Karta: ${p.entry}` });
-  let pinned = false;
-  const show = async () => {
-    hideCombatCard();
+  return attachCardTip(node, async () => {
     const card = await combatCard(p);
-    if (!card || !node.isConnected) return;
-    const tip = el("div", { class: "tip cb-card" }, el("b", { class: "cb-card-name" }, card.name),
+    if (!card) return null;
+    return el("div", {}, el("b", { class: "cb-card-name" }, card.name),
       card.description ? el("div", { class: "hint" }, card.description) : null,
       hasCardDetails(card) || (card.stats || []).length ? cardDetails(card) : el("div", { class: "hint" }, "Karta jest pusta."));
-    document.body.append(tip);
-    const r = node.getBoundingClientRect();
-    tip.style.left = `${Math.min(r.right + 8, window.innerWidth - tip.offsetWidth - 8)}px`;
-    tip.style.top = `${Math.max(8, Math.min(r.top, window.innerHeight - tip.offsetHeight - 8))}px`;
-  };
-  node.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) show(); });
-  node.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hideCombatCard(); });
-  node.addEventListener("click", (e) => {     // dotknięcie / kliknięcie: karta zostaje, aż dotkniesz gdzie indziej
-    e.stopPropagation();
-    if (pinned) { pinned = false; hideCombatCard(); return; }
-    pinned = true;
-    show();
-    const outside = (ev) => {
-      if (ev.target.closest(".cb-card")) return document.addEventListener("click", outside, { once: true });   // w karcie - zostaje
-      pinned = false;
-      hideCombatCard();
-    };
-    document.addEventListener("click", outside, { once: true });
   });
-  return node;
 }
 
-function hideCombatCard() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }
+function hideCombatCard() { hideCardTips(); }
 
 function setTokenSize(anchor, p) {
   const apply = (w, h) => {

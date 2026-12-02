@@ -1,5 +1,9 @@
 # Nowości
 
+## 1.022 – 2026-12-02
+
+- **Hasła sceny w trybie sesji jako same nazwy:** pod sceną widać tylko kafelki z nazwami (przeciwnicy na czerwono, nazwy spoza słownika z przerywaną ramką). Opis, zdjęcie i cała karta pokazują się w dymku po najechaniu myszą albo po dotknięciu (zamyka go dotknięcie obok); dotknięcie zdjęcia w dymku pokazuje je na cały ekran.
+
 ## 1.021 – 2026-12-01
 
 - **Karty BN-ów i przeciwników jak bloki statystyk z podręcznika:** osobny szablon karty dla BN-ów i przeciwników (Kampanie → Ogólne → „Szablon karty BN-ów i przeciwników”) - własne pola (np. ruch, pancerz, wytrzymałość), a postacie graczy zostają przy szablonie głównym.

@@ -267,6 +267,41 @@ function cardDetails(entry, { withNotes = true } = {}) {
   ].filter(Boolean));
 }
 
+// Dymek z kartą przy elemencie: mysz - po najechaniu, dotyk/kliknięcie - zostaje, aż dotkniesz gdzie indziej.
+// `build` (może być async) zwraca zawartość dymka albo null; `below` = pod elementem (inaczej z prawej).
+function attachCardTip(node, build, { below = false } = {}) {
+  let pinned = false;
+  const show = async () => {
+    hideCardTips();
+    const content = await build();
+    if (!content || !node.isConnected) return;
+    const tip = el("div", { class: "tip cb-card" }, content);
+    document.body.append(tip);
+    const r = node.getBoundingClientRect();
+    const left = below ? r.left : r.right + 8;
+    const top = below ? r.bottom + 6 : r.top;
+    tip.style.left = `${Math.max(8, Math.min(left, window.innerWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${Math.max(8, Math.min(top, window.innerHeight - tip.offsetHeight - 8))}px`;
+  };
+  node.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) show(); });
+  node.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hideCardTips(); });
+  node.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (pinned) { pinned = false; hideCardTips(); return; }
+    pinned = true;
+    show();
+    const outside = (ev) => {
+      if (ev.target.closest(".cb-card")) return document.addEventListener("click", outside, { once: true });   // w dymku - zostaje
+      pinned = false;
+      hideCardTips();
+    };
+    document.addEventListener("click", outside, { once: true });
+  });
+  return node;
+}
+
+function hideCardTips() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }
+
 function hasCardDetails(entry) {
   return !!(entry.notes_html || (entry.skills || []).length || (entry.abilities || []).length || (entry.weapons || []).length
             || (entry.attacks || []).length

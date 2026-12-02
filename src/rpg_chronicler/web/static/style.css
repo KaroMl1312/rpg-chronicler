@@ -429,9 +429,12 @@ body.in-session #app { visibility: hidden; }
 .sm-scene-head { display: flex; align-items: center; gap: 12px; }
 .sm-scene-head h2 { flex: 1; margin: 0 0 8px; }
 .sm-scene-head .btn { min-height: 44px; }
-.sm-entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 18px; }
-.sm-entry { display: flex; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
-.sm-entry img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; cursor: zoom-in; flex-shrink: 0; }
+.sm-entries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sm-entry { border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px; min-height: 44px; background: var(--card);
+            color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.sm-entry:hover { border-color: var(--accent); }
+.sm-entry.unknown { border-style: dashed; color: var(--dim); }
+.sm-tip-image { display: block; width: 100%; max-height: 190px; object-fit: contain; border-radius: 8px; margin-bottom: 6px; cursor: zoom-in; }
 .image-full { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column;
               align-items: center; justify-content: center; cursor: zoom-out; }
 .image-full img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; }
@@ -451,9 +454,7 @@ body.in-session #app { visibility: hidden; }
 .stats-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .stat-pill { background: var(--hover); border-radius: 8px; padding: 1px 7px; font-size: 13px; }
 .stat-pill.life { background: color-mix(in srgb, var(--danger) 18%, var(--bg)); }
-.sm-entry.enemy { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
-.sm-entry-text { min-width: 0; flex: 1; }
-.sm-more { padding: 2px 6px; margin-top: 4px; font-size: 13px; }
+.sm-entry.enemy { border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); color: var(--danger); }
 .sm-card-notes { font-size: 14.5px; margin-top: 6px; }
 
 /* muzyka */
@@ -599,7 +600,6 @@ body.in-session #app { visibility: hidden; }
 .cd-line { margin: 3px 0; }
 .cd-inline p { display: inline; margin: 0; }
 .cd-notes { font-size: 14px; margin-bottom: 6px; }
-.sm-weapons { font-size: 14px; margin-top: 4px; }
 /* okno walki: broń i pola przy uczestniku, ikonka karty */
 .cb-info { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--dim); margin: 0 0 2px 24px; }
 .cb-weapon { color: var(--text); }
