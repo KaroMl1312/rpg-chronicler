@@ -109,7 +109,7 @@ async function recordDialog() {
 }
 
 // Pasek u góry okna: trwające nagrywanie, przerwane nagranie albo nagrania do dokończenia
-function renderRecording() {
+function renderRecordingBar() {
   const s = capture.status, bar = $("#rec-bar");
   if (!s) { bar.hidden = true; return; }
   if (s.recording) {
@@ -156,7 +156,7 @@ async function stopRecording() {
   try { r = await api("/api/rec/stop", {}); } catch (e) { capture.stopping = false; return toast(e.message); }
   capture.stopping = false;
   capture.status = r;
-  renderRecording();
+  renderRecordingBar();
   if (!r.stopped) return;
   if (state.running) {
     toast(`Nagranie ${r.stopped} zapisane. Obróbkę uruchomisz przyciskiem „Dokończ”, gdy skończy się bieżące zadanie.`);
@@ -170,7 +170,7 @@ async function updateRecording() {
   if (!s) return;
   const was = capture.status && capture.status.recording ? capture.status.name : null;
   capture.status = s;
-  renderRecording();
+  renderRecordingBar();
   updateSessionRecording();
   if (was && !s.recording && !capture.stopping) {
     // ffmpeg zakończył się sam: odłączony mikrofon, błąd urządzenia, brak miejsca

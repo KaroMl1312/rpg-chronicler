@@ -34,9 +34,38 @@ def test_sync_pulls_transcripts_summaries_and_audio(monkeypatch, tmp_path):
 
 def test_upload_continues_after_failure(monkeypatch, capsys):
     calls = record_rclone(monkeypatch, fail_on=drive.RCLONE_TXT_REMOTE)
+    monkeypatch.setattr(drive, "pending_recordings", lambda: [])
     drive.upload_to_gdrive()
     assert calls[1] == ["kampanie"]   # dane kampanii mimo błędu wysyłki transkrypcji
     calls.remove(["kampanie"])
     assert [cmd[3] for cmd in calls] == [drive.RCLONE_TXT_REMOTE, drive.RCLONE_SUMMARY_REMOTE]
     out = capsys.readouterr().out
     assert "Nie udało się wysłać transkrypcji" in out and "Podsumowania wysłane" in out
+
+
+def test_upload_sends_recordings_without_transcript(monkeypatch, workspace):
+    audio, txt = workspace.dirs["audio"], workspace.dirs["txt"]
+    (audio / "Sesja_261201.flac").write_bytes(b"x")                 # samo nagranie - idzie na Drive
+    (audio / "Sesja_261124.flac").write_bytes(b"x")                 # z transkrypcją - nie
+    (txt / "Sesja_261124.txt").write_text("[0.00s -> 1.00s] tekst", encoding="utf-8")
+    (audio / "Sesja_261117.m4a").write_bytes(b"x")                  # sesja z notatkami MG - nie
+    (txt / "Sesja_261117.notatki.md").write_text("notatki", encoding="utf-8")
+    assert drive.pending_recordings() == ["Sesja_261201.flac"]
+
+    monkeypatch.setattr(drive, "AUDIO_DIR", str(audio))
+    sent = []
+
+    def run(cmd, check):
+        sent.append((cmd, open(cmd[cmd.index("--files-from-raw") + 1], encoding="utf-8").read()))
+
+    monkeypatch.setattr(drive.subprocess, "run", run)
+    drive.upload_pending_recordings()
+    (cmd, listing), = sent
+    assert cmd[2:4] == [str(audio), drive.RCLONE_AUDIO_REMOTE]
+    assert "--ignore-existing" in cmd and listing == "Sesja_261201.flac\n"
+
+
+def test_upload_without_pending_recordings_runs_nothing(monkeypatch):
+    monkeypatch.setattr(drive, "pending_recordings", lambda: [])
+    monkeypatch.setattr(drive.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("rclone")))
+    drive.upload_pending_recordings()

@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.023 – 2026-12-03
+
+- **Poprawka:** zakładka „Transkrypcja” sesji z nagraniem, ale jeszcze bez transkrypcji, była pusta - wraca panel nagrania z wykrywaniem ciszy, przycinaniem i przyciskiem „Transkrybuj”.
+- **„Wyślij na Google Drive” wysyła też nagrania sesji, które nie mają jeszcze transkrypcji** (np. nagranych w trybie sesji bez zaznaczonej wysyłki), jeśli nie ma ich na Drive - transkrypcję zrobisz potem na innym komputerze.
+- **Poprawka:** transkrypcja kampanii z długim słownikiem nazw kończyła się błędem „The maximum decoding length must be > 0” - podpowiedź nazw dla Whispera jest teraz skracana (najpierw postacie graczy, potem słownik).
+
 ## 1.022 – 2026-12-02
 
 - **Hasła sceny w trybie sesji jako same nazwy:** pod sceną widać tylko kafelki z nazwami (przeciwnicy na czerwono, nazwy spoza słownika z przerywaną ramką). Opis, zdjęcie i cała karta pokazują się w dymku po najechaniu myszą albo po dotknięciu (zamyka go dotknięcie obok); dotknięcie zdjęcia w dymku pokazuje je na cały ekran.

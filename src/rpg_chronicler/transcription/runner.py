@@ -22,7 +22,7 @@ from ..session import Session
 from ..transcript import Segment, Transcript, save_transcript
 from ..voices import save_voiceprints, voices_path
 from .audio import load_for_diarization, load_waveform
-from .compare import uses_previous_text
+from .compare import fit_hotwords, uses_previous_text
 from .merge import Turn, assign_speakers
 from .onnx_models import ModelDownloadError
 
@@ -112,6 +112,14 @@ def transcribe_audio(whisper_model: WhisperModel, audio, *, vad: bool = WHISPER_
     `hotwords`: nazwy podpowiadane modelowi (słownik kampanii) - poprawiają pisownię imion i miejsc.
     `model_size`: nazwa modelu - modele turbo działają bez warunkowania na poprzednim tekście (compare.py).
     """
+    tokenizer = getattr(whisper_model, "hf_tokenizer", None)
+    if hotwords and tokenizer is not None:
+        fitted = fit_hotwords(hotwords, lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids))
+        if fitted != hotwords:
+            total, kept = len(hotwords.split(",")), len(fitted.split(",")) if fitted else 0
+            print(f"[INFO] Podpowiedź nazw skrócona do {kept} z {total} (limit długości Whispera) - "
+                  "najpierw postacie graczy, potem słownik.")
+        hotwords = fitted
     if batch_size > 0:
         segments_iter, info = BatchedInferencePipeline(whisper_model).transcribe(
             audio, language="pl", batch_size=batch_size, hotwords=hotwords)
@@ -134,7 +142,7 @@ def transcribe_audio(whisper_model: WhisperModel, audio, *, vad: bool = WHISPER_
 
 
 def name_hints(session: Session) -> str | None:
-    """Słownik kampanii jako podpowiedź dla Whispera (Whisper sam przytnie zbyt długą listę)."""
+    """Słownik kampanii jako podpowiedź dla Whispera (zbyt długą listę przycina `transcribe_audio`)."""
     if not WHISPER_NAME_HINTS:
         return None
     names = session.campaign.all_names()

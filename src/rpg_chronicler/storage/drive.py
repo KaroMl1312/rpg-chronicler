@@ -65,6 +65,36 @@ def upload_to_gdrive():
     except Exception as e:
         print(f"[BŁĄD] Nie udało się wysłać podsumowań: {e}")
 
+    upload_pending_recordings()
+
+
+def pending_recordings() -> list[str]:
+    """Nagrania sesji, które nie mają jeszcze transkrypcji ani notatek (np. nagrane w trybie sesji bez wysyłki) -
+    nazwy plików w AUDIO_DIR. Starszych nagrań z transkrypcją nie ruszamy (mogły zostać celowo usunięte z Drive)."""
+    from ..session import list_sessions
+
+    return sorted(os.path.basename(s.audio_path) for s in list_sessions() if s.audio_path and not s.has_source)
+
+
+def upload_pending_recordings() -> None:
+    """Wysyła nagrania bez transkrypcji, których nie ma jeszcze na Drive (`--ignore-existing`: przycięte lokalnie
+    nie zastępują oryginału na Drive). Błąd tylko ostrzega - reszta wysyłki już przeszła."""
+    import tempfile
+
+    files = pending_recordings()
+    if not files:
+        return
+    print(f"Wysyłanie nagrań bez transkrypcji ({len(files)}): {', '.join(files)}...")
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as lst:
+        lst.write("\n".join(files) + "\n")
+    try:
+        rclone_copy(AUDIO_DIR, RCLONE_AUDIO_REMOTE, extra=("--files-from-raw", lst.name, "--ignore-existing"))
+        print("Nagrania wysłane z sukcesem.")
+    except Exception as e:
+        print(f"[BŁĄD] Nie udało się wysłać nagrań: {e}")
+    finally:
+        os.unlink(lst.name)
+
 
 def archive_on_gdrive(name: str, dry_run: bool = False) -> int:
     """Przenosi pliki sesji na Drive do podfolderu archiwum/ (inaczej `sync` pobrałby je z powrotem).
