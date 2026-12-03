@@ -149,6 +149,16 @@ def _field(key, label, kind, default, hint="", options=None):
             "options": [{"key": k, "label": v} for k, v in options] if options else None}
 
 
+def _microphone_field() -> dict:
+    from . import record_api   # import tutaj: lista mikrofonów tylko przy otwieraniu ustawień
+    options, chosen = record_api.device_options()
+    field = _field("nagrywanie.mikrofon", "Mikrofon", "microphone", chosen,
+                   "Mikrofony dostępne w systemie. „Nagraj próbkę” nagrywa kilka sekund z filtrem jak sesja - "
+                   "próbka znika po zamknięciu ustawień", options)
+    field["value"] = chosen
+    return field
+
+
 def settings_payload() -> dict:
     cpu = os.cpu_count() or 2
     whisper = [("small", "Small – szybki, wyraźnie mniej dokładny"), ("medium", "Medium – dobry kompromis dla polskiego"),
@@ -186,6 +196,7 @@ def settings_payload() -> dict:
         ]},
         {"title": "Nagrywanie sesji", "description": "Nagrywanie w programie: + nad listą sesji → „Nagraj sesję…” (Ctrl+R).",
          "fields": [
+             _microphone_field(),
              _field("nagrywanie.filtr", "Filtr po nagraniu", "text", RECORDING_FILTER,
                     "Filtr ffmpeg (-af) przed zapisem jako FLAC mono; pusty = bez filtra. Domyślnie: "
                     + RECORDING_FILTER_DEFAULT),

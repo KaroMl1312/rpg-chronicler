@@ -33,6 +33,8 @@ LEVEL_FILTER = f"asetnsamples=n=4800,astats=metadata=1:reset=1,ametadata=mode=pr
 SILENT_DB = -90.0
 NAME_RE = re.compile(r"^[^\\/:*?\"<>|\s.][^\\/:*?\"<>|\s]*$")
 BYTES_PER_SECOND = 48000 * 2 * 2 * 0.6   # FLAC stereo 48 kHz ≈ 60% PCM - do szacowania miejsca na dysku
+SYSTEM_DEFAULT = "default"   # PipeWire/PulseAudio: mikrofon ustawiony jako domyślny w systemie
+SAMPLE_SECONDS = 8           # próbka testowa mikrofonu (okno ustawień)
 
 
 class RecordingError(RuntimeError):
@@ -59,6 +61,15 @@ def parse_pactl(text: str) -> list[Device]:
     return devices
 
 
+def with_system_default(devices: list[Device], default_name: str) -> list[Device]:
+    """Na początek listy „Domyślny mikrofon systemu” (idzie za zmianą w ustawieniach systemu), a mikrofon, który
+    jest nim teraz, dostaje dopisek - łatwo zauważyć, że program nagrywa z innego niż reszta systemu."""
+    current = next((d for d in devices if d.id == default_name), None)
+    marked = [Device(d.id, f"{d.label} - domyślny w systemie") if d is current else d for d in devices]
+    label = "Domyślny mikrofon systemu" + (f" (teraz: {current.label})" if current else "")
+    return [Device(SYSTEM_DEFAULT, label), *marked]
+
+
 def parse_dshow(text: str) -> list[Device]:
     """Mikrofony z `ffmpeg -list_devices true -f dshow -i dummy` (Windows)."""
     devices = []
@@ -83,7 +94,9 @@ def list_devices() -> list[Device]:
         devices = parse_pactl(proc.stdout) if proc.returncode == 0 else []
     except ValueError:
         devices = []
-    return devices or [Device("default", "Domyślny mikrofon systemu")]
+    default = subprocess.run(["pactl", "get-default-source"], capture_output=True, text=True, encoding="utf-8",
+                             errors="replace")
+    return with_system_default(devices, default.stdout.strip() if default.returncode == 0 else "")
 
 
 def input_args(device: str) -> list[str]:
@@ -106,6 +119,12 @@ def kept_raw_path(name: str) -> Path:
 
 def final_path(name: str) -> Path:
     return Path(_session.AUDIO_DIR) / f"{name}{FINAL_EXT}"
+
+
+def sample_path() -> Path:
+    """Próbka testowa mikrofonu: jedna naraz, usuwana po zamknięciu okna ustawień (i programu)."""
+    cache_home = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return Path(cache_home) / "rpg-chronicler" / "probka-mikrofonu.wav"
 
 
 def check_name(name: str) -> None:
@@ -173,6 +192,17 @@ def capture_command(source: list[str], raw: Path | None) -> list[str]:
     return command
 
 
+def sample_command(source: list[str], path: Path, seconds: float, audio_filter: str = "") -> list[str]:
+    """ffmpeg: próbka testowa z tym samym filtrem co nagranie sesji (mono WAV - odtworzy ją każde okno) i szczyt
+    sygnału; `-t` przed wejściem, więc ffmpeg kończy sam po `seconds`."""
+    command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-t", str(seconds), *source, "-map", "0:a"]
+    if audio_filter.strip():
+        command += ["-af", audio_filter]
+    command += ["-ac", "1", "-c:a", "pcm_s16le", "-y", str(path)]
+    command += ["-map", "0:a", "-af", LEVEL_FILTER, "-f", "null", "-"]
+    return command
+
+
 class Recorder:
     """Jedno nagrywanie (albo podgląd głośności) naraz; ffmpeg w podprocesie, poziom czytany w wątku."""
 
@@ -185,6 +215,7 @@ class Recorder:
         self.level = SILENT_DB
         self.level_time = 0.0
         self.error = ""
+        self.sampling = False            # trwa próbka testowa (okno ustawień)
         self._spawns = 0
         self._lock = threading.Lock()
 
@@ -196,8 +227,9 @@ class Recorder:
     def recording(self) -> bool:
         return self.active and self.name is not None
 
-    def _spawn(self, device: str, raw: Path | None) -> None:
-        command = capture_command(self.source_args(device), raw)
+    def _spawn(self, device: str, raw: Path | None, command: list[str] | None = None) -> None:
+        command = command or capture_command(self.source_args(device), raw)
+        self.sampling = False
         if raw is not None:
             command = inhibit_prefix() + command
         self.error = ""
@@ -239,6 +271,18 @@ class Recorder:
             self._stop_process()
             self.name = None
             self._spawn(device, None)
+
+    def sample(self, device: str, path: Path, seconds: float = SAMPLE_SECONDS, audio_filter: str = "") -> None:
+        """Próbka testowa: `seconds` nagrania do `path` (z filtrem), z podglądem głośności w trakcie."""
+        with self._lock:
+            if self.recording:
+                raise RecordingError("Trwa nagrywanie - najpierw je zatrzymaj.")
+            self._stop_process()
+            self.name = None
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.unlink(missing_ok=True)
+            self._spawn(device, None, sample_command(self.source_args(device), path, seconds, audio_filter))
+            self.sampling = True
 
     def start(self, name: str, device: str) -> Path:
         with self._lock:
@@ -291,6 +335,7 @@ class Recorder:
         size = raw.stat().st_size if raw is not None and raw.exists() else 0
         free = free_bytes()
         return {"recording": alive and self.name is not None, "preview": alive and self.name is None,
+                "sampling": alive and self.sampling,
                 "name": self.name if alive else None, "device": self.device if alive else "",
                 "elapsed": round(elapsed, 1), "level": round(self.level, 1) if fresh else SILENT_DB,
                 "size": size, "free": free, "free_hours": round(free / BYTES_PER_SECOND / 3600, 1),

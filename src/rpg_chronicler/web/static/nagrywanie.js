@@ -28,6 +28,58 @@ function levelMeter() {
   return node;
 }
 
+// Ustawienia → Nagrywanie sesji: wybór mikrofonu z systemu i próbka testowa (nagranie kilku sekund, odsłuch).
+// Próbkę usuwa serwer przy zamknięciu ustawień (/api/rec/sample/discard).
+function microphoneSetting(f) {
+  const select = el("select", { onchange: (e) => { saveSetting(f.key, e.target.value); player.hidden = true; } },
+    f.options.map((o) => el("option", { value: o.key, selected: o.key === f.value }, o.label)));
+  const meter = levelMeter();
+  meter.hidden = true;
+  const info = el("span", { class: "hint" });
+  const player = el("audio", { controls: true, class: "mic-sample" });
+  player.hidden = true;
+  let timer = null;
+  const finish = (message) => {
+    clearInterval(timer);
+    timer = null;
+    meter.hidden = true;
+    recordButton.disabled = false;
+    info.textContent = message;
+  };
+  const recordButton = button("Nagraj próbkę", async () => {
+    if (recordingActive()) return toast("Trwa nagrywanie sesji - próbkę nagrasz po jego zakończeniu.");
+    player.pause();
+    player.hidden = true;
+    let r;
+    try { r = await api("/api/rec/sample", { device: select.value }); } catch (e) { return toast(e.message); }
+    recordButton.disabled = true;
+    meter.hidden = false;
+    const started = Date.now();
+    let peak = -90;
+    timer = setInterval(async () => {
+      const s = await api("/api/rec/status").catch(() => null);
+      if (!s || !document.body.contains(select)) return finish("");
+      meter.update(s.level);
+      peak = Math.max(peak, s.level);
+      if (s.sampling) {
+        info.textContent = `Mów coś… ${Math.max(0, Math.ceil(r.seconds - (Date.now() - started) / 1000))} s`;
+        return;
+      }
+      if (s.error) return finish(`Mikrofon nie działa: ${s.error}`);
+      finish(peak > -1 ? "Przesterowanie - sygnał dochodzi do maksimum. Ścisz mikrofon w systemie albo wybierz inny."
+             : peak <= -50 ? "Bardzo cicho - sprawdź, czy to właściwy mikrofon." : "Odsłuchaj próbkę:");
+      player.src = `/api/rec/sample?t=${encodeURIComponent(TOKEN)}&v=${Date.now()}`;
+      player.hidden = false;
+      player.play().catch(() => {});
+    }, 200);
+  }, "btn");
+  return el("div", { class: "row block", "data-key": f.key },
+    el("div", { class: "label" }, f.label, f.hint ? el("div", { class: "hint" }, f.hint) : null),
+    select,
+    el("div", { class: "mic-test" }, recordButton, meter, info),
+    player);
+}
+
 function addSessionMenu(e) {
   e.stopPropagation();
   popover(e.currentTarget, [

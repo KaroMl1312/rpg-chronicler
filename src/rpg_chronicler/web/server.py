@@ -105,6 +105,8 @@ class App:
             ("POST", "/api/rec/preview"): lambda q, b: record_api.preview(b["device"]),
             ("POST", "/api/rec/start"): lambda q, b: record_api.start(b["name"], b["device"], bool(b.get("upload"))),
             ("POST", "/api/rec/stop"): lambda q, b: record_api.stop(),
+            ("POST", "/api/rec/sample"): lambda q, b: record_api.sample(b.get("device", "")),
+            ("POST", "/api/rec/sample/discard"): lambda q, b: record_api.discard_sample(),
             ("GET", "/api/rec/finish-args"): lambda q, b: {"args": record_api.finish_args(q["name"])},
             ("GET", "/api/sync"): lambda q, b: sync_api.status(),
             ("POST", "/api/sync"): lambda q, b: sync_api.start(),
@@ -239,6 +241,11 @@ def make_handler(app: App, port_holder: list):
             app.last_seen = time.monotonic()
             if method == "GET" and url.path == "/api/audio":
                 return self._audio(query)
+            if method == "GET" and url.path == "/api/rec/sample":
+                try:
+                    return self._send_audio(record_api.sample_file())
+                except ValueError as e:
+                    return self._error(HTTPStatus.NOT_FOUND, str(e))
             if method == "GET" and url.path == "/api/image":
                 return self._image(query)
             if method == "GET" and url.path == "/api/plan/image":
@@ -289,6 +296,9 @@ def make_handler(app: App, port_holder: list):
                 path = session_api.audio_path(query["name"])
             except (KeyError, ValueError, SessionNotFound) as e:
                 return self._error(HTTPStatus.NOT_FOUND, str(e))
+            self._send_audio(path)
+
+        def _send_audio(self, path: str) -> None:
             size = os.path.getsize(path)
             start, end, status = 0, size - 1, HTTPStatus.OK
             header = self.headers.get("Range", "")

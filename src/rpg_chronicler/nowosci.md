@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.024 – 2026-12-03
+
+- **Wybór mikrofonu w ustawieniach** (☰ → Ustawienia → Nagrywanie sesji): lista mikrofonów dostępnych w systemie. Na początku „Domyślny mikrofon systemu” - nagrywa z tego, który jest ustawiony w systemie (tak jak Audacity), a mikrofon, który jest nim teraz, ma dopisek „domyślny w systemie”.
+- **Próbka mikrofonu:** przycisk „Nagraj próbkę” nagrywa kilka sekund (z filtrem jak nagranie sesji) ze wskaźnikiem głośności i od razu ją odtwarza; ostrzega przy przesterowaniu i zbyt cichym sygnale. Próbka znika po zamknięciu ustawień.
+
 ## 1.023 – 2026-12-03
 
 - **Poprawka:** zakładka „Transkrypcja” sesji z nagraniem, ale jeszcze bez transkrypcji, była pusta - wraca panel nagrania z wykrywaniem ciszy, przycinaniem i przyciskiem „Transkrybuj”.

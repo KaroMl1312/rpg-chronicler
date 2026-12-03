@@ -630,7 +630,11 @@ async function showSettings({ focus = null, onclose = null } = {}) {
         for (const b of tabs.children) b.classList.toggle("active", b === e.currentTarget);
         for (const [k, node] of Object.entries(pages)) node.hidden = k !== key;
       } }, label)));
-  openDialog("Ustawienia", [tabs, pages.ogolne, pages.klucze], { onclose: () => { refresh(); if (onclose) onclose(); } });
+  openDialog("Ustawienia", [tabs, pages.ogolne, pages.klucze], { onclose: () => {
+    api("/api/rec/sample/discard", {}).catch(() => {});   // próbka mikrofonu istnieje tylko na czas testu
+    refresh();
+    if (onclose) onclose();
+  } });
   const target = focus && pages.ogolne.querySelector(`[data-key="${focus}"]`);
   if (target) {
     target.scrollIntoView({ block: "center" });
@@ -655,6 +659,9 @@ function settingsGroup(group) {
     } else if (f.kind === "choice") {
       input = el("select", { onchange: (e) => saveSetting(f.key, e.target.value) },
         f.options.map((o) => el("option", { value: o.key, selected: o.key === f.value }, o.label)));
+    } else if (f.kind === "microphone") {   // lista z systemu + próbka testowa (nagrywanie.js)
+      rows.append(microphoneSetting(f));
+      continue;
     } else if (f.kind === "tags") {   // zapis jako tekst z przecinkami
       const tags = splitWords(f.value || "");
       input = tagInput(tags, (list) => saveSetting(f.key, list.join(", ")));
