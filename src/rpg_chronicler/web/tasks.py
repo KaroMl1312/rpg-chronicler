@@ -22,7 +22,7 @@ LINE_END_RE = re.compile(r"(\r\n|\r|\n)")
 # Pierwsze słowo argumentów - nic poza komendami programu okno nie uruchomi
 COMMANDS = {"run", "status", "sync", "transcribe", "speakers", "summarize", "add-session", "voices", "brief",
             "quotes", "pdf", "discord", "discord-test", "glossary", "memory", "revise", "encyclopedia", "describe",
-            "recap", "ideas", "gm-notes", "ask", "image", "diary", "stats", "silence", "trim", "check", "fix-loops",
+            "recap", "ideas", "gm-notes", "ask", "image", "diary", "stats", "silence", "trim", "filter", "check", "fix-loops",
             "backfill", "archive", "delete", "migrate", "upload", "record"}
 
 

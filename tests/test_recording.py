@@ -77,6 +77,8 @@ def test_record_stop_and_finish(workspace):
     final = recording.finish("Warhammer_261127")
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,channels", "-of", "csv=p=0",
                             str(final)], capture_output=True, text=True, encoding="utf-8").stdout.strip()
+    from rpg_chronicler.audio_trim import filter_applied
+    assert filter_applied(str(final))   # „Nałóż filtr” w oknie go pominie
     assert final.name == "Warhammer_261127.flac" and probe == "flac,1"
     assert recording.kept_raw_path("Warhammer_261127").exists() and not raw.exists()
     assert recording.unfinished() == []

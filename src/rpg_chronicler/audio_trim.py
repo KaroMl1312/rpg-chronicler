@@ -322,17 +322,88 @@ def trim_audio(path: str, segments: list[tuple[float, float]], session_name: str
             raise TrimError(f"Przycięte nagranie ma {format_timestamp(new_duration)} zamiast "
                             f"{format_timestamp(expected)} - zostawiam oryginał bez zmian.")
 
-        backup_dir = os.path.join(folder, BACKUP_DIR_NAME)
-        os.makedirs(backup_dir, exist_ok=True)
-        backup_path = os.path.join(backup_dir, filename)
-        counter = 1
-        while os.path.exists(backup_path):
-            backup_path = os.path.join(backup_dir, f"{stem} ({counter}){ext}")
-            counter += 1
-        os.replace(path, backup_path)
-        os.replace(tmp_path, path)
-        return backup_path
+        return _replace_keeping_original(path, tmp_path)
     finally:
         for leftover in (tmp_path, list_path):
             if os.path.exists(leftover):
                 os.remove(leftover)
+
+
+def _replace_keeping_original(path: str, new_path: str) -> str:
+    """Oryginał → `oryginaly/` (bez nadpisywania wcześniejszych kopii), `new_path` na jego miejsce."""
+    folder, filename = os.path.split(path)
+    stem, ext = os.path.splitext(filename)
+    backup_dir = os.path.join(folder, BACKUP_DIR_NAME)
+    os.makedirs(backup_dir, exist_ok=True)
+    backup_path = os.path.join(backup_dir, filename)
+    counter = 1
+    while os.path.exists(backup_path):
+        backup_path = os.path.join(backup_dir, f"{stem} ({counter}){ext}")
+        counter += 1
+    os.replace(path, backup_path)
+    os.replace(new_path, path)
+    return backup_path
+
+
+# --- filtr nagrania (jak po nagrywaniu w programie) ---
+
+FILTER_MARK = "rpg-chronicler: filtr nagrania"   # w tagu „comment” pliku - jedzie z nim na Drive
+LOSSY_ARGS = {"aac": ["-c:a", "aac", "-b:a", "192k"], "mp3": ["-c:a", "libmp3lame", "-q:a", "2"]}
+
+
+def _tags(path: str) -> dict[str, str]:
+    proc = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", path],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return {}
+    tags = {}
+    for part in [data.get("format", {}), *data.get("streams", [])]:
+        for key, value in (part.get("tags") or {}).items():
+            tags.setdefault(key.lower(), str(value))
+    return tags
+
+
+_filter_cache: dict[tuple[str, int, float], bool] = {}
+
+
+def filter_applied(path: str) -> bool:
+    """Czy nagranie przeszło już filtr programu (znacznik w tagu „comment”). Zapamiętywane per wersja pliku."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return False
+    key = (os.path.abspath(path), stat.st_size, stat.st_mtime)
+    if key not in _filter_cache:
+        _filter_cache[key] = shutil.which("ffprobe") is not None and FILTER_MARK in _tags(path).get("comment", "")
+    return _filter_cache[key]
+
+
+def apply_filter(path: str, audio_filter: str, session_name: str | None = None) -> str:
+    """Zastępuje nagranie wersją po filtrze ffmpeg (-af); oryginał przenosi do `oryginaly/`. Zwraca ścieżkę kopii.
+
+    Format zostaje (bezstratne bez strat, AAC/MP3 kodowane od nowa z wysoką jakością). Plik dostaje znacznik
+    w tagu „comment” (`filter_applied`), żeby nie filtrować go drugi raz - kolejny kompresor dalej spłaszcza
+    dynamikę i podbija szum, a kolejne kodowanie stratne pogarsza dźwięk.
+    """
+    if not audio_filter.strip():
+        raise TrimError("Filtr nagrania jest pusty (ustawienia → Nagrywanie → „Filtr po nagraniu”).")
+    duration, codec = probe(path)
+    folder, filename = os.path.split(path)
+    stem, ext = os.path.splitext(filename)
+    tmp_path = os.path.join(folder, f".{stem}.filtr{ext}")
+    comment = _tags(path).get("comment", "")
+    try:
+        encode = LOSSY_ARGS.get(codec) or _encode_args(codec)
+        _run_ffmpeg(["-y", "-i", path, "-map", "0:a", "-af", audio_filter, *encode,
+                     "-metadata", f"comment={comment + ' | ' if comment else ''}{FILTER_MARK}", tmp_path],
+                    "filtr nagrania", session_name, duration)
+        new_duration, _ = probe(tmp_path)
+        if abs(new_duration - duration) > max(3.0, duration * 0.005):
+            raise TrimError(f"Nagranie po filtrze ma {format_timestamp(new_duration)} zamiast "
+                            f"{format_timestamp(duration)} - zostawiam oryginał bez zmian.")
+        return _replace_keeping_original(path, tmp_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)

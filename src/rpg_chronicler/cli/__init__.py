@@ -6,7 +6,7 @@ campaigns (kampanie); opcje w parser.py. Ciężkie importy są leniwie wewnątrz
 import sys
 
 from ..session import SessionNotFound, list_sessions  # noqa: F401 - list_sessions używane przez testy
-from .audio import cmd_silence, cmd_trim
+from .audio import cmd_filter, cmd_silence, cmd_trim
 from .parser import PROVIDERS, build_parser  # noqa: F401
 from .sessions import cmd_run  # noqa: F401 - domyślna komenda
 
@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except Exception as e:
         from ..audio_trim import TrimError
-        if not isinstance(e, (TrimError, ValueError)) or args.func not in (cmd_silence, cmd_trim):
+        if not isinstance(e, (TrimError, ValueError)) or args.func not in (cmd_silence, cmd_trim, cmd_filter):
             raise
         print(f"[BŁĄD] {e}", file=sys.stderr)
         return 1

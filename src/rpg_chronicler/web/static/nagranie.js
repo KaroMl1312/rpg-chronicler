@@ -30,6 +30,7 @@ async function renderRecording(d) {
   else page.append(silenceGroup(d, r));
   const trim = !r.error && a && (a.silences.length || !r.header_ok);
   if (trim) page.append(trimGroup(d, r));
+  if (!r.error) page.append(filterGroup(d, r));
   page.append(groupBox("Transkrypcja", "Transkrypcja z rozpoznawaniem głosów działa na procesorze i trwa zwykle 2/3 czasu nagrania albo "
     + "dłużej (zależnie od procesora). Jeśli chcesz przyciąć ciszę, zrób to wcześniej - po transkrypcji czasy przestałyby pasować do nagrania.",
     el("div", { class: "actions start" }, taskButton("Transkrybuj", `Transkrypcja ${d.name}`, ["transcribe", d.name],
@@ -39,6 +40,21 @@ async function renderRecording(d) {
   $("#view").dataset.panel = d.name;
   $("#view").scrollTop = scroll;
   if (trim) updatePlan(d, r);
+}
+
+function filterGroup(d, r) {
+  if (r.filter_applied) {
+    return groupBox("Filtr nagrania", "Nagranie przeszło już filtr - drugi raz program go nie nakłada (kompresor jeszcze bardziej "
+      + "spłaszczyłby dźwięk i podbił szum). Oryginał, jeśli filtr nakładano tutaj, jest w folderze oryginaly/.", null);
+  }
+  if (!r.filter) {
+    return groupBox("Filtr nagrania", "Filtr po nagraniu jest pusty w ustawieniach (Nagrywanie) - nie ma czego nałożyć.", null);
+  }
+  return groupBox("Filtr nagrania", "Ten sam filtr, który program nakłada po nagrywaniu z mikrofonu - dla nagrań zrobionych "
+    + "gdzie indziej. Trwa kilkanaście sekund, oryginał trafia do folderu oryginaly/.",
+    el("div", { class: "rows" }, el("div", { class: "row" }, el("div", { class: "label" }, "Filtr",
+      el("div", { class: "hint" }, r.filter)),
+      taskButton("Nałóż filtr", `Filtr nagrania ${d.name}`, ["filter", d.name]))));
 }
 
 function silenceGroup(d, r) {

@@ -5,7 +5,7 @@ from ..config import (
     DIARIZATION_ENGINE, DIARIZATION_ENGINES, DIARIZATION_MODEL, LLM_PROVIDER, MODEL_SIZE, WHISPER_CPU_THREADS,
 )
 from ..version import VERSION
-from .audio import cmd_benchmark, cmd_record, cmd_silence, cmd_trim, cmd_voices
+from .audio import cmd_benchmark, cmd_filter, cmd_record, cmd_silence, cmd_trim, cmd_voices
 from .campaigns import KEEP_CHOICES, cmd_glossary, cmd_memory, cmd_sync_campaigns
 from .chronicles import (cmd_ask, cmd_backfill, cmd_brief, cmd_describe, cmd_diary, cmd_discord, cmd_discord_test,
                          cmd_encyclopedia, cmd_gm_notes, cmd_ideas, cmd_image, cmd_pdf, cmd_quotes, cmd_recap,
@@ -161,6 +161,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="przytnij mimo istniejącej transkrypcji")
     p.add_argument("--dry-run", action="store_true", help="tylko pokaż plan")
     p.set_defaults(func=cmd_trim)
+
+    p = sub.add_parser("filter", help="nałóż filtr nagrania z ustawień (jak po nagrywaniu w programie) na nagranie "
+                                      "zrobione gdzie indziej; oryginał trafia do oryginaly/")
+    p.add_argument("session", metavar="SESJA", help="sesja z lokalnym nagraniem")
+    p.add_argument("--filtr", dest="filter", metavar="FILTR", help="filtr ffmpeg -af (domyślnie z ustawień)")
+    p.add_argument("--force", action="store_true", help="filtruj mimo wcześniejszego filtrowania")
+    p.set_defaults(func=cmd_filter)
 
     p = sub.add_parser("voices", help="policz odciski głosu mówców (do rozpoznawania graczy w kolejnych sesjach)")
     sessions_arg(p, "nazwy sesji (domyślnie wszystkie bez odcisków)")

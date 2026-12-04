@@ -69,6 +69,21 @@ def cmd_trim(args):
     print(f"[SUKCES] Przycięto {os.path.basename(session.audio_path)}. Oryginał: {backup}")
 
 
+def cmd_filter(args):
+    from .. import audio_trim
+    from ..config import RECORDING_FILTER
+    session = audio_session(args.session)
+    filename = os.path.basename(session.audio_path)
+    audio_filter = RECORDING_FILTER if args.filter is None else args.filter
+    if audio_trim.filter_applied(session.audio_path) and not args.force:
+        print(f"[POMINIĘTO] {filename} przeszło już filtr nagrania - drugi raz kompresor jeszcze bardziej spłaszczyłby "
+              "dźwięk i podbił szum (--force filtruje mimo to).")
+        return
+    print(f"[INFO] Filtr: {audio_filter}")
+    backup = audio_trim.apply_filter(session.audio_path, audio_filter, session.name)
+    print(f"[SUKCES] Nałożono filtr na {filename}. Oryginał: {backup}")
+
+
 def cmd_voices(args):
     from ..voices import has_voiceprints
 

@@ -27,6 +27,7 @@ def recorded(workspace, monkeypatch):
 
 def test_recording_panel_proposal(recorded):
     data = recording_api.recording("Zakon_261015")
+    assert data["filter_applied"] is False and data["filter"]
     assert data["analysis"]["start"] == "0:00:38" and data["analysis"]["end"] == "0:02:52"
     assert [s["label"] for s in data["analysis"]["silences"]][0] == "0:00:00 – 0:00:40"
     with pytest.raises(Exception):

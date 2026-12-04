@@ -154,7 +154,7 @@ function providerArgs() { return ["--provider", state.data.provider]; }
 async function startTask(title, args) {
   // Zadania, które podmieniają albo usuwają nagranie: odtwarzacz musi je puścić (na Windowsie otwartego pliku nie da
   // się zastąpić) i nie może potem grać starej wersji
-  if (["trim", "delete", "archive"].includes(args[0])) releasePlayer();
+  if (["trim", "filter", "delete", "archive"].includes(args[0])) releasePlayer();
   try {
     let result = await api("/api/task", { title, args });
     if (result.heavy) {

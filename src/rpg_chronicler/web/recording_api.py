@@ -5,6 +5,7 @@ Jak api.py - bez HTTP, słowniki gotowe do JSON-a.
 import os
 
 from .. import audio_trim, quality, stats
+from ..config import RECORDING_FILTER
 from .text import format_minutes
 from ..maintenance import backfill
 from ..session import list_sessions
@@ -42,7 +43,8 @@ def recording(name: str) -> dict:
     details = [f"{size / 1e9:.2f} GB" if size >= 1e8 else f"{size / 1e6:.1f} MB"]
     result = {"file": os.path.basename(path), "error": error, "header_ok": audio_trim.has_duration_header(path),
               "sensitivity": [{"value": value, "label": label} for value, label in SENSITIVITY],
-              "noise": audio_trim.DEFAULT_NOISE_DB, "analysis": None, "version": str(os.stat(path).st_mtime_ns)}
+              "noise": audio_trim.DEFAULT_NOISE_DB, "analysis": None, "version": str(os.stat(path).st_mtime_ns),
+              "filter_applied": not error and audio_trim.filter_applied(path), "filter": RECORDING_FILTER}
     if analysis is not None:
         details.insert(0, format_minutes(analysis.duration))
         start, end = audio_trim.suggest_range(analysis)

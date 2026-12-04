@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import progress
+from .audio_trim import FILTER_MARK
 from . import session as _session
 from .config import IS_WINDOWS, RECORDING_FILTER_DEFAULT
 
@@ -365,7 +366,7 @@ def finish(name: str, audio_filter: str = DEFAULT_FILTER) -> Path:
     tmp = target.with_name(f".{name}.obrobka{FINAL_EXT}")
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(raw)]
     if audio_filter.strip():
-        command += ["-af", audio_filter]
+        command += ["-af", audio_filter, "-metadata", f"comment={FILTER_MARK}"]   # przycisk „Nałóż filtr” go pominie
     command += ["-ac", "1", "-c:a", "flac", "-progress", "pipe:1", "-nostats", str(tmp)]
     progress.report("obróbka nagrania", name, 0, round(total) if total else None)
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",

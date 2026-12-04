@@ -1,5 +1,9 @@
 # Nowości
 
+## 1.025 – 2026-12-04
+
+- **„Nałóż filtr” dla nagrań zrobionych poza programem** (zakładka „Transkrypcja”, przed transkrypcją): ten sam filtr, który program nakłada po nagrywaniu z mikrofonu (ustawienia → Nagrywanie). Oryginał trafia do folderu `oryginaly/`, a nagranie dostaje znacznik, więc filtr nie nałoży się drugi raz - także na nagrania zrobione w programie.
+
 ## 1.024 – 2026-12-03
 
 - **Wybór mikrofonu w ustawieniach** (☰ → Ustawienia → Nagrywanie sesji): lista mikrofonów dostępnych w systemie. Na początku „Domyślny mikrofon systemu” - nagrywa z tego, który jest ustawiony w systemie (tak jak Audacity), a mikrofon, który jest nim teraz, ma dopisek „domyślny w systemie”.
