@@ -2,7 +2,7 @@
 // Dokumenty, strona hasła z opisem i obrazkiem). Korzysta z funkcji z app.js i sesja.js.
 "use strict";
 
-const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["muzyka", "Muzyka"],
+const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["mapa", "Mapa"], ["muzyka", "Muzyka"],
                        ["dokumenty", "Dokumenty"]];
 const PREVIEW_CHARS = 90;
 const NO_DESCRIPTION = "Brak opisu - kliknij, żeby dodać opis albo zdjęcie.";
@@ -152,6 +152,7 @@ function drawCampaign() {
     page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
   } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
   else if (camp.tab === "muzyka") page.append(musicGroup(camp.key));
+  else if (camp.tab === "mapa") { page.classList.add("map-page"); page.append(campaignMapView(camp.key)); }
   else page.append(encyclopediaGroup(), diariesGroup());
   view.replaceChildren(page);
   view.dataset.place = place;
@@ -576,7 +577,25 @@ function entryPage() {
              + "Zapisuje się przy wyjściu ze strony.", text),
     groupBox("Karta", "Statystyki i notatki do gry (pola z szablonu karty w zakładce Ogólne). Widać je przy scenie w trybie sesji.",
              cardSection(camp.key, x.name)),
+    entryPlaces(x.name),
   ];
+}
+
+// „Na mapie”: punkty map kampanii z przypiętym hasłem (puste, gdy nie ma)
+function entryPlaces(name) {
+  const box = el("div");
+  api(`/api/map/places?${new URLSearchParams({ key: camp.key, entry: name })}`).then((places) => {
+    if (!places.length) return;
+    box.replaceChildren(groupBox("Na mapie", "Punkty map kampanii, do których przypięto to hasło.",
+      el("div", { class: "actions" }, ...places.map((p) => button(`${p.name} · ${p.map_name}`, async () => {
+        if (!(await leaveEntry())) return;
+        showOnMap(p.map, p.pin);
+        camp.entry = null;
+        camp.tab = "mapa";
+        renderCampaigns();
+      }, "btn")))));
+  }).catch(() => {});
+  return box;
 }
 
 function fileBase64(file) {

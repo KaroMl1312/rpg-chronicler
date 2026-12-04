@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.028 – 2026-12-04
+
+- **Mapa kampanii** (zakładka „Kampanie” → „Mapa”, a w trybie sesji przycisk „🗺 Mapa”): wgraj obraz mapy, zaznacz, gdzie jest drużyna (znacznik ⚑ da się przeciągnąć, a przebyta droga zostaje jako trasa), i dodawaj punkty - miasta, lasy, lochy - z opisem. Do punktów przypinasz hasła ze słownika (BN-i, przedmioty, frakcje), a nowe nazwy od razu trafiają do słownika. Mapę przesuwasz i powiększasz myszą, kółkiem albo dwoma palcami; kampania może mieć kilka map. Obraz mapy: JPG, PNG, WebP albo PDF (z PDF-a z kilkoma stronami wybierasz stronę; potrzebny program pdftoppm z pakietu poppler-utils).
+- Na stronie hasła ze słownika jest sekcja „Na mapie” z punktami, do których hasło przypięto - kliknięcie pokazuje punkt na mapie.
+
 ## 1.027 – 2026-12-04
 
 - Automatyczne testy na Windowsie ponawiają instalację bibliotek, gdy serwer pakietów chwilowo nie odpowiada.

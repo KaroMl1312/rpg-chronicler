@@ -334,8 +334,10 @@ function newEntryDialog(data, value) {
     const add = button("Dodaj do słownika", async () => {
       let entry;
       try {
-        entry = await api("/api/plan/entry", { name: data.name, entry: name.value, category: category.value,
-                                               description: description.value });
+        // plan sesji: kampania z nazwy planu; mapa kampanii: data.entryUrl + data.key
+        entry = await api(data.entryUrl || "/api/plan/entry", { ...(data.entryUrl ? { key: data.key } : { name: data.name }),
+                                                               entry: name.value, category: category.value,
+                                                               description: description.value });
       } catch (e) { error.textContent = e.message; return; }
       if (photo) {
         try {
@@ -521,14 +523,17 @@ function renderSessionMode() {
       el("b", { class: "sm-name" }, data.title ? `${data.name} · ${data.title}` : data.name),
       el("span", { class: "grow" }),
       musicPanel(data.campaign, data.playlists),
+      button("🗺 Mapa", () => { plans.view = plans.view === "map" ? "scene" : "map"; renderSessionMode(); },
+             `btn${plans.view === "map" ? " active" : ""}`, { title: "Mapa kampanii: gdzie jest drużyna, miejsca i ich hasła" }),
       button("⚔ Walka", () => { plans.view = plans.view === "combat" ? "scene" : "combat"; renderSessionMode(); },
              `btn${plans.view === "combat" ? " active" : ""}`, { title: "Okno walki: inicjatywa, punkty życia, mapka" }),
       button("📝 Notatki", () => { plans.notesOpen = !plans.notesOpen; saveNotesOpen(); renderSessionMode(); },
              `btn${plans.notesOpen ? " active" : ""}`, { title: "Pokaż lub ukryj notatki robocze" }),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
       button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
-    el("div", { class: "sm-body" }, ...(plans.view === "combat" ? [] : [sizedScenes(list), scenesSplitter(list)]),
-       el("div", { class: `sm-center${plans.view === "combat" ? " combat" : ""}` }, plans.view === "combat" ? combatMain(data) : main,
+    el("div", { class: "sm-body" }, ...(plans.view === "combat" || plans.view === "map" ? [] : [sizedScenes(list), scenesSplitter(list)]),
+       el("div", { class: `sm-center${plans.view === "combat" ? " combat" : ""}${plans.view === "map" ? " map" : ""}` },
+          plans.view === "combat" ? combatMain(data) : plans.view === "map" ? sessionMap(data) : main,
           plans.notesOpen ? notesSplitter() : null, plans.notesOpen ? sizedNotes() : null)));
 }
 
@@ -575,12 +580,12 @@ function scenesSplitter(list) {
 }
 
 // Ruchomy podział scena/walka ↔ notatki (osobno dla sceny i walki, pamiętany w przeglądarce)
-function notesKey() { return plans.view === "combat" ? "sm-notes-h-walka" : "sm-notes-h"; }
+function notesKey() { return plans.view === "combat" || plans.view === "map" ? "sm-notes-h-walka" : "sm-notes-h"; }
 
 function notesShare() {
   let value = NaN;
   try { value = parseFloat(localStorage.getItem(notesKey())); } catch (e) { /* bez pamięci przeglądarki */ }
-  return value >= 0.1 && value <= 0.9 ? value : (plans.view === "combat" ? 0.22 : 0.4);
+  return value >= 0.1 && value <= 0.9 ? value : (plans.view === "combat" || plans.view === "map" ? 0.22 : 0.4);
 }
 
 function sizedNotes() {
@@ -619,6 +624,12 @@ function combatMain(data) {
   if (fight.view && fight.name === data.name) return fight.view;
   combatView(data).then((view) => { if (view && plans.view === "combat") renderSessionMode(); });
   return el("div", { class: "sm-main hint" }, "Wczytywanie walki…");
+}
+
+// Mapa kampanii w trybie sesji (ten sam widok co w zakładce Kampanie → Mapa, z węższym panelem)
+function sessionMap(data) {
+  if (!data.campaign) return el("div", { class: "sm-main hint" }, "Plan nie ma kampanii.");
+  return el("div", { class: "sm-map" }, campaignMapView(data.campaign, { compact: true }));
 }
 
 function saveNotesOpen() {

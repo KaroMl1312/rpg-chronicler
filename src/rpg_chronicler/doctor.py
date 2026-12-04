@@ -139,7 +139,8 @@ def check_tools(report: Report) -> None:
     print("\nProgramy i konfiguracja")
     for tool, needed_for, required in (("ffmpeg", "przycinanie ciszy", True), ("ffprobe", "przycinanie ciszy", True),
                                        ("rclone", "Google Drive", True), ("mpv", "muzyka na sesji", False),
-                                       ("yt-dlp", "linki z serwisów wideo w muzyce (mpv)", False)):
+                                       ("yt-dlp", "linki z serwisów wideo w muzyce (mpv)", False),
+                                       ("pdftoppm", "mapy kampanii z PDF-a (pakiet poppler-utils)", False)):
         report.add(OK if shutil.which(tool) else (ERROR if required else WARN), tool,
                    "" if shutil.which(tool) else f"brak - potrzebny do: {needed_for}")
     if shutil.which("rclone"):

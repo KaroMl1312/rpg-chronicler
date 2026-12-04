@@ -36,6 +36,7 @@ Program powstał i jest używany na **Linuksie (Fedora)**. Na innych dystrybucja
 - Python 3.11 do części obliczeniowej (dla nowszych wersji może brakować `onnxruntime`).
 - Do okna programu: systemowy Python z PyGObject i WebKitGTK 6 (Fedora: `python3-gobject`, `webkitgtk6.0`). Bez nich okno otworzy się w przeglądarce.
 - `ffmpeg` / `ffprobe`.
+- Opcjonalnie `pdftoppm` (pakiet `poppler-utils`), jeśli mapy kampanii mają być wgrywane z PDF-a (JPG, PNG i WebP działają bez niego).
 - Opcjonalnie `mpv` do muzyki na sesji - odtwarza pliki i linki obsługiwane przez mpv (w tym YouTube, jeśli zainstalowano `yt-dlp`). Za przestrzeganie regulaminów serwisów, z których pochodzą linki, odpowiada użytkownik.
 - `rclone` z remote'em `gdrive:`, jeśli nagrania mają przychodzić z Google Drive (opcjonalnie; można też wrzucać pliki do folderu lokalnie).
 - Darmowy token [HuggingFace](https://huggingface.co/settings/tokens) z zaakceptowaną licencją modelu [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1).
@@ -79,6 +80,7 @@ Pobieranie z Google Drive (rclone) i Claude Code trzeba na Windowsie zainstalowa
   - dostawcę AI,
   - liczbę wątków transkrypcji,
   - adresy webhooków Discorda dla kampanii.
+- **Mapa kampanii:** zakładka „Kampanie” → „Mapa” (i „🗺 Mapa” w trybie sesji) - obraz mapy, pozycja drużyny z przebytą trasą i punkty z opisem, do których przypina się hasła ze słownika.
 - **Zakończenie kampanii:** zakładka „Kampanie” → „Ogólne” → „Zakończ kampanię…” przenosi wszystkie jej pliki do archiwum (na komputerze i na Google Drive); kampanię można wznowić.
 - **Kampanie:** plik `kampanie.toml` w folderze transkrypcji, najwygodniej edytowany w oknie programu (zakładka „Kampanie”). Format pokazuje `kampanie.przyklad.toml`.
 

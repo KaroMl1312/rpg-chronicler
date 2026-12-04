@@ -74,15 +74,24 @@ def planned_items(existing: set[str]) -> list[dict]:
     return items
 
 
-def plan(name: str) -> dict:
-    data = session_plans.load(name).to_dict()
-    campaign = campaign_for(name)
+def name_options(campaign) -> list[dict]:
+    """Hasła słownika do podpowiedzi przy przypinaniu (nazwa + grupa)."""
     names = [{"name": n, "group": "Postacie graczy"} for n in campaign.player_characters]
     for category, label in (("npc", "BN-i"), ("przeciwnicy", "Przeciwnicy"), ("miejsca", "Miejsca"),
                             ("przedmioty", "Przedmioty"), ("inne", "Inne")):
         names += [{"name": n, "group": label} for n in campaign.names(category)]
-    data["names"] = names
-    data["categories"] = [{"key": k, "label": label} for k, label in GLOSSARY_CATEGORIES.items()]
+    return names
+
+
+def category_options() -> list[dict]:
+    return [{"key": k, "label": label} for k, label in GLOSSARY_CATEGORIES.items()]
+
+
+def plan(name: str) -> dict:
+    data = session_plans.load(name).to_dict()
+    campaign = campaign_for(name)
+    data["names"] = name_options(campaign)
+    data["categories"] = category_options()
     for scene in data["scenes"]:
         _scene_view(campaign, scene)
     data["html"] = markdown_html(data["body"]) if data["body"].strip() else ""
@@ -178,6 +187,11 @@ def image_file(name: str, filename: str) -> str:
 
 def add_entry(name: str, entry: str, category: str, description: str) -> dict:
     """Nowe hasło słownika kampanii planu (okienko przy przypinaniu nazwy spoza słownika)."""
+    return add_campaign_entry(lambda: campaign_for(name), entry, category, description)
+
+
+def add_campaign_entry(get_campaign, entry: str, category: str, description: str) -> dict:
+    """Nowe hasło słownika kampanii (`get_campaign` czyta ją pod zamkiem - mogła się zmienić)."""
     from . import campaign_api
     entry = " ".join(str(entry).split())
     if not entry:
@@ -185,14 +199,14 @@ def add_entry(name: str, entry: str, category: str, description: str) -> dict:
     if category not in GLOSSARY_CATEGORIES:
         raise ValueError(f"Nieznana kategoria: {category}")
     with campaign_api._lock:
-        campaign = campaign_for(name)
+        campaign = get_campaign()
         if any(n.casefold() == entry.casefold() for n in campaign.all_names()):
             raise ValueError(f"„{entry}” już jest w słowniku kampanii {campaign.key}.")
         campaign = campaign.with_names(category, [*campaign.names(category), entry])
         if description.strip():
             campaign = campaign.with_description(entry, description.strip())
         campaign_api._save(campaign)
-    return {"key": campaign.key, **_entry(campaign_for(name), entry)}
+    return {"key": campaign.key, **_entry(get_campaign(), entry)}
 
 
 def delete_scene(name: str, scene_id: str) -> dict:

@@ -23,7 +23,8 @@ from ..recording import RecordingError
 from ..session_plans import PlanError
 from ..storage.campaign_sync import SyncError
 from ..session import SessionNotFound
-from . import api, campaign_api, environment, music_api, plans_api, prompts_api, record_api, recording_api, session_api, sync_api
+from . import (api, campaign_api, environment, maps_api, music_api, plans_api, prompts_api, record_api, recording_api,
+               session_api, sync_api)
 from .tasks import TaskRunner
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -150,6 +151,19 @@ class App:
             ("POST", "/api/plan/image"): lambda q, b: plans_api.upload_image(b["name"], b["filename"], b["data"]),
             ("POST", "/api/plan/entry"): lambda q, b: plans_api.add_entry(b["name"], b["entry"], b["category"],
                                                                           str(b.get("description", ""))),
+            ("GET", "/api/maps"): lambda q, b: maps_api.map_list(q["key"]),
+            ("GET", "/api/map"): lambda q, b: maps_api.map_view(q["key"], q["id"]),
+            ("POST", "/api/map/create"): lambda q, b: maps_api.create(b["key"], b.get("name", "")),
+            ("POST", "/api/map"): lambda q, b: maps_api.save(b["key"], b["id"], b["version"], b),
+            ("POST", "/api/map/delete"): lambda q, b: maps_api.delete(b["key"], b["id"]),
+            ("POST", "/api/map/image"): lambda q, b: maps_api.upload_image(b["key"], b["id"], b["filename"], b["data"],
+                                                                                b.get("page")),
+            ("POST", "/api/map/pin/add"): lambda q, b: maps_api.add_pin(b["key"], b["id"], b),
+            ("POST", "/api/map/pin"): lambda q, b: maps_api.save_pin(b["key"], b["id"], b["pin"], b["version"], b),
+            ("POST", "/api/map/pin/delete"): lambda q, b: maps_api.delete_pin(b["key"], b["id"], b["pin"]),
+            ("POST", "/api/map/entry"): lambda q, b: maps_api.add_entry(b["key"], b["entry"], b["category"],
+                                                                        str(b.get("description", ""))),
+            ("GET", "/api/map/places"): lambda q, b: maps_api.entry_places(q["key"], q["entry"]),
             ("POST", "/api/session-mode"): lambda q, b: plans_api.set_session_mode(b.get("name")),
             ("GET", "/api/environment"): lambda q, b: {"done": environment.done(), "status": environment.status()},
             ("GET", "/api/prompts"): lambda q, b: prompts_api.prompt_list(),
@@ -250,6 +264,8 @@ def make_handler(app: App, port_holder: list):
                 return self._image(query)
             if method == "GET" and url.path == "/api/plan/image":
                 return self._plan_image(query)
+            if method == "GET" and url.path == "/api/map/image":
+                return self._map_image(query)
             route = routes.get((method, url.path))
             if route is None:
                 return self._error(HTTPStatus.NOT_FOUND, f"Nieznane zapytanie {url.path}")
@@ -288,6 +304,15 @@ def make_handler(app: App, port_holder: list):
                 data = Path(path).read_bytes()
             except (KeyError, ValueError, OSError):
                 return self._error(HTTPStatus.NOT_FOUND, "Brak obrazka")
+            self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
+
+        def _map_image(self, query: dict) -> None:
+            """Obraz mapy kampanii (klucz w ?t=)."""
+            try:
+                path = maps_api.image_file(query["key"], query["id"], query["file"])
+                data = Path(path).read_bytes()
+            except (KeyError, ValueError, OSError):
+                return self._error(HTTPStatus.NOT_FOUND, "Brak obrazu mapy")
             self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
 
         def _audio(self, query: dict) -> None:
