@@ -1,5 +1,9 @@
 # Nowości
 
+## 1.027 – 2026-12-04
+
+- Automatyczne testy na Windowsie ponawiają instalację bibliotek, gdy serwer pakietów chwilowo nie odpowiada.
+
 ## 1.026 – 2026-12-04
 
 - **Zakończenie kampanii** (zakładka „Kampanie” → „Ogólne” → „Zakończ kampanię…”): wszystkie pliki kampanii - sesje z nagraniami, transkrypcjami i kronikami, encyklopedia, dzienniki postaci, stan kampanii i materiały przed sesją - trafiają do archiwum na komputerze i na Google Drive (`<Kampania>/archiwum`), a sesje znikają z listy. Nic nie jest usuwane. Kampania przechodzi do grupy „Zakończone”, a jej opis, słownik, karty, plany i muzyka zostają. „Wznów kampanię” przywraca wszystko z archiwum. Drugi komputer po synchronizacji sam przenosi swoje kopie do archiwum.

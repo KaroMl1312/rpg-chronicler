@@ -35,7 +35,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-pango
+          # serwery MSYS2 bywają chwilowo niedostępne („Operation too slow”) - kilka prób, a gdy się nie uda,
+          # błąd tutaj zamiast mylącego „cannot load library libgobject” w testach PDF
+          for ($i = 1; $i -le 3; $i++) {
+            C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-x86_64-pango
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -eq 3) { throw "Nie udało się zainstalować Pango z MSYS2" }
+            Start-Sleep -Seconds 30
+          }
           "WEASYPRINT_DLL_DIRECTORIES=C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
           choco install ffmpeg --no-progress -y
 
