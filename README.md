@@ -75,10 +75,11 @@ Pobieranie z Google Drive (rclone) i Claude Code trzeba na Windowsie zainstalowa
 - **Klucze API:** najprościej w oknie programu: menu ☰ → Ustawienia → „Klucze API”. Przy każdej usłudze są linki do stron, na których zakłada się klucz, i krótka instrukcja. Klucze zapisują się w pliku `.env` w folderze programu (prawa tylko dla Ciebie). Można go też edytować ręcznie (`cp .env.example .env`): `HUGGINGFACE_TOKEN`, `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`, `LLM_PROVIDER` i `CLOUDFLARE_*`. Plik jest w `.gitignore`, nie wrzucaj go nigdzie.
 - **Ustawienia:** w oknie programu (menu ☰ → Ustawienia) albo `~/.config/rpg-chronicler/ustawienia.toml`. Ustawia się tam między innymi:
   - foldery: domyślnie `~/Documents/Audio_sesje_rpg`, `~/Documents/Transkrypcje`, `~/Documents/Podsumowania`,
-  - foldery na Google Drive,
+  - foldery na Google Drive (pliki sesji trafiają tam do podfolderów kampanii, np. `Transkrypcje_rpg/Warhammer`),
   - dostawcę AI,
   - liczbę wątków transkrypcji,
   - adresy webhooków Discorda dla kampanii.
+- **Zakończenie kampanii:** zakładka „Kampanie” → „Ogólne” → „Zakończ kampanię…” przenosi wszystkie jej pliki do archiwum (na komputerze i na Google Drive); kampanię można wznowić.
 - **Kampanie:** plik `kampanie.toml` w folderze transkrypcji, najwygodniej edytowany w oknie programu (zakładka „Kampanie”). Format pokazuje `kampanie.przyklad.toml`.
 
 Nazwa pliku nagrania wyznacza sesję i kampanię: `Kampania_RRMMDD.m4a` (np. `Zakon_261015.m4a`). Część przed pierwszym `_` to kampania, a data służy do ustalenia kolejności sesji.

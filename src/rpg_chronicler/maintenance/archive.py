@@ -75,5 +75,13 @@ def archive_local(name: str, dry_run: bool = False) -> list[Move]:
 
 
 def remote_files(listing: list[str], name: str, in_summary_dir: bool) -> list[str]:
-    """Pliki sesji z listy `rclone lsf` (tylko pliki z głównego folderu, bez podfolderów)."""
-    return [f for f in listing if "/" not in f and belongs_to(f, name, in_summary_dir)]
+    """Pliki sesji z listy `rclone lsf -R`: z głównego folderu i z folderów kampanii (`Warhammer/plik`),
+    bez archiwum i danych kampanii."""
+    result = []
+    for path in listing:
+        parts = path.split("/")
+        if len(parts) > 2 or (len(parts) == 2 and parts[0] in (ARCHIVE_DIR_NAME, "kampanie", "obrazy")):
+            continue
+        if belongs_to(parts[-1], name, in_summary_dir):
+            result.append(path)
+    return result

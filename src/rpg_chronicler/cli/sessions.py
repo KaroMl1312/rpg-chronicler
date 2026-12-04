@@ -1,7 +1,8 @@
 """Komendy przebiegu: stan sesji, Drive, transkrypcja, mówcy, kroniki, migracja i archiwizacja."""
 import os
+import subprocess
 
-from ..session import list_sessions
+from ..session import SessionNotFound, list_sessions
 
 
 def cmd_status(args):
@@ -248,6 +249,37 @@ def cmd_delete(args):
 def cmd_sync(args):
     from ..storage.drive import sync_from_gdrive
     sync_from_gdrive()
+
+
+def cmd_end_campaign(args):
+    from ..maintenance.campaign_end import CampaignEndError, end_campaign
+
+    try:
+        local, remote = end_campaign(args.campaign, dry_run=args.dry_run, offline=args.offline, resume=args.resume)
+    except CampaignEndError as e:
+        raise SessionNotFound(str(e))
+    except Exception as e:
+        if not isinstance(e, (OSError, subprocess.CalledProcessError)):
+            raise
+        raise SessionNotFound(f"Nie udało się przenieść plików na Google Drive: {e}. Lokalnie nic nie zmieniono "
+                              f"(tylko lokalnie: --offline).")
+    if args.dry_run:
+        return 0
+    if args.resume:
+        print(f"[SUKCES] Wznowiono kampanię {args.campaign}: {local} plików wróciło z archiwum (na Drive: {remote}).")
+    else:
+        print(f"[SUKCES] Kampania {args.campaign} zakończona: {local} plików w archiwum (na Drive: {remote}). "
+              f"Wznowienie: rpg-chronicler end-campaign {args.campaign} --wznow")
+    return 0
+
+
+def cmd_drive_folders(args):
+    from ..storage.drive import organize_gdrive
+    count = organize_gdrive(dry_run=args.dry_run)
+    if not count:
+        print("[INFO] Na Google Drive wszystko jest już w folderach kampanii.")
+    elif not args.dry_run:
+        print(f"[SUKCES] Przeniesiono {count} plików do folderów kampanii.")
 
 
 def cmd_upload(args):

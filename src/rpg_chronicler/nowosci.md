@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.026 – 2026-12-04
+
+- **Zakończenie kampanii** (zakładka „Kampanie” → „Ogólne” → „Zakończ kampanię…”): wszystkie pliki kampanii - sesje z nagraniami, transkrypcjami i kronikami, encyklopedia, dzienniki postaci, stan kampanii i materiały przed sesją - trafiają do archiwum na komputerze i na Google Drive (`<Kampania>/archiwum`), a sesje znikają z listy. Nic nie jest usuwane. Kampania przechodzi do grupy „Zakończone”, a jej opis, słownik, karty, plany i muzyka zostają. „Wznów kampanię” przywraca wszystko z archiwum. Drugi komputer po synchronizacji sam przenosi swoje kopie do archiwum.
+- **Porządek na Google Drive:** nagrania, transkrypcje i kroniki leżą teraz w podfolderach kampanii (np. `Audio_sesje_rpg/Warhammer`, `Transkrypcje_rpg/Warhammer`), razem z encyklopedią, dziennikami i stanem kampanii. Zarchiwizowane sesje trafiają do `archiwum/` w folderze swojej kampanii. Na komputerze pliki zostają w tych samych folderach co dotąd.
+- Pliki wysłane jeszcze po staremu (np. starszą wersją programu z innego komputera) program sam przenosi do folderów kampanii przy pobieraniu z Drive. Porządek można też zrobić od razu komendą `rpg-chronicler drive-folders` (`--dry-run` pokazuje, co zostanie przeniesione).
+
 ## 1.025 – 2026-12-04
 
 - **„Nałóż filtr” dla nagrań zrobionych poza programem** (zakładka „Transkrypcja”, przed transkrypcją): ten sam filtr, który program nakłada po nagrywaniu z mikrofonu (ustawienia → Nagrywanie). Oryginał trafia do folderu `oryginaly/`, a nagranie dostaje znacznik, więc filtr nie nałoży się drugi raz - także na nagrania zrobione w programie.

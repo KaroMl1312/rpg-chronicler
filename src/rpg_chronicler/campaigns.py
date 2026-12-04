@@ -34,6 +34,7 @@ FILE_HEADER = """\
 #   opisy           - nazwa = "krótki opis: kto to albo co to jest" (zdjęcia: folder obrazy/<kampania>/)
 #   styl_obrazow    - styl obrazków generowanych przez AI (po angielsku, np. "grimdark ink and watercolor")
 #   prog_glosow     - próg rozdzielania głosów przy transkrypcji (domyślnie 0.70; niższy = więcej osobnych głosów)
+#   zakonczona      - data zakończenia kampanii (RRRR-MM-DD); jej pliki są w archiwum (komenda end-campaign)
 """
 IMAGES_DIR = "obrazy"                                  # TXT_DIR/obrazy/<kampania>/<nazwa>.<rozszerzenie>
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
@@ -49,6 +50,7 @@ class Campaign:
     descriptions: dict[str, str] = field(default_factory=dict)  # nazwa (postać, BN, miejsce…) -> krótki opis
     image_style: str = ""   # styl generowanych obrazków (cechy po angielsku, bez nazw artystów i wydawców)
     voice_threshold: float | None = None  # próg rozdzielania głosów (None = domyślny z config)
+    ended: str = ""         # data zakończenia (RRRR-MM-DD); pusta = kampania trwa
 
     def category_of(self, name: str) -> str | None:
         """Kategoria nazwy: "postacie_graczy" albo klucz słownika (npc, miejsca…); None, gdy jej nie ma."""
@@ -177,6 +179,7 @@ def _campaign_from_toml(key: str, values: dict) -> Campaign:
                       if str(k).strip() and str(v).strip()},
         image_style=str(values.get("styl_obrazow", "")).strip(),
         voice_threshold=parse_voice_threshold(values.get("prog_glosow")),
+        ended=str(values.get("zakonczona", "")).strip(),
     )
 
 
@@ -239,6 +242,8 @@ def _campaign_to_toml(campaign: Campaign) -> str:
         lines.append(f"styl_obrazow = {_toml_string(campaign.image_style)}")
     if campaign.voice_threshold is not None:
         lines.append(f"prog_glosow = {campaign.voice_threshold}")
+    if campaign.ended:
+        lines.append(f"zakonczona = {_toml_string(campaign.ended)}")
     for category in GLOSSARY_CATEGORIES:
         names = campaign.names(category)
         if names:

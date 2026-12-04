@@ -23,12 +23,21 @@ const camp = {
 
 async function loadCampaignList() {
   camp.list = await api("/api/campaigns");
-  $("#campaign-list").replaceChildren(...camp.list.campaigns.map((c) => {
-    const sub = [c.system, c.proposals ? `${c.proposals} propozycji AI` : "", c.new_state ? "nowy stan do przejrzenia" : ""];
-    return el("li", { class: c.key === camp.key ? "active" : "", onclick: () => openCampaign(c.key) },
+  const item = (c) => {
+    const sub = c.ended ? [c.system, `zakończona ${plDate(c.ended)}`]
+      : [c.system, c.proposals ? `${c.proposals} propozycji AI` : "", c.new_state ? "nowy stan do przejrzenia" : ""];
+    return el("li", { class: [c.key === camp.key ? "active" : "", c.ended ? "ended" : ""].join(" ").trim(), onclick: () => openCampaign(c.key) },
       el("div", { class: "names" }, el("div", { class: "name" }, c.key), el("div", { class: "sub" }, sub.filter(Boolean).join(" · "))),
-      c.proposals || c.new_state ? el("span", { class: "dot", title: "Propozycje AI do przejrzenia" }) : null);
-  }));
+      !c.ended && (c.proposals || c.new_state) ? el("span", { class: "dot", title: "Propozycje AI do przejrzenia" }) : null);
+  };
+  const ended = camp.list.campaigns.filter((c) => c.ended);
+  $("#campaign-list").replaceChildren(...camp.list.campaigns.filter((c) => !c.ended).map(item),
+    ...(ended.length ? [el("li", { class: "list-group" }, "Zakończone"), ...ended.map(item)] : []));
+}
+
+function plDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 }
 
 function addCampaignMenu(e) {
@@ -135,7 +144,10 @@ function drawCampaign() {
   const scroll = view.dataset.place === place ? view.scrollTop : 0;
   const page = el("div", { class: "page" });
   if (camp.entry) page.append(...entryPage());
-  else if (camp.tab === "ogolne") page.append(generalGroup(), cardTemplateGroup(camp.key), memoryGroup(), webhookGroup());
+  else if (camp.tab === "ogolne") {
+    page.append(...[c.ended ? endedNotice() : null, generalGroup(), cardTemplateGroup(camp.key), memoryGroup(), webhookGroup(),
+                    endGroup()].filter(Boolean));
+  }
   else if (camp.tab === "slownik") {
     page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
   } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
@@ -311,6 +323,32 @@ function webhookGroup() {
   return groupBox("Discord", "Kanał, na który trafiają kroniki tej kampanii. Na Discordzie: ustawienia kanału → Integracje → Webhooki → "
     + "Nowy webhook → Kopiuj adres URL. Adres zostaje tylko na tym komputerze (nie trafia na Google Drive).",
     el("div", { class: "rows" }, el("div", { class: "row" }, el("div", { class: "label" }, "Adres webhooka"), input, save)), side);
+}
+
+// --- zakończenie kampanii ------------------------------------------------------------------------------------
+
+function endedNotice() {
+  return el("div", { class: "notice" }, `Kampania zakończona ${plDate(camp.data.ended)}. Jej sesje, kroniki, encyklopedia i dzienniki `
+    + "są w archiwum (foldery „archiwum” na komputerze i na Google Drive). Opis, słownik i przygotowania zostały.");
+}
+
+function endGroup() {
+  const c = camp.data;
+  if (c.ended) {
+    return groupBox("Zakończona kampania", "Wznowienie przywraca z archiwum pliki kampanii (sesje wracają na listę) - "
+      + "na tym komputerze i na Google Drive.", null,
+      taskButton("Wznów kampanię", `Wznowienie kampanii ${c.key}`, ["end-campaign", c.key, "--wznow"], "btn"));
+  }
+  const end = button("Zakończ kampanię…", async () => {
+    const sessions = c.session_count === 1 ? "1 sesja" : `${c.session_count} sesji`;
+    const answer = await ask(`Zakończyć kampanię ${c.key}?`, `Wszystkie pliki kampanii (${sessions} z nagraniami, transkrypcjami `
+      + "i kronikami, encyklopedia, dzienniki postaci, stan kampanii i materiały przed sesją) trafią do archiwum - na komputerze "
+      + "i na Google Drive - i znikną z listy sesji. Nic nie jest usuwane, a kampanię można wznowić. Opis, słownik, karty, plany "
+      + "i muzyka zostają.", [["cancel", "Anuluj"], ["end", "Zakończ kampanię", "destructive"]]);
+    if (answer === "end") startTask(`Zakończenie kampanii ${c.key}`, ["end-campaign", c.key]);
+  }, "btn destructive", { disabled: state.running });
+  return groupBox("Zakończenie kampanii", "Kampania, w którą już nie gracie: jej pliki trafiają do archiwum (bez usuwania), "
+    + "a ona sama - do grupy „Zakończone” na liście kampanii.", null, end);
 }
 
 // --- Słownik --------------------------------------------------------------------------------------------------

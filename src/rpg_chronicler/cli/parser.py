@@ -10,8 +10,9 @@ from .campaigns import KEEP_CHOICES, cmd_glossary, cmd_memory, cmd_sync_campaign
 from .chronicles import (cmd_ask, cmd_backfill, cmd_brief, cmd_describe, cmd_diary, cmd_discord, cmd_discord_test,
                          cmd_encyclopedia, cmd_gm_notes, cmd_ideas, cmd_image, cmd_pdf, cmd_quotes, cmd_recap,
                          cmd_revise, cmd_search)
-from .sessions import (cmd_add_session, cmd_archive, cmd_check, cmd_delete, cmd_fix_loops, cmd_migrate, cmd_run,
-                       cmd_speakers, cmd_stats, cmd_status, cmd_summarize, cmd_sync, cmd_transcribe, cmd_upload)
+from .sessions import (cmd_add_session, cmd_archive, cmd_check, cmd_delete, cmd_drive_folders, cmd_end_campaign,
+                       cmd_fix_loops, cmd_migrate, cmd_run, cmd_speakers, cmd_stats,
+                       cmd_status, cmd_summarize, cmd_sync, cmd_transcribe, cmd_upload)
 
 
 PROVIDERS = ["claude-code", "anthropic", "gemini"]
@@ -79,6 +80,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("sync", help="pobierz nagrania, transkrypcje i podsumowania z Google Drive")
     p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("drive-folders", help="przenieś pliki na Google Drive do folderów kampanii (robi to też sync)")
+    p.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby przeniesione")
+    p.set_defaults(func=cmd_drive_folders)
 
     p = sub.add_parser("transcribe", help="transkrybuj nagrania bez transkrypcji")
     sessions_arg(p, "nazwy sesji (domyślnie wszystkie)")
@@ -314,6 +319,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostanie przeniesione")
     p.add_argument("--offline", action="store_true", help="tylko lokalnie, bez Google Drive")
     p.set_defaults(func=cmd_archive)
+
+    p = sub.add_parser("end-campaign", help="zakończ kampanię: wszystkie jej pliki do archiwum (lokalnie i na Drive)")
+    p.add_argument("campaign", metavar="KAMPANIA")
+    p.add_argument("--wznow", dest="resume", action="store_true", help="wznów zakończoną kampanię (pliki z archiwum)")
+    p.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby przeniesione")
+    p.add_argument("--offline", action="store_true", help="tylko lokalnie, bez Google Drive")
+    p.set_defaults(func=cmd_end_campaign)
 
     p = sub.add_parser("delete", help="usuń kronikę, wszystko poza nagraniem albo całą sesję (lokalnie i z Drive)")
     p.add_argument("session", metavar="SESJA")

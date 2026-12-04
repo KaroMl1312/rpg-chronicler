@@ -392,6 +392,7 @@ textarea.conflict-text { min-height: 50vh; resize: vertical; white-space: pre; }
 .side-list li.list-group { cursor: default; background: none; font-size: 12.5px; font-weight: 700; color: var(--dim);
                            padding: 10px 12px 2px; min-height: 0; }
 .side-list li.planned .name { font-style: italic; }
+.side-list li.ended .name { color: var(--dim); }
 .plan-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .plan-title { flex: 1; font-size: 20px; font-weight: 600; padding: 6px 10px; }
 .plan-status { white-space: nowrap; }

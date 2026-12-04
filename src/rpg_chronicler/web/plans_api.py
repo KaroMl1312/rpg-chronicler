@@ -5,7 +5,7 @@ import binascii
 import datetime
 import os
 
-from .. import cards, combat, music, notes, session_plans
+from .. import campaigns, cards, combat, music, notes, session_plans
 from ..campaigns import GLOSSARY_CATEGORIES, campaign_for, image_path
 from ..session import list_sessions
 from .api import markdown_html
@@ -59,12 +59,15 @@ def scenes_label(count: int) -> str:
 def planned_items(existing: set[str]) -> list[dict]:
     """Plany sesji, których jeszcze nie ma na liście sesji (nienagrane) - grupa „Zaplanowane”."""
     items = []
+    ended = {key for key, c in campaigns.load_campaigns().items() if c.ended}
     for name in session_plans.list_plans():
         if name in existing:
             continue
         try:
             plan = session_plans.load(name)
         except (session_plans.PlanError, OSError):
+            continue
+        if plan.campaign in ended:      # plany zakończonej kampanii nie wiszą w „Zaplanowanych”
             continue
         items.append({"name": name, "campaign": plan.campaign, "title": plan.title,
                       "stage": f"plan · {scenes_label(len(plan.scenes))}"})

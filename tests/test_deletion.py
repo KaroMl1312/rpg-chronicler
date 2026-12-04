@@ -92,18 +92,21 @@ def test_restart_keeps_audio(full_session):
 def test_drive_first_to_trash_and_failure_keeps_local(full_session, monkeypatch):
     calls = []
     listing = {drive.RCLONE_SUMMARY_REMOTE: [f"{NAME}_podsumowanie.txt", f"{NAME}_cz2_podsumowanie.txt",
-                                             "archiwum/", f"Fallout_261014_podsumowanie.txt"]}
+                                             f"archiwum/{NAME}_skrot.txt", f"Warhammer/{NAME}_skrot.txt",
+                                             "Fallout_261014_podsumowanie.txt"]}
 
     def fake_run(cmd, **kwargs):
         if cmd[1] == "lsf":
-            return subprocess.CompletedProcess(cmd, 0, stdout="\n".join(listing.get(cmd[2], [])), stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="\n".join(listing.get(cmd[-1], [])), stderr="")
         files = open(cmd[cmd.index("--files-from-raw") + 1], encoding="utf-8").read().split()
         calls.append((cmd[1], cmd[2], files, "--drive-use-trash=true" in cmd))
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(drive.subprocess, "run", fake_run)
     assert cli.main(["delete", NAME]) == 0
-    assert calls == [("delete", drive.RCLONE_SUMMARY_REMOTE, [f"{NAME}_podsumowanie.txt"], True)]
+    # z głównego folderu i z folderu kampanii, archiwum zostaje
+    assert calls == [("delete", drive.RCLONE_SUMMARY_REMOTE, [f"{NAME}_podsumowanie.txt"], True),
+                     ("delete", f"{drive.RCLONE_SUMMARY_REMOTE}/Warhammer", [f"{NAME}_skrot.txt"], True)]
 
     def failing(cmd, **kwargs):
         raise subprocess.CalledProcessError(1, cmd)

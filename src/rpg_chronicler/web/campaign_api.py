@@ -68,7 +68,7 @@ def campaign_list() -> dict:
     for key, campaign in sorted(campaigns.load_campaigns().items(), key=lambda kv: kv[0].casefold()):
         items.append({"key": key, "system": campaign.system,
                       "proposals": glossary.count_proposals(glossary.pending_for(campaign)),
-                      "new_state": memory.load_proposal(key) is not None})
+                      "new_state": memory.load_proposal(key) is not None, "ended": campaign.ended})
     missing = sorted(_prefixes() - {i["key"] for i in items}, key=str.casefold)
     return {"campaigns": items, "missing": missing}
 
@@ -136,6 +136,7 @@ def detail(key: str) -> dict:
         "key": key, "system": campaign.system, "context": campaign.context, "image_style": campaign.image_style,
         "voice_threshold": "" if campaign.voice_threshold is None else f"{campaign.voice_threshold:g}",
         "file": campaigns.campaigns_file(), "webhook": bool(chronicle.webhook_for(key)),
+        "ended": campaign.ended, "session_count": sum(1 for s in sessions if campaign_key(s.name) == key),
         "state": _state(memory.load_state(key)), "proposal": _state(memory.load_proposal(key)),
         # słownik
         "proposals": {"count": glossary.count_proposals(pending),
