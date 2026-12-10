@@ -8,7 +8,7 @@ import os
 from .. import campaigns, cards, combat, music, notes, session_plans
 from ..campaigns import GLOSSARY_CATEGORIES, campaign_for, image_path
 from ..session import list_sessions
-from .api import markdown_html
+from .api import notes_html
 
 HEAVY_COMMANDS = {"run", "transcribe", "summarize", "speakers", "voices", "brief", "quotes", "glossary", "memory",
                   "revise", "encyclopedia", "describe", "recap", "ideas", "gm-notes", "ask", "image", "diary", "backfill"}
@@ -37,10 +37,10 @@ def _entry(campaign, name: str) -> dict:
 def card_view(card, template) -> dict:
     """Karta do pokazania (tryb sesji, okienko karty w walce): pola, sekcje, opis w HTML."""
     view = cards.view(card, template)
-    return {**view, "notes_html": markdown_html(card.notes) if card.notes.strip() else "",
-            "equipment_html": markdown_html(view["equipment"]) if view["equipment"].strip() else "",
-            "other_html": markdown_html(view["other"]) if view["other"].strip() else "",
-            "attacks": [{**a, "html": markdown_html(a["description"]) if a["description"].strip() else ""}
+    return {**view, "notes_html": notes_html(card.notes) if card.notes.strip() else "",
+            "equipment_html": notes_html(view["equipment"]) if view["equipment"].strip() else "",
+            "other_html": notes_html(view["other"]) if view["other"].strip() else "",
+            "attacks": [{**a, "html": notes_html(a["description"]) if a["description"].strip() else ""}
                         for a in view["attacks"]]}
 
 
@@ -94,7 +94,7 @@ def plan(name: str) -> dict:
     data["categories"] = category_options()
     for scene in data["scenes"]:
         _scene_view(campaign, scene)
-    data["html"] = markdown_html(data["body"]) if data["body"].strip() else ""
+    data["html"] = notes_html(data["body"]) if data["body"].strip() else ""
     data["playlists"] = [{"id": p.id, "name": p.name, "tags": p.tags} for p in music.list_playlists(data["campaign"])] \
         if data["campaign"] else []
     data["recorded"] = name in {s.name for s in list_sessions()}
@@ -139,7 +139,7 @@ def reorder(name: str, scene_ids: list[str], version: str) -> dict:
 def _scene_view(campaign, scene: dict) -> dict:
     """Scena dla okna: hasła z opisami i kartami, treść w HTML, obrazki z podpisami."""
     scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
-    scene["html"] = markdown_html(scene["body"]) if scene["body"].strip() else ""
+    scene["html"] = notes_html(scene["body"]) if scene["body"].strip() else ""
     scene["images"] = [{"file": f, "caption": session_plans.image_caption(f)} for f in scene["images"]]
     return scene
 

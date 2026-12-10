@@ -86,6 +86,8 @@ def control(action: str, value=None) -> dict:
         return player.next(1)
     if action == "prev":
         return player.next(-1)
+    if action == "loop":
+        return player.loop_track(bool(value))
     if action == "volume":
         return player.set_volume(int(value))
     if action == "stop":

@@ -6,14 +6,14 @@ import binascii
 from .. import maps
 from ..session_plans import VersionConflict
 from . import campaign_api, plans_api
-from .api import markdown_html
+from .api import notes_html
 
 IMAGE_LIMIT = 24 * 1024 * 1024     # bajtów obrazu mapy (base64 musi się zmieścić w limicie zapytania serwera)
 
 
 def _pin_view(campaign, pin: dict) -> dict:
     pin["entries"] = [plans_api._entry(campaign, n) for n in pin["entries"]]
-    pin["html"] = markdown_html(pin["body"]) if pin["body"].strip() else ""
+    pin["html"] = notes_html(pin["body"]) if pin["body"].strip() else ""
     return pin
 
 

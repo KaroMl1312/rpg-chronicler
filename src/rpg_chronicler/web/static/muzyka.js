@@ -1,22 +1,45 @@
 // RPG Chronicles - muzyka: playlisty kampanii (zakładka Kampanie → Muzyka) i odtwarzacz mpv (panel w trybie sesji).
 
-const musicView = { status: null, timer: null };
+const musicView = { status: null, timer: null, at: 0, clock: null };
 
 // --- sterowanie odtwarzaczem ---
 
 async function musicCommand(action, value) {
-  try { musicView.status = await api("/api/music", { action, value }); } catch (e) { toast(e.message); }
+  try { setMusicStatus(await api("/api/music", { action, value })); } catch (e) { toast(e.message); }
   renderMusicPanels();
 }
 
 async function playPlaylist(key, id, index = 0, scene = null) {
   try {
     const r = await api("/api/music/play", scene ? scene : { key, id, index });
-    musicView.status = r;
+    setMusicStatus(r);
     if (r.missing) toast(`Pominięto ${r.missing} utwór/utwory - brak plików na tym komputerze.`);
   } catch (e) { toast(e.message); }
   renderMusicPanels();
   watchMusic();
+}
+
+function setMusicStatus(s) {
+  musicView.status = s;
+  musicView.at = performance.now();
+}
+
+function musicClock(seconds) {
+  const t = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+// Czas utworu odświeżany co sekundę bez pytania serwera (serwer co 2 s): od ostatniego odczytu doliczamy upływ czasu
+function updateMusicTimes() {
+  const s = musicView.status;
+  if (!s || !s.running || s.idle) return;
+  let position = s.position + (s.paused ? 0 : (performance.now() - musicView.at) / 1000);
+  if (s.duration) position = Math.min(position, s.duration);
+  for (const box of document.querySelectorAll(".music-time")) {
+    box.querySelector(".music-clock").textContent = s.duration ? `${musicClock(position)} / ${musicClock(s.duration)}` : musicClock(position);
+    box.querySelector(".music-progress span").style.width = s.duration ? `${(100 * position / s.duration).toFixed(2)}%` : "0";
+  }
 }
 
 function watchMusic() {
@@ -25,7 +48,7 @@ function watchMusic() {
     const s = await api("/api/music").catch(() => null);
     if (s) {
       const error = s.error && (!musicView.status || musicView.status.error !== s.error);
-      musicView.status = s;
+      setMusicStatus(s);
       renderMusicPanels();
       if (error) toast(`Muzyka: ${s.error}`);
     }
@@ -62,13 +85,23 @@ function fillMusicPanel(panel) {
   const volume = el("input", { type: "range", min: 0, max: 100, value: s.volume, class: "music-volume", title: `Głośność ${s.volume}%`,
                                onchange: (e) => musicCommand("volume", Number(e.target.value)) });
   const playing = s.running && !s.idle;
-  panel.replaceChildren(...[picker,
-    playing ? el("button", { class: "btn flat icon", title: "Poprzedni", onclick: () => musicCommand("prev") }, "⏮") : null,
-    playing ? el("button", { class: "btn flat icon", title: s.paused ? "Graj" : "Pauza", onclick: () => musicCommand("toggle") },
-                 s.paused ? "▶" : "⏸") : null,
-    playing ? el("button", { class: "btn flat icon", title: "Następny", onclick: () => musicCommand("next") }, "⏭") : null,
-    playing ? el("span", { class: "music-title", title: s.title }, s.title) : null,
-    volume].filter(Boolean));   // replaceChildren wypisałby null jako tekst
+  // Nad przyciskami czas (ile gra / długość utworu) z paskiem postępu; „🔁” zapętla bieżący utwór
+  const transport = playing ? el("div", { class: "music-transport" },
+    el("div", { class: "music-time" }, el("span", { class: "music-clock" }), el("span", { class: "music-progress" }, el("span"))),
+    el("div", { class: "music-buttons" },
+      el("button", { class: "btn flat icon", title: "Poprzedni", onclick: () => musicCommand("prev") }, "⏮"),
+      el("button", { class: "btn flat icon", title: s.paused ? "Graj" : "Pauza", onclick: () => musicCommand("toggle") },
+         s.paused ? "▶" : "⏸"),
+      el("button", { class: "btn flat icon", title: "Następny", onclick: () => musicCommand("next") }, "⏭"),
+      el("button", { class: `btn flat icon music-loop${s.loop_track ? " active" : ""}`, "aria-pressed": s.loop_track ? "true" : "false",
+                     title: s.loop_track ? "Zapętlony utwór - kliknij, żeby wyłączyć" : "Zapętl ten utwór",
+                     onclick: () => musicCommand("loop", !s.loop_track) }, "🔁"),
+      el("span", { class: "music-title", title: s.title }, s.title))) : null;
+  panel.replaceChildren(...[picker, transport, volume].filter(Boolean));   // replaceChildren wypisałby null jako tekst
+  if (playing) {
+    updateMusicTimes();
+    musicView.clock = musicView.clock || setInterval(updateMusicTimes, 1000);
+  }
 }
 
 // Własne utwory sceny z wpisanym źródłem

@@ -269,35 +269,56 @@ function cardDetails(entry, { withNotes = true } = {}) {
 
 // Dymek z kartą przy elemencie: mysz - po najechaniu, dotyk/kliknięcie - zostaje, aż dotkniesz gdzie indziej.
 // `build` (może być async) zwraca zawartość dymka albo null; `below` = pod elementem (inaczej z prawej).
+// Dymek stoi obok hasła, nigdy na nim: dymek zasłaniający hasło dostawał wskaźnik myszy, hasło „pointerleave”
+// i dymek migał. Najechany (nieprzypięty) dymek i tak przepuszcza mysz (.hover), a przypięty kliknięciem da się przewijać.
 function attachCardTip(node, build, { below = false } = {}) {
-  let pinned = false;
+  let pinned = false, shown = 0;
   const show = async () => {
     hideCardTips();
+    const ticket = ++shown;
     const content = await build();
-    if (!content || !node.isConnected) return;
-    const tip = el("div", { class: "tip cb-card" }, content);
+    if (!content || !node.isConnected || ticket !== shown) return;
+    const tip = el("div", { class: `tip cb-card${pinned ? "" : " hover"}` }, content);
     document.body.append(tip);
-    const r = node.getBoundingClientRect();
-    const left = below ? r.left : r.right + 8;
-    const top = below ? r.bottom + 6 : r.top;
-    tip.style.left = `${Math.max(8, Math.min(left, window.innerWidth - tip.offsetWidth - 8))}px`;
-    tip.style.top = `${Math.max(8, Math.min(top, window.innerHeight - tip.offsetHeight - 8))}px`;
+    placeBeside(tip, node.getBoundingClientRect(), below);
   };
+  const hide = () => { shown++; hideCardTips(); };
   node.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !pinned) show(); });
-  node.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hideCardTips(); });
+  node.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !pinned) hide(); });
   node.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (pinned) { pinned = false; hideCardTips(); return; }
+    if (pinned) { pinned = false; hide(); return; }
     pinned = true;
     show();
     const outside = (ev) => {
       if (ev.target.closest(".cb-card")) return document.addEventListener("click", outside, { once: true });   // w dymku - zostaje
       pinned = false;
-      hideCardTips();
+      hide();
     };
     document.addEventListener("click", outside, { once: true });
   });
   return node;
+}
+
+// Pierwsza strona, po której dymek mieści się w oknie (pod/nad hasłem albo z prawej/lewej); gdy żadna - ta z największym
+// miejscem, a dymek przycięty do niego (przewija się), więc dalej nie zachodzi na hasło.
+function placeBeside(tip, r, below) {
+  const gap = 8, W = window.innerWidth, H = window.innerHeight, w = tip.offsetWidth;
+  const room = { below: H - r.bottom - gap * 2, above: r.top - gap * 2, right: W - r.right - gap * 2, left: r.left - gap * 2 };
+  const order = below ? ["below", "above", "right", "left"] : ["right", "left", "below", "above"];
+  const need = (side) => (side === "below" || side === "above" ? tip.offsetHeight : w);
+  const fits = (side) => room[side] >= need(side) && (side === "below" || side === "above" ? W >= w + gap * 2 : true);
+  const side = order.find(fits) || order.reduce((a, b) => (room[b] / need(b) > room[a] / need(a) ? b : a));
+  const clamp = (v, size, max) => Math.max(gap, Math.min(v, max - size - gap));
+  if (side === "below" || side === "above") {
+    tip.style.maxHeight = `${Math.max(120, room[side])}px`;
+    tip.style.left = `${clamp(r.left, w, W)}px`;
+    tip.style.top = side === "below" ? `${r.bottom + gap}px` : `${Math.max(gap, r.top - gap - tip.offsetHeight)}px`;
+  } else {
+    if (room[side] < w) tip.style.width = `${Math.max(200, room[side])}px`;
+    tip.style.left = side === "right" ? `${r.right + gap}px` : `${Math.max(gap, r.left - gap - tip.offsetWidth)}px`;
+    tip.style.top = `${clamp(r.top, tip.offsetHeight, H)}px`;
+  }
 }
 
 function hideCardTips() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }

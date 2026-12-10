@@ -94,10 +94,13 @@ def test_player_with_real_mpv(workspace, tones, monkeypatch):
         assert player.next()["track"] == 2 or wait_for(lambda: player.status()["track"] == 2)
         assert player.toggle()["paused"] and not player.toggle()["paused"]
         assert player.set_volume(150)["volume"] == 100
+        assert player.loop_track(True)["loop_track"] and not player.loop_track(False)["loop_track"]
+        player.loop_track(True)
         second = music.create("Zakon", "Walka")
         second = music.save("Zakon", second.id, second.version, tracks=[("", tones[1].name)])
         player.play("Zakon", second, str(tones[0].parent))
         assert wait_for(lambda: player.status()["playlist"]["name"] == "Walka" and player.status()["tracks"] == 1)
+        assert not player.status()["loop_track"]   # nowa playlista nie dziedziczy zapętlonego utworu
         empty = music.create("Zakon", "Pusta")
         with pytest.raises(music.MusicError, match="pusta"):
             player.play("Zakon", empty, str(tones[0].parent))

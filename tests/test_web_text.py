@@ -77,3 +77,14 @@ def test_campaign_filter_options(workspace):
         (None, "Wszystkie (4)"), ("fallout", "fallout (1)"), ("Warhammer", "Warhammer (2)"),
         ("", "Bez kampanii (1)")]
     assert campaign_filter_options([]) == [(None, "Wszystkie (0)")]
+
+
+def test_notes_html_keeps_layout():
+    from rpg_chronicler.web.api import notes_html
+    html = notes_html("Brama\nwysoka\n\tWcięcie tabem\n  dwie spacje\n- punkt\n\t- podpunkt\n# Nagłówek\n<b>x</b> & y")
+    assert "Brama<br />\nwysoka" in html                       # Enter = nowa linia, nie jeden blok tekstu
+    assert "  Wcięcie tabem" in html and "  dwie spacje" in html
+    assert "<pre>" not in html and "<code>" not in html       # wcięcie to nie blok kodu
+    assert "<ul>\n<li>punkt<ul>\n<li>podpunkt</li>" in html   # lista bez pustej linii przed nią, z zagnieżdżeniem
+    assert "<h1>Nagłówek</h1>" in html
+    assert "&lt;b&gt;" in html and "<b>" not in html and "&amp; y" in html

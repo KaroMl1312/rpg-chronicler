@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.029 – 2026-12-10
+
+- Treść scen, planu, punktów mapy i notatki na kartach wyglądają w trybie sesji tak, jak je wpisano: każdy Enter to nowa linia, wcięcia (Tab, spacje) zostają, a lista („- punkt”, „1. punkt”) albo nagłówek („## Tytuł”) działa bez pustej linii przed nią. W polach tych notatek Tab wstawia wcięcie zamiast przeskakiwać do następnego pola.
+- Dymek z opisem hasła w trybie sesji pojawia się obok hasła (pod nim, nad nim albo z boku - gdzie jest miejsce), a nie na nim, więc już nie miga.
+- Odtwarzacz muzyki pokazuje nad przyciskami, ile utworu już minęło i jak jest długi (z paskiem postępu), i ma przycisk „🔁” - zapętla bieżący utwór, aż go wyłączysz albo zmienisz playlistę.
+
 ## 1.028 – 2026-12-04
 
 - **Mapa kampanii** (zakładka „Kampanie” → „Mapa”, a w trybie sesji przycisk „🗺 Mapa”): wgraj obraz mapy, zaznacz, gdzie jest drużyna (znacznik ⚑ da się przeciągnąć, a przebyta droga zostaje jako trasa), i dodawaj punkty - miasta, lasy, lochy - z opisem. Do punktów przypinasz hasła ze słownika (BN-i, przedmioty, frakcje), a nowe nazwy od razu trafiają do słownika. Mapę przesuwasz i powiększasz myszą, kółkiem albo dwoma palcami; kampania może mieć kilka map. Obraz mapy: JPG, PNG, WebP albo PDF (z PDF-a z kilkoma stronami wybierasz stronę; potrzebny program pdftoppm z pakietu poppler-utils).

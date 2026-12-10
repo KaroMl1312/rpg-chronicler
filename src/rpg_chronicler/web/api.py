@@ -4,6 +4,7 @@ Bez HTTP i bez GTK, więc testowane zwykłym pytestem. Kroniki zamieniamy na HTM
 tekst od AI jest najpierw escapowany, żeby nie mógł wstawić do okna własnego HTML-a.
 """
 import os
+import re
 
 from .. import chronicle, envfile, music, notes, session_plans, settings
 from ..campaigns import campaign_key
@@ -26,6 +27,35 @@ def markdown_html(text: str) -> str:
     import markdown
     # Bez „<” tekst nie wstawi znaczników; „>” zostaje, bo w Markdown oznacza cytat
     return markdown.markdown(text.replace("&", "&amp;").replace("<", "&lt;"), extensions=["sane_lists"])
+
+
+_LIST_ITEM = re.compile(r"[-*+]\s|\d+[.)]\s")
+_BLOCK_START = re.compile(r"[-*+]\s|\d+[.)]\s|#{1,6}\s|>")
+
+
+def _keep_layout(text: str) -> str:
+    """Notatki MG pisane jak w zwykłym edytorze: wcięcia tabem/spacjami zostają wcięciami (a nie blokiem kodu),
+    a lista albo nagłówek zaczyna się bez pustej linii przed nim."""
+    lines, previous = [], ""
+    for line in text.replace("\r\n", "\n").split("\n"):
+        stripped = line.lstrip(" \t")
+        indent = line[:len(line) - len(stripped)]
+        in_list = bool(_LIST_ITEM.match(previous.lstrip(" \t")))
+        if stripped and _BLOCK_START.match(stripped) and previous.strip() and not in_list and not indent:
+            lines.append("")  # lista/nagłówek tuż pod akapitem - Markdown wymaga pustej linii
+        if indent and stripped and not (_LIST_ITEM.match(stripped) and in_list):
+            # tab = dwie spacje „em”, spacja = twarda spacja: HTML ich nie zwija, a Markdown nie robi z nich kodu
+            line = indent.replace("\t", "\u2003\u2003").replace(" ", "\u00a0") + stripped
+        lines.append(line)
+        previous = line if line.strip() else ""
+    return "\n".join(lines)
+
+
+def notes_html(text: str) -> str:
+    """Notatki pisane przez MG (sceny, plan, punkty mapy, karty): każdy Enter to nowa linia, wcięcia zostają."""
+    import markdown
+    source = _keep_layout(text).replace("&", "&amp;").replace("<", "&lt;")
+    return markdown.markdown(source, extensions=["sane_lists", "nl2br"])
 
 
 def current_provider() -> str:

@@ -127,6 +127,16 @@ let openPopover = null;
 function closePopover() { if (openPopover) { openPopover.remove(); openPopover = null; } }
 document.addEventListener("click", (e) => { if (openPopover && !openPopover.contains(e.target)) closePopover(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopover(); });
+// W notatkach MG (sceny, plan, karty, punkty mapy) Tab wstawia wcięcie zamiast przechodzić do następnego pola
+const TAB_AREAS = "textarea.scene-body, textarea.plan-body, textarea.card-notes";
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || !e.target.matches?.(TAB_AREAS)) return;
+  e.preventDefault();
+  // execCommand zostawia zmianę w historii Ctrl+Z i wysyła zdarzenie input (autozapis)
+  if (document.execCommand("insertText", false, "\t")) return;
+  e.target.setRangeText("\t", e.target.selectionStart, e.target.selectionEnd, "end");
+  e.target.dispatchEvent(new Event("input"));
+});
 
 // items: [{label, onclick, disabled, checked}] | "-" | {section: "tytuł"}
 function popover(anchor, items) {

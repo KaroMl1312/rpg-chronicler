@@ -358,6 +358,7 @@ class Player:
             for number, item in enumerate(playable):
                 self.conn.command("loadfile", item, "replace" if number == 0 else "append")
             self.conn.command("set_property", "loop-playlist", "inf" if playlist.loop else "no")
+            self.conn.command("set_property", "loop-file", "no")   # zapętlony utwór poprzedniej playlisty
             if playlist.shuffle:
                 self.conn.command("playlist-shuffle")
             elif index:
@@ -381,6 +382,13 @@ class Player:
         with self._lock:
             if self.running:
                 self.conn.command("cycle", "pause")
+        return self.status()
+
+    def loop_track(self, on: bool) -> dict:
+        """Zapętlenie bieżącego utworu (mpv loop-file): po końcu zaczyna się od nowa, aż do wyłączenia albo zmiany."""
+        with self._lock:
+            if self.running:
+                self.conn.command("set_property", "loop-file", "inf" if on else "no")
         return self.status()
 
     def next(self, step: int = 1) -> dict:
@@ -411,15 +419,16 @@ class Player:
     def status(self) -> dict:
         if not self.running:
             return {"available": mpv_path() is not None, "running": False, "playing": False, "playlist": None,
-                    "title": "", "position": 0, "duration": 0, "volume": self.volume, "error": self.error}
+                    "title": "", "position": 0, "duration": 0, "loop_track": False, "volume": self.volume, "error": self.error}
         with self._lock:
             idle = self._property("idle-active", True)
             return {"available": True, "running": True, "playing": not idle and not self._property("pause", False),
                     "paused": bool(self._property("pause", False)), "idle": bool(idle),
                     "playlist": self.playlist if not idle else None,
                     "title": "" if idle else (self._property("media-title", "") or ""),
-                    "position": round(self._property("playback-time", 0) or 0),
+                    "position": round(self._property("playback-time", 0) or 0, 1),
                     "duration": round(self._property("duration", 0) or 0),
+                    "loop_track": self._property("loop-file", "no") not in ("no", False, None),
                     "track": (self._property("playlist-pos", 0) or 0) + 1,
                     "tracks": self._property("playlist-count", 0) or 0,
                     "volume": self.volume, "error": self.error}
