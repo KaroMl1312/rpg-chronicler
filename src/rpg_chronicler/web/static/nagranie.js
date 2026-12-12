@@ -1,13 +1,19 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, ICONS, api, ask, button, el, openDialog, providerArgs, startTask, state, taskButton,
+  toast } from "./app.js";
+import { groupBox } from "./kampanie.js";
+import { playButton, stopPlayback, togglePlay } from "./sesja.js";
+import { step } from "./walka.js";
+
 // RPG Chronicles - nowe okno, etap 4: panel nagrania (cisza, oś czasu, przycinanie, transkrypcja), uwagi jakości,
 // statystyki, „Uzupełnij brakujące”. Korzysta z funkcji z app.js i sesja.js.
-"use strict";
 
-const LISTEN_SECONDS = 15;
+export const LISTEN_SECONDS = 15;
 
 // Wpisy w panelu przeżywają odświeżenie widoku (np. koniec innego zadania); nowa analiza zaczyna od propozycji
-const rec = { id: null, start: "", end: "", gaps: 0, noise: null, plan: null, request: 0 };
+export const rec = { id: null, start: "", end: "", gaps: 0, noise: null, plan: null, request: 0 };
 
-async function renderRecording(d) {
+export async function renderRecording(d) {
   const again = $("#view").dataset.panel === d.name && $("#view .recording") !== null;
   if (!again) $("#view").replaceChildren(el("div", { class: "empty" }, "Wczytywanie…"));
   let r;
@@ -42,7 +48,7 @@ async function renderRecording(d) {
   if (trim) updatePlan(d, r);
 }
 
-function filterGroup(d, r) {
+export function filterGroup(d, r) {
   if (r.filter_applied) {
     return groupBox("Filtr nagrania", "Nagranie przeszło już filtr - drugi raz program go nie nakłada (kompresor jeszcze bardziej "
       + "spłaszczyłby dźwięk i podbił szum). Oryginał, jeśli filtr nakładano tutaj, jest w folderze oryginaly/.", null);
@@ -57,7 +63,7 @@ function filterGroup(d, r) {
       taskButton("Nałóż filtr", `Filtr nagrania ${d.name}`, ["filter", d.name]))));
 }
 
-function silenceGroup(d, r) {
+export function silenceGroup(d, r) {
   const a = r.analysis;
   const noise = el("select", { onchange: (e) => { rec.noise = Number(e.target.value); } },
     r.sensitivity.map((s) => el("option", { value: s.value, selected: s.value === rec.noise }, s.label)));
@@ -88,7 +94,7 @@ function silenceGroup(d, r) {
 }
 
 // Oś czasu: pasek mowy, szare ciszy, przyciemnione wycinane fragmenty, czerwone granice, podziałka
-function timeline(a) {
+export function timeline(a) {
   const place = (cls, from, to) => {
     const node = el("div", { class: cls });
     node.style.left = `${100 * from / a.duration}%`;
@@ -110,7 +116,7 @@ function timeline(a) {
     el("div", { class: "hint" }, "niebieskie – zostaje · szare – cisza · przyciemnione – zostanie wycięte"));
 }
 
-function drawCuts(plan) {
+export function drawCuts(plan) {
   const cuts = $("#view .cuts");
   if (!cuts) return;
   const nodes = [];
@@ -122,7 +128,7 @@ function drawCuts(plan) {
   cuts.replaceChildren(...nodes, cuts.place("edge", plan.start), cuts.place("edge", plan.end));
 }
 
-function trimGroup(d, r) {
+export function trimGroup(d, r) {
   const timeRow = (label, field, span, tooltip) => {
     const input = el("input", { type: "text", class: "short", value: rec[field], id: `trim-${field}`,
       oninput: (e) => { rec[field] = e.target.value; updatePlan(d, r); } });
@@ -146,8 +152,8 @@ function trimGroup(d, r) {
     el("div", {}, rows, el("div", { class: "actions start" }, trim)));
 }
 
-let planTimer = null;
-function updatePlan(d, r) {
+export let planTimer = null;
+export function updatePlan(d, r) {
   rec.plan = null;   // do czasu odpowiedzi nie wiadomo, co zostanie - przycięcie zablokowane
   updateTrimButton();
   clearTimeout(planTimer);
@@ -170,12 +176,12 @@ function updatePlan(d, r) {
 }
 
 // „Przytnij” działa tylko bez zadania w toku i gdy plan coś zmienia (nie przez data-task, które włączałoby go zawsze)
-function updateTrimButton() {
+export function updateTrimButton() {
   const trim = $("#trim-run");
   if (trim) trim.disabled = state.running || !rec.plan || !rec.plan.changes;
 }
 
-async function confirmTrim(d) {
+export async function confirmTrim(d) {
   const plan = rec.plan;
   if (!plan) return;
   const answer = await ask("Przyciąć nagranie?", `${plan.text}\n\nOryginał zostanie przeniesiony do folderu „${plan.backup}” obok nagrania. `
@@ -185,7 +191,7 @@ async function confirmTrim(d) {
 
 // --- uwagi jakości i statystyki (pasek nad transkrypcją) -------------------------------------------------------------
 
-function transcriptToolbar(d, t) {
+export function transcriptToolbar(d, t) {
   const items = [];
   if (t.issues.length) {
     items.push(el("button", { class: "btn flat warn-text", title: `Uwagi do transkrypcji: ${t.issues.length}`, onclick: () => issuesDialog(d, t) },
@@ -198,12 +204,12 @@ function transcriptToolbar(d, t) {
   return items;
 }
 
-function undoLoopsButton(d, cls) {
+export function undoLoopsButton(d, cls) {
   return taskButton("Przywróć sprzed usunięcia powtórzeń", `Przywracanie transkrypcji ${d.name}`, ["fix-loops", d.name, "--undo"], cls,
                     "Wróć do transkrypcji sprzed ostatniego usunięcia powtórzeń Whispera");
 }
 
-function issuesDialog(d, t) {
+export function issuesDialog(d, t) {
   const body = t.issues.map((i, n) => el("div", { class: "hit" },
     i.at !== null && d.audio ? playButton(d.name, i.at, i.at + LISTEN_SECONDS, `uwaga-${d.name}-${n}`, "Odsłuchaj to miejsce") : null,
     el("div", { class: "body" }, i.text)));
@@ -217,7 +223,7 @@ function issuesDialog(d, t) {
   for (const b of dialog.querySelectorAll(".dlg-foot button")) b.addEventListener("click", () => dialog.close());
 }
 
-async function statsDialog(d) {
+export async function statsDialog(d) {
   const body = el("div");
   const show = async (campaign) => {
     let s;
@@ -239,7 +245,7 @@ async function statsDialog(d) {
 
 // --- uzupełnij brakujące -----------------------------------------------------------------------------------------------
 
-async function backfillDialog() {
+export async function backfillDialog() {
   let plan;
   try { plan = await api("/api/backfill"); } catch (e) { return toast(e.message); }
   if (!plan.count) return toast("Wszystko jest aktualne - nie ma czego uzupełniać");

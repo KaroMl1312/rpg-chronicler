@@ -1,21 +1,26 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, TOKEN, api, ask, button, el, openDialog, popover, toast } from "./app.js";
+import { fileBase64 } from "./kampanie.js";
+import { entryCard, newEntryDialog } from "./plan.js";
+
 // Mapa kampanii: obraz, drużyna z przebytą trasą, punkty z opisem i przypiętymi hasłami słownika.
 // Zakładka Kampanie → Mapa i „🗺 Mapa” w trybie sesji. Jeden węzeł widoku na kampanię (przerysowanie zakładki
 // nie gubi powiększenia). Współrzędne punktów to ułamki szerokości/wysokości obrazu (0–1).
 
-const atlas = { key: null, compact: false, view: null, list: null, mapId: null, data: null, board: null, zoom: null,
+export const atlas = { key: null, compact: false, view: null, list: null, mapId: null, data: null, board: null, zoom: null,
                 mode: null, selected: null, filter: "", showTrail: true, focus: null };
-const MAP_ZOOM_MAX = 8;
-const MAP_TOLERANCE = 6;           // px ruchu, po których kliknięcie staje się przeciąganiem
-const BLANK_MAP = { w: 1600, h: 1000 };
+export const MAP_ZOOM_MAX = 8;
+export const MAP_TOLERANCE = 6;           // px ruchu, po których kliknięcie staje się przeciąganiem
+export const BLANK_MAP = { w: 1600, h: 1000 };
 
-function mapImageSrc(m) {
+export function mapImageSrc(m) {
   return `/api/map/image?${new URLSearchParams({ key: m.key, id: m.id, file: m.image, t: TOKEN })}`;
 }
 
-function mapStoreKey(key) { return `mapa-${key}`; }
+export function mapStoreKey(key) { return `mapa-${key}`; }
 
 // Widok mapy kampanii (compact = w trybie sesji, węższy panel boczny)
-function campaignMapView(key, { compact = false } = {}) {
+export function campaignMapView(key, { compact = false } = {}) {
   if (atlas.view && atlas.key === key && atlas.compact === compact) {
     if (atlas.focus) loadMapList();          // „Na mapie” ze strony hasła - pokaż punkt
     return atlas.view;
@@ -27,7 +32,7 @@ function campaignMapView(key, { compact = false } = {}) {
   return atlas.view;
 }
 
-async function loadMapList(selectId = null) {
+export async function loadMapList(selectId = null) {
   const key = atlas.key;
   let list;
   try { list = await api(`/api/maps?key=${encodeURIComponent(key)}`); } catch (e) { return toast(e.message); }
@@ -41,7 +46,7 @@ async function loadMapList(selectId = null) {
   else { atlas.data = null; atlas.board = null; renderMapScreen(); }
 }
 
-async function openMap(id, data = null) {
+export async function openMap(id, data = null) {
   if (!data) {
     try { data = await api(`/api/map?${new URLSearchParams({ key: atlas.key, id })}`); } catch (e) { return toast(e.message); }
   }
@@ -57,7 +62,7 @@ async function openMap(id, data = null) {
   renderMapScreen();
 }
 
-function renderMapScreen() {
+export function renderMapScreen() {
   if (!atlas.view) return;
   const m = atlas.data;
   if (!atlas.list) return;
@@ -75,7 +80,7 @@ function renderMapScreen() {
 
 // --- pasek narzędzi -------------------------------------------------------------------------------------------
 
-function mapToolbar() {
+export function mapToolbar() {
   const m = atlas.data;
   const select = el("select", { class: "map-select", title: "Mapa", onchange: () => openMap(select.value) },
     ...atlas.list.maps.map((x) => el("option", { value: x.id, selected: x.id === m.id }, x.name)));
@@ -98,7 +103,7 @@ function mapToolbar() {
     button("⤢", () => atlas.board && atlas.board.fit(), "btn flat icon", { title: "Cała mapa" }));
 }
 
-function mapMenu(e) {
+export function mapMenu(e) {
   e.stopPropagation();
   const m = atlas.data;
   popover(e.currentTarget, [
@@ -113,7 +118,7 @@ function mapMenu(e) {
   ]);
 }
 
-function newMapDialog() {
+export function newMapDialog() {
   const name = el("input", { type: "text", placeholder: "np. Księstwo, Okolice Lublina" });
   const error = el("div", { class: "error-text" });
   const run = async () => {
@@ -132,7 +137,7 @@ function newMapDialog() {
   name.focus();
 }
 
-function pickMapImage(m) {
+export function pickMapImage(m) {
   const input = el("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.gif,.pdf", hidden: true, onchange: async () => {
     const file = input.files[0];
     input.remove();
@@ -154,11 +159,11 @@ function pickMapImage(m) {
   input.click();
 }
 
-function pagesWord(n) {
+export function pagesWord(n) {
   return n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? "strony" : "stron";
 }
 
-function pdfPageDialog(pages) {
+export function pdfPageDialog(pages) {
   return new Promise((resolve) => {
     let result = null;
     const page = el("input", { type: "number", min: 1, max: pages, value: 1 });
@@ -177,7 +182,7 @@ function pdfPageDialog(pages) {
   });
 }
 
-function renameMapDialog() {
+export function renameMapDialog() {
   const name = el("input", { type: "text", value: atlas.data.name });
   const run = async () => { dialog.close(); await saveMapFields({ name: name.value }); loadMapList(atlas.mapId); };
   name.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
@@ -186,7 +191,7 @@ function renameMapDialog() {
   name.focus();
 }
 
-async function deleteMapDialog() {
+export async function deleteMapDialog() {
   const m = atlas.data;
   const answer = await ask(`Usunąć mapę „${m.name}”?`, `Obraz mapy i ${m.pins.length} punktów zostaną usunięte (także z Google Drive przy `
     + "synchronizacji). Hasła słownika zostają.", [["no", "Anuluj"], ["yes", "Usuń mapę", "destructive"]]);
@@ -197,7 +202,7 @@ async function deleteMapDialog() {
 }
 
 // Zapis pól mapy (nazwa, drużyna, trasa) z wersją; konflikt = wczytanie wersji z innego komputera
-async function saveMapFields(fields) {
+export async function saveMapFields(fields) {
   const m = atlas.data;
   let r;
   try { r = await api("/api/map", { key: m.key, id: m.id, version: m.version, ...fields }); } catch (e) { toast(e.message); return false; }
@@ -211,7 +216,7 @@ async function saveMapFields(fields) {
   return true;
 }
 
-async function moveParty(point) {
+export async function moveParty(point) {
   const m = atlas.data;
   const trail = [...m.trail];
   if (m.party && Math.hypot(m.party[0] - point[0], m.party[1] - point[1]) > 0.002) trail.push(m.party);
@@ -221,7 +226,7 @@ async function moveParty(point) {
 
 // --- plansza: obraz, trasa, punkty; przesuwanie i powiększanie ------------------------------------------------
 
-function mapBoard() {
+export function mapBoard() {
   const m = atlas.data;
   const svgNS = "http://www.w3.org/2000/svg";
   const img = el("img", { class: "map-img", alt: "", draggable: "false" });
@@ -398,20 +403,20 @@ function mapBoard() {
 
 // --- punkty ---------------------------------------------------------------------------------------------------
 
-function selectPin(id, centerIt = false) {
+export function selectPin(id, centerIt = false) {
   atlas.selected = id;
   renderMapScreen();
   const pin = id && atlas.data.pins.find((p) => p.id === id);
   if (pin && centerIt && atlas.board) atlas.board.center(pin.x, pin.y);
 }
 
-async function movePin(pin, [x, y]) {
+export async function movePin(pin, [x, y]) {
   const r = await savePin(pin, { x, y });
   if (r) renderMapScreen();
 }
 
 // Zapis punktu; przy konflikcie (zmiana na innym komputerze) pyta, czyja wersja zostaje
-async function savePin(pin, fields) {
+export async function savePin(pin, fields) {
   const m = atlas.data;
   let r;
   try { r = await api("/api/map/pin", { key: m.key, id: m.id, pin: pin.id, version: pin.version, ...fields }); }
@@ -429,7 +434,7 @@ async function savePin(pin, fields) {
   return r;
 }
 
-function pinDialog(pin, point = null) {
+export function pinDialog(pin, point = null) {
   const m = atlas.data;
   const entries = pin ? pin.entries.map((e) => e.name) : [];
   const name = el("input", { type: "text", value: pin ? pin.name : "", placeholder: "np. Lublin, Puszcza Sandomierska" });
@@ -504,7 +509,7 @@ function pinDialog(pin, point = null) {
 
 // --- panel boczny: lista punktów albo wybrany punkt --------------------------------------------------------------
 
-function mapSide() {
+export function mapSide() {
   const m = atlas.data;
   const pin = m.pins.find((p) => p.id === atlas.selected);
   if (pin) {
@@ -537,7 +542,7 @@ function mapSide() {
     filter, list);
 }
 
-function nearestPin() {
+export function nearestPin() {
   const m = atlas.data;
   if (!m.party || !m.pins.length) return "";
   const pin = m.pins.reduce((best, p) => (dist(p) < dist(best) ? p : best));
@@ -545,13 +550,13 @@ function nearestPin() {
   return dist(pin) < 0.03 ? `w miejscu „${pin.name}”` : `najbliżej „${pin.name}”`;
 }
 
-function partyIsAt(pin) {
+export function partyIsAt(pin) {
   const m = atlas.data;
   return !!m.party && Math.hypot(pin.x - m.party[0], pin.y - m.party[1]) < 0.03;
 }
 
 // „Na mapie” ze strony hasła: przejście do zakładki Mapa z zaznaczonym punktem
-function showOnMap(mapId, pinId) {
+export function showOnMap(mapId, pinId) {
   atlas.focus = { map: mapId, pin: pinId };
   atlas.mapId = mapId;
 }

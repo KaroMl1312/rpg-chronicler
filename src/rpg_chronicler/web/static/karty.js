@@ -1,13 +1,19 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, api, ask, button, el, popover, refresh, tagInput, toast } from "./app.js";
+import { groupBox } from "./kampanie.js";
+import { flushPlan, iconButtonText, queueSave } from "./plan.js";
+import { current } from "./walka.js";
+
 // RPG Chronicles - karty haseł (statystyki, sekcje i opis postaci, BN-ów, przeciwników) i szablony kart kampanii.
 
 // Sekcja „Karta” na stronie hasła; dane wczytywane osobno, zapis sam po chwili bez pisania
-function cardSection(key, name) {
+export function cardSection(key, name) {
   const box = el("div", { class: "card-box" }, el("div", { class: "hint" }, "Wczytywanie karty…"));
   loadCard(box, key, name);
   return box;
 }
 
-async function loadCard(box, key, name, data = null) {
+export async function loadCard(box, key, name, data = null) {
   if (!data) {
     try { data = await api(`/api/card?key=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`); }
     catch (e) { box.replaceChildren(el("div", { class: "error-text" }, e.message)); return; }
@@ -151,18 +157,18 @@ async function loadCard(box, key, name, data = null) {
 }
 
 // Obrażenia z doliczonym modyfikatorem (jak cards.damage_with_mod): „2k8” + „+k4” → „2k8+k4”
-function damageWithMod(damage, mod) {
+export function damageWithMod(damage, mod) {
   damage = (damage || "").trim(); mod = (mod || "").trim();
   if (!damage || !mod || ["—", "-", "–", "0", "+0"].includes(mod)) return damage;
   return damage + ("+-−".includes(mod[0]) ? mod : `+${mod}`);
 }
 
 // Szablony kart kampanii (Kampanie → Ogólne): główny i osobny dla BN-ów i przeciwników
-function cardTemplateGroup(key) {
+export function cardTemplateGroup(key) {
   return el("div", {}, cardTemplateEditor(key, ""), cardTemplateEditor(key, "bn"), cardTemplateEditor(key, "potwor"));
 }
 
-function cardTemplateEditor(key, kind) {
+export function cardTemplateEditor(key, kind) {
   const body = el("div", {}, el("div", { class: "hint" }, "Wczytywanie…"));
   const load = async () => {
     let t;
@@ -244,14 +250,14 @@ function cardTemplateEditor(key, kind) {
 }
 
 // Karta w trybie sesji: statystyki pod opisem, reszta po dotknięciu
-function statsLine(entry) {
+export function statsLine(entry) {
   if (!entry.stats || !entry.stats.length) return null;
   return el("div", { class: "stats-line" }, ...entry.stats.map((s) =>
     el("span", { class: `stat-pill${s.life ? " life" : ""}`, title: s.label }, el("b", {}, s.key), ` ${s.value}`)));
 }
 
 // Pełna karta (tylko do odczytu): opis, pola, umiejętności, zdolności, broń, wyposażenie, inne
-function cardDetails(entry, { withNotes = true } = {}) {
+export function cardDetails(entry, { withNotes = true } = {}) {
   const line = (title, ...nodes) => el("div", { class: "cd-line" }, el("b", {}, `${title}: `), ...nodes);
   return el("div", { class: "card-details" }, ...[
     withNotes && entry.notes_html ? el("div", { class: "chronicle cd-notes", html: entry.notes_html }) : null,
@@ -271,7 +277,7 @@ function cardDetails(entry, { withNotes = true } = {}) {
 // `build` (może być async) zwraca zawartość dymka albo null; `below` = pod elementem (inaczej z prawej).
 // Dymek stoi obok hasła, nigdy na nim: dymek zasłaniający hasło dostawał wskaźnik myszy, hasło „pointerleave”
 // i dymek migał. Najechany (nieprzypięty) dymek i tak przepuszcza mysz (.hover), a przypięty kliknięciem da się przewijać.
-function attachCardTip(node, build, { below = false } = {}) {
+export function attachCardTip(node, build, { below = false } = {}) {
   let pinned = false, shown = 0;
   const show = async () => {
     hideCardTips();
@@ -302,7 +308,7 @@ function attachCardTip(node, build, { below = false } = {}) {
 
 // Pierwsza strona, po której dymek mieści się w oknie (pod/nad hasłem albo z prawej/lewej); gdy żadna - ta z największym
 // miejscem, a dymek przycięty do niego (przewija się), więc dalej nie zachodzi na hasło.
-function placeBeside(tip, r, below) {
+export function placeBeside(tip, r, below) {
   const gap = 8, W = window.innerWidth, H = window.innerHeight, w = tip.offsetWidth;
   const room = { below: H - r.bottom - gap * 2, above: r.top - gap * 2, right: W - r.right - gap * 2, left: r.left - gap * 2 };
   const order = below ? ["below", "above", "right", "left"] : ["right", "left", "below", "above"];
@@ -321,9 +327,9 @@ function placeBeside(tip, r, below) {
   }
 }
 
-function hideCardTips() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }
+export function hideCardTips() { for (const tip of document.querySelectorAll(".cb-card")) tip.remove(); }
 
-function hasCardDetails(entry) {
+export function hasCardDetails(entry) {
   return !!(entry.notes_html || (entry.skills || []).length || (entry.abilities || []).length || (entry.weapons || []).length
             || (entry.attacks || []).length
             || entry.equipment_html || entry.other_html);

@@ -1,21 +1,27 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, TOKEN, api, ask, button, el, openDialog, popover, saveSetting, startTask, state, toast } from "./app.js";
+import { rec } from "./nagranie.js";
+import { planDialog, updateSessionRecording } from "./plan.js";
+import { notesDialog, player } from "./sesja.js";
+
 // RPG Chronicles - nagrywanie sesji: wybór mikrofonu z podglądem głośności, pasek nagrywania, dokończenie nagrania.
 
-const capture = { status: null, timer: null, dialog: null, stopping: false };
+export const capture = { status: null, timer: null, dialog: null, stopping: false };
 
-function recordingActive() { return !!(capture.status && capture.status.recording); }
+export function recordingActive() { return !!(capture.status && capture.status.recording); }
 
-function formatClock(seconds) {
+export function formatClock(seconds) {
   seconds = Math.floor(seconds);
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
   return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-function formatSize(bytes) {
+export function formatSize(bytes) {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2).replace(".", ",")} GB` : `${Math.round(bytes / 1e6)} MB`;
 }
 
 // Wskaźnik głośności: -60 dB = pusty, 0 dB = pełny; czerwony przy przesterowaniu (powyżej -1 dB)
-function levelMeter() {
+export function levelMeter() {
   const fill = el("div");
   const node = el("div", { class: "level-meter", title: "Głośność mikrofonu" }, fill);
   node.update = (db) => {
@@ -30,7 +36,7 @@ function levelMeter() {
 
 // Ustawienia → Nagrywanie sesji: wybór mikrofonu z systemu i próbka testowa (nagranie kilku sekund, odsłuch).
 // Próbkę usuwa serwer przy zamknięciu ustawień (/api/rec/sample/discard).
-function microphoneSetting(f) {
+export function microphoneSetting(f) {
   const select = el("select", { onchange: (e) => { saveSetting(f.key, e.target.value); player.hidden = true; } },
     f.options.map((o) => el("option", { value: o.key, selected: o.key === f.value }, o.label)));
   const meter = levelMeter();
@@ -80,7 +86,7 @@ function microphoneSetting(f) {
     player);
 }
 
-function addSessionMenu(e) {
+export function addSessionMenu(e) {
   e.stopPropagation();
   popover(e.currentTarget, [
     { label: "Zaplanuj sesję…", onclick: planDialog },
@@ -89,7 +95,7 @@ function addSessionMenu(e) {
   ]);
 }
 
-async function recordDialog() {
+export async function recordDialog() {
   let form;
   try { form = await api("/api/rec/devices"); } catch (e) { return toast(e.message); }
   const today = new Date();
@@ -161,7 +167,7 @@ async function recordDialog() {
 }
 
 // Pasek u góry okna: trwające nagrywanie, przerwane nagranie albo nagrania do dokończenia
-function renderRecordingBar() {
+export function renderRecordingBar() {
   const s = capture.status, bar = $("#rec-bar");
   if (!s) { bar.hidden = true; return; }
   if (s.recording) {
@@ -187,18 +193,18 @@ function renderRecordingBar() {
     ...pending.map((n) => taskButtonFinish(n)));
 }
 
-function taskButtonFinish(name) {
+export function taskButtonFinish(name) {
   return button(`Dokończ ${name}`, () => finishRecording(name), "btn", { "data-task": true, disabled: state.running });
 }
 
-async function finishRecording(name) {
+export async function finishRecording(name) {
   let r;
   try { r = await api(`/api/rec/finish-args?name=${encodeURIComponent(name)}`); } catch (e) { return toast(e.message); }
   state.openAfterTask = name;
   await startTask(`Obróbka nagrania ${name}`, r.args);
 }
 
-async function stopRecording() {
+export async function stopRecording() {
   const s = capture.status;
   const answer = await ask("Zakończyć nagrywanie?", `Nagranie ${s.name} (${formatClock(s.elapsed)}) zostanie zatrzymane i przetworzone.`,
                            [["no", "Nagrywaj dalej"], ["stop", "Zakończ nagrywanie", "destructive"]]);
@@ -217,7 +223,7 @@ async function stopRecording() {
   finishRecording(r.stopped);
 }
 
-async function updateRecording() {
+export async function updateRecording() {
   const s = await api("/api/rec/status").catch(() => null);
   if (!s) return;
   const was = capture.status && capture.status.recording ? capture.status.name : null;
@@ -233,7 +239,7 @@ async function updateRecording() {
 }
 
 // Odświeżanie paska: co sekundę w czasie nagrywania, rzadziej poza nim
-function watchRecording() {
+export function watchRecording() {
   clearTimeout(capture.timer);
   const tick = async () => {
     await updateRecording();

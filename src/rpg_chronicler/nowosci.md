@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.030 – 2026-12-12
+
+- Pasek trybu sesji mieści się w jednym rzędzie także przy grającej muzyce i nagrywaniu: gdy brakuje miejsca, przyciski „Mapa”, „Walka” i „Notatki” pokazują same ikony, potem znika tytuł utworu, a długa nazwa sesji skraca się (pełna w dymku). Do drugiego rzędu pasek przechodzi dopiero w bardzo wąskim oknie.
+- Porządki w kodzie okna programu (bez zmian w wyglądzie): skrypty okna mają jawne zależności, a każda zmiana jest sprawdzana automatycznie w przeglądarce - mniej ryzyka, że po aktualizacji przestanie działać jakiś przycisk.
+
 ## 1.029 – 2026-12-10
 
 - Treść scen, planu, punktów mapy i notatki na kartach wyglądają w trybie sesji tak, jak je wpisano: każdy Enter to nowa linia, wcięcia (Tab, spacje) zostają, a lista („- punkt”, „1. punkt”) albo nagłówek („## Tytuł”) działa bez pustej linii przed nią. W polach tych notatek Tab wstawia wcięcie zamiast przeskakiwać do następnego pola.

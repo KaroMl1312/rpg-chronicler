@@ -417,9 +417,16 @@ textarea.conflict-text { min-height: 50vh; resize: vertical; white-space: pre; }
                 flex-direction: column; font-size: 17px; }
 .session-mode[hidden] { display: none; }
 body.in-session #app { visibility: hidden; }
-.sm-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.sm-bar .btn { min-height: 44px; padding: 0 16px; }
-.sm-bar .grow { flex: 1; }
+.sm-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.sm-bar.wrap { flex-wrap: wrap; }
+.sm-bar > * { flex-shrink: 0; }
+.sm-bar .btn { min-height: 44px; padding: 0 14px; white-space: nowrap; }
+/* nazwa sesji zajmuje wolne miejsce i jako jedyna się skraca (pełna w dymku) */
+.sm-bar > .sm-name { flex: 1 1 0; min-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-bar.compact .sm-label { display: none; }
+.sm-bar.compact .btn { padding: 0 12px; }
+.sm-bar.no-title .music-title { display: none; }
+.sm-bar .music-panel { flex-wrap: nowrap; }
 .sm-rec { display: inline-flex; align-items: center; gap: 8px; }
 .sm-rec .level-meter { width: 110px; margin: 0; }
 .sm-body { display: flex; flex: 1; min-height: 0; }

@@ -1,12 +1,16 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, api, ask, button, confirmDiscard, el, openDialog, toast } from "./app.js";
+import { current } from "./walka.js";
+
 // RPG Chronicles - okno „Prompty AI”: podgląd i edycja promptów (zmiany lokalnie, domyślne zostają w programie).
 
-const prompts = { dialog: null, current: null, text: null, base: "" };
+export const prompts = { dialog: null, current: null, text: null, base: "" };
 
-function promptEditorDirty() {
+export function promptEditorDirty() {
   return !!(prompts.text && prompts.text.value !== prompts.base);
 }
 
-async function promptsDialog(name) {
+export async function promptsDialog(name) {
   let list;
   try { list = await api("/api/prompts"); } catch (e) { return toast(e.message); }
   const nav = el("div", { class: "prompt-list" });

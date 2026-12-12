@@ -1,19 +1,27 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, api, ask, button, el, init, openDialog, popover, state, toast } from "./app.js";
+import { fileBase64 } from "./kampanie.js";
+import { attachCardTip, cardDetails, hasCardDetails, hideCardTips } from "./karty.js";
+import { rec } from "./nagranie.js";
+import { capture, formatClock } from "./nagrywanie.js";
+import { iconButtonText, plans, queueSave, sceneImageSrc } from "./plan.js";
+
 // RPG Chronicles - okno walki w trybie sesji: inicjatywa i rundy, punkty życia, stany, mapka bitewna, log do notatek.
 
-const fight = { name: null, state: null, party: [], view: null, list: null, board: null, last: null,
+export const fight = { name: null, state: null, party: [], view: null, list: null, board: null, last: null,
                 tool: { color: "#e01b24", eraser: false }, history: [] };
-const ERASER_RADIUS = 0.022;   // promień gumki (część szerokości mapki)
-const HISTORY_LIMIT = 30;      // kroków „Cofnij” (kreski i gumka)
-const CONDITIONS = ["powalony", "ogłuszony", "krwawi", "unieruchomiony", "oślepiony", "przestraszony", "w szale",
+export const ERASER_RADIUS = 0.022;   // promień gumki (część szerokości mapki)
+export const HISTORY_LIMIT = 30;      // kroków „Cofnij” (kreski i gumka)
+export const CONDITIONS = ["powalony", "ogłuszony", "krwawi", "unieruchomiony", "oślepiony", "przestraszony", "w szale",
                     "nieprzytomny", "ukryty", "zatruty"];
-const SIDE_LABELS = { gracze: "drużyna", sojusznicy: "sojusznik", wrogowie: "wróg" };
-const SIDE_ORDER = ["wrogowie", "sojusznicy", "gracze"];
-const CELL = 40;                 // kratka mapki w px (tło „kratka” i krążek 1×1)
-const MAX_TOKEN_SIZE = 10;
-const PEN_COLORS = ["#e01b24", "#1c71d8", "#26a269", "#f6d32d", "#000000", "#ffffff"];
+export const SIDE_LABELS = { gracze: "drużyna", sojusznicy: "sojusznik", wrogowie: "wróg" };
+export const SIDE_ORDER = ["wrogowie", "sojusznicy", "gracze"];
+export const CELL = 40;                 // kratka mapki w px (tło „kratka” i krążek 1×1)
+export const MAX_TOKEN_SIZE = 10;
+export const PEN_COLORS = ["#e01b24", "#1c71d8", "#26a269", "#f6d32d", "#000000", "#ffffff"];
 
 // Widok walki: jeden węzeł na cały tryb sesji (mapka i przewinięcie listy nie znikają przy przerysowaniu ekranu)
-async function combatView(plan) {
+export async function combatView(plan) {
   if (fight.view && fight.name === plan.name) return fight.view;
   let data;
   try { data = await api(`/api/combat?name=${encodeURIComponent(plan.name)}`); } catch (e) { toast(e.message); return null; }
@@ -30,28 +38,28 @@ async function combatView(plan) {
   return fight.view;
 }
 
-function resetCombatView() { fight.view = null; fight.name = null; fight.history = []; hideCombatCard(); }
+export function resetCombatView() { fight.view = null; fight.name = null; fight.history = []; hideCombatCard(); }
 
-function saveCombat() {
+export function saveCombat() {
   const name = fight.name, state = fight.state;
   queueSave(`combat:${name}`, () => api("/api/combat", { name, state }));
 }
 
-function current() { return fight.state.active ? fight.state.participants[fight.state.turn] : null; }
+export function current() { return fight.state.active ? fight.state.participants[fight.state.turn] : null; }
 
-function sortParticipants() {
+export function sortParticipants() {
   const s = fight.state, now = current();
   s.participants.sort((a, b) => (b.init || 0) - (a.init || 0));   // sort stabilny: remisy w kolejności dodania
   if (now) s.turn = Math.max(0, s.participants.indexOf(now));
 }
 
-function logLine(text) {
+export function logLine(text) {
   fight.state.log.push(text);
   fight.last = null;
 }
 
 // Zmiana PŻ: kolejne zmiany tej samej postaci w tej samej rundzie łączą się w jeden wpis logu
-function changeHp(p, delta) {
+export function changeHp(p, delta) {
   if (p.hp === null || p.hp === undefined) p.hp = p.hp_max || 0;
   const before = p.hp;
   p.hp = Math.max(-99, p.hp + delta);
@@ -68,7 +76,7 @@ function changeHp(p, delta) {
   saveCombat();
 }
 
-function renderCombat() {
+export function renderCombat() {
   if (!fight.view) return;
   const s = fight.state;
   const turn = current();
@@ -92,7 +100,7 @@ function renderCombat() {
   if (fight.board) fight.board.renderTokens();
 }
 
-function participantRow(p, active) {
+export function participantRow(p, active) {
   const down = p.hp !== null && p.hp !== undefined && p.hp <= 0;
   const init = el("input", { type: "number", class: "cb-init", value: p.init, title: "Inicjatywa",
     onchange: (e) => { p.init = Number(e.target.value) || 0; sortParticipants(); renderCombat(); saveCombat(); } });
@@ -129,7 +137,7 @@ function participantRow(p, active) {
       button("+ stan", (e) => { e.stopPropagation(); addCondition(e.currentTarget, p); }, "btn flat")));
 }
 
-async function setHp(p) {
+export async function setHp(p) {
   const value = el("input", { type: "number", value: p.hp ?? "" });
   const max = el("input", { type: "number", value: p.hp_max ?? "" });
   const dialog = openDialog(`Punkty życia: ${p.name}`, [
@@ -151,7 +159,7 @@ async function setHp(p) {
   value.select();
 }
 
-function addCondition(anchor, p) {
+export function addCondition(anchor, p) {
   const custom = { label: "Inny…", onclick: async () => {
     const input = el("input", { type: "text", placeholder: "np. płonie" });
     const dialog = openDialog(`Stan: ${p.name}`, [input], { footer: [button("Dodaj", () => { apply(input.value.trim()); dialog.close(); }, "btn suggested")] });
@@ -168,15 +176,15 @@ function addCondition(anchor, p) {
 }
 
 // Wielkość znacznika w kratkach: [szerokość, wysokość]; kwadrat = koło, inne (np. 1×4) = prostokąt
-function tokenSize(p) {
+export function tokenSize(p) {
   const w = p.w || p.size || 1;
   return [w, p.h || w];
 }
 
 // Ikonka karty przy uczestniku: najechanie myszą pokazuje całą kartę, dotknięcie (Surface) ją otwiera/zamyka
-const cardCache = new Map();
+export const cardCache = new Map();
 
-async function combatCard(p) {
+export async function combatCard(p) {
   const key = `${fight.name}|${p.entry}`;
   let card = cardCache.get(key);
   if (!card) {
@@ -189,7 +197,7 @@ async function combatCard(p) {
 }
 
 // Tury potwora w rundzie: liczba albo „PG-1 (min. 1)” (PG = postacie graczy w walce)
-function turnsCount(p) {
+export function turnsCount(p) {
   const rule = String(p.turns_rule || "").trim();
   if (!rule) return 1;
   let n = /^\d+$/.test(rule) ? Number(rule) : NaN;
@@ -203,7 +211,7 @@ function turnsCount(p) {
   return Math.max(min ? Number(min[1]) : 1, Math.min(10, n));
 }
 
-function turnPips(p) {
+export function turnPips(p) {
   const n = turnsCount(p);
   if (n <= 1) return null;
   const used = Math.min(p.turns_used || 0, n);
@@ -215,7 +223,7 @@ function turnPips(p) {
 }
 
 // Atak potwora z tabeli: losowanie (bez powtórzenia ostatniego ataku) albo wybór; opis w okienku, wpis w logu
-function attackMenu(anchor, p) {
+export function attackMenu(anchor, p) {
   const n = p.attacks.length;
   popover(anchor, [
     { label: `🎲 Losuj (k${n})`, onclick: () => attackMenuRoll(p) },
@@ -224,7 +232,7 @@ function attackMenu(anchor, p) {
   ]);
 }
 
-async function showAttack(p, number, rolled) {
+export async function showAttack(p, number, rolled) {
   p.last_attack = number;
   const name = p.attacks[number - 1] || `Atak ${number}`;
   logLine(`${fight.state.active ? `R${fight.state.round}: ` : ""}${p.name} - atak ${number}: ${name}`);
@@ -236,13 +244,13 @@ async function showAttack(p, number, rolled) {
   ], { footer: [button("Losuj jeszcze raz", () => { dialog.close(); attackMenuRoll(p); }, "btn"), button("Zamknij", () => dialog.close(), "btn suggested")] });
 }
 
-function attackMenuRoll(p) {
+export function attackMenuRoll(p) {
   const n = p.attacks.length;
   const options = Array.from({ length: n }, (_, i) => i + 1).filter((i) => n < 2 || i !== p.last_attack);
   showAttack(p, options[Math.floor(Math.random() * options.length)], true);
 }
 
-function cardButton(p) {
+export function cardButton(p) {
   const node = el("button", { class: "cb-card-btn", title: "Karta", "aria-label": `Karta: ${p.entry}` });
   return attachCardTip(node, async () => {
     const card = await combatCard(p);
@@ -253,9 +261,9 @@ function cardButton(p) {
   });
 }
 
-function hideCombatCard() { hideCardTips(); }
+export function hideCombatCard() { hideCardTips(); }
 
-function setTokenSize(anchor, p) {
+export function setTokenSize(anchor, p) {
   const apply = (w, h) => {
     w = Math.round(Number(w)); h = Math.round(Number(h));
     const ok = (n) => n >= 1 && n <= MAX_TOKEN_SIZE;
@@ -287,7 +295,7 @@ function setTokenSize(anchor, p) {
     .concat(["-", other]));
 }
 
-function removeParticipant(p) {
+export function removeParticipant(p) {
   const s = fight.state, now = current();
   s.participants = s.participants.filter((x) => x !== p);
   s.map.tokens = s.map.tokens.filter((t) => t.id !== p.id);
@@ -296,7 +304,7 @@ function removeParticipant(p) {
   renderCombat(); saveCombat();
 }
 
-function startCombat() {
+export function startCombat() {
   const s = fight.state;
   s.active = true;
   s.round = 1;
@@ -308,7 +316,7 @@ function startCombat() {
   renderCombat(); saveCombat();
 }
 
-function step(delta) {
+export function step(delta) {
   const s = fight.state;
   if (!s.participants.length) return;
   s.turn += delta;
@@ -320,7 +328,7 @@ function step(delta) {
   renderCombat(); saveCombat();
 }
 
-function addParticipants(anchor) {
+export function addParticipants(anchor) {
   const plan = plans.mode;
   const scene = plan.scenes.find((x) => x.id === plans.scene);
   const fighters = scene ? scene.entries.filter((e) => ["npc", "przeciwnicy", "postacie_graczy"].includes(e.category)).map((e) => e.name) : [];
@@ -358,7 +366,7 @@ function addParticipants(anchor) {
   name.focus();
 }
 
-async function endCombat() {
+export async function endCombat() {
   const s = fight.state;
   const answer = await ask("Zakończyć walkę?", "Log walki i stan uczestników trafią do notatek sesji, a okno walki się wyczyści "
                            + "(tło mapki zostaje).", [["no", "Wróć"], ["end", "Zakończ walkę", "destructive"]]);
@@ -376,7 +384,7 @@ async function endCombat() {
   toast("Log walki dopisany do notatek.");
 }
 
-function appendSessionNotes(text) {
+export function appendSessionNotes(text) {
   const area = plans.notesPanel && plans.notesPanel.querySelector("textarea");
   if (!area) return;
   area.value = `${area.value.replace(/\s+$/, "")}${area.value.trim() ? "\n\n" : ""}${text}\n`;
@@ -385,7 +393,7 @@ function appendSessionNotes(text) {
 
 // --- mapka bitewna: tło z obrazków planu, rysowanie palcem/piórem, znaczniki uczestników ---
 
-function combatBoard(plan) {
+export function combatBoard(plan) {
   const canvas = el("canvas", { class: "cb-canvas" });
   const image = el("img", { class: "cb-bg", alt: "" });
   const tokens = el("div", { class: "cb-tokens" });
@@ -615,7 +623,7 @@ function combatBoard(plan) {
   return { node: el("div", { class: "cb-board" }, tools, area), renderTokens, redraw: () => { redraw(); renderTokens(); } };
 }
 
-function initials(name) {
+export function initials(name) {
   const number = name.match(/(\d+)\)?$/);
   const letters = name.replace(/\s*\(?\d+\)?$/, "").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return number ? `${letters.slice(0, 1)}${number[1]}` : letters;

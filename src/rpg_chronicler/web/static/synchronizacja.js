@@ -1,15 +1,19 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, api, button, el, openDialog, refresh, toast } from "./app.js";
+import { current } from "./walka.js";
+
 // RPG Chronicles - synchronizacja danych kampanii z Google Drive: postęp w tle, wynik, konflikty.
 
-const syncView = { seq: null, timer: null, data: null };
+export const syncView = { seq: null, timer: null, data: null };
 
-async function startSync() {
+export async function startSync() {
   try { syncView.data = await api("/api/sync", {}); } catch (e) { return toast(e.message); }
   if (!syncView.data.running && syncView.data.error) toast(`Synchronizacja kampanii: ${syncView.data.error}`);
   watchSync();
 }
 
 // Pyta o stan co 2 s, dopóki synchronizacja trwa; po zakończeniu pokazuje wynik i odświeża widok
-function watchSync() {
+export function watchSync() {
   clearTimeout(syncView.timer);
   const tick = async () => {
     const s = await api("/api/sync").catch(() => null);
@@ -31,7 +35,7 @@ function watchSync() {
   tick();
 }
 
-function renderSyncBar() {
+export function renderSyncBar() {
   const s = syncView.data, bar = $("#sync-bar");
   const pending = s ? s.pending : [];
   bar.hidden = !(s && (s.running || pending.length));
@@ -47,7 +51,7 @@ function renderSyncBar() {
   }
 }
 
-async function conflictsDialog(selected) {
+export async function conflictsDialog(selected) {
   const s = await api("/api/sync").catch(() => null);
   if (!s || !s.pending.length) { toast("Brak konfliktów."); return renderSyncBar(); }
   const current = s.pending.includes(selected) ? selected : s.pending[0];

@@ -28,7 +28,17 @@ from . import (api, campaign_api, environment, maps_api, music_api, plans_api, p
 from .tasks import TaskRunner
 
 STATIC_DIR = Path(__file__).with_name("static")
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
 BODY_LIMIT = 32 * 1024 * 1024  # bajtów zapytania (zdjęcie hasła w base64)
+
+
+# obrazki wysyłane jako pliki, nie JSON: adres -> (ścieżka pliku z zapytania, komunikat, gdy go nie ma)
+IMAGE_ROUTES = {
+    "/api/image": (lambda q: campaign_api.image_file(q["key"], q["name"], q.get("proposal") == "1"), "Brak zdjęcia"),
+    "/api/plan/image": (lambda q: plans_api.image_file(q["name"], q["file"]), "Brak obrazka"),
+    "/api/map/image": (lambda q: maps_api.image_file(q["key"], q["id"], q["file"]), "Brak obrazu mapy"),
+}
 
 
 def open_with_system(path: str) -> None:
@@ -260,12 +270,8 @@ def make_handler(app: App, port_holder: list):
                     return self._send_audio(record_api.sample_file())
                 except ValueError as e:
                     return self._error(HTTPStatus.NOT_FOUND, str(e))
-            if method == "GET" and url.path == "/api/image":
-                return self._image(query)
-            if method == "GET" and url.path == "/api/plan/image":
-                return self._plan_image(query)
-            if method == "GET" and url.path == "/api/map/image":
-                return self._map_image(query)
+            if method == "GET" and url.path in IMAGE_ROUTES:
+                return self._image(query, *IMAGE_ROUTES[url.path])
             route = routes.get((method, url.path))
             if route is None:
                 return self._error(HTTPStatus.NOT_FOUND, f"Nieznane zapytanie {url.path}")
@@ -288,31 +294,13 @@ def make_handler(app: App, port_holder: list):
                 traceback.print_exc()
                 self._error(HTTPStatus.INTERNAL_SERVER_ERROR, f"{type(e).__name__}: {e}")
 
-        def _image(self, query: dict) -> None:
-            """Zdjęcie hasła albo propozycja od AI (klucz w ?t=, bo <img> nie wysyła nagłówków)."""
+        def _image(self, query: dict, find, missing: str) -> None:
+            """Obrazek z IMAGE_ROUTES (klucz w ?t=, bo <img> nie wysyła nagłówków)."""
             try:
-                path = campaign_api.image_file(query["key"], query["name"], query.get("proposal") == "1")
+                path = find(query)
                 data = Path(path).read_bytes()
             except (KeyError, ValueError, OSError):
-                return self._error(HTTPStatus.NOT_FOUND, "Brak zdjęcia")
-            self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
-
-        def _plan_image(self, query: dict) -> None:
-            """Obrazek sceny planu (klucz w ?t=)."""
-            try:
-                path = plans_api.image_file(query["name"], query["file"])
-                data = Path(path).read_bytes()
-            except (KeyError, ValueError, OSError):
-                return self._error(HTTPStatus.NOT_FOUND, "Brak obrazka")
-            self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
-
-        def _map_image(self, query: dict) -> None:
-            """Obraz mapy kampanii (klucz w ?t=)."""
-            try:
-                path = maps_api.image_file(query["key"], query["id"], query["file"])
-                data = Path(path).read_bytes()
-            except (KeyError, ValueError, OSError):
-                return self._error(HTTPStatus.NOT_FOUND, "Brak obrazu mapy")
+                return self._error(HTTPStatus.NOT_FOUND, missing)
             self._send(HTTPStatus.OK, data, mimetypes.guess_type(path)[0] or "application/octet-stream")
 
         def _audio(self, query: dict) -> None:
@@ -370,9 +358,10 @@ def make_handler(app: App, port_holder: list):
             target = (STATIC_DIR / name).resolve()
             if STATIC_DIR.resolve() not in target.parents or not target.is_file():
                 return self._error(HTTPStatus.NOT_FOUND, "Brak pliku")
-            content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-            if content_type.startswith("text/") or content_type.endswith("javascript"):
-                content_type += "; charset=utf-8"
+            # typy z tabeli, nie z mimetypes: na Windowsie bierze je z rejestru, gdzie .js bywa „text/plain”,
+            # a przeglądarka odrzuca moduł JS o innym typie
+            content_type = STATIC_TYPES.get(target.suffix.lower()) or mimetypes.guess_type(target.name)[0] \
+                or "application/octet-stream"
             extra = {"Content-Security-Policy": ("default-src 'self'; img-src 'self' data:; media-src 'self'; "
                                                 "style-src 'self' 'unsafe-inline'")}
             self._send(HTTPStatus.OK, target.read_bytes(), content_type, extra)

@@ -1,15 +1,19 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
+  providerArgs, refresh, showMain, startTask, state, summarize, taskButton, toast } from "./app.js";
+import { showCampaign } from "./kampanie.js";
+
 // RPG Chronicles - nowe okno, etap 2: odsłuch nagrania, mówcy, poprawka kroniki, Discord, notatki MG,
 // usuwanie i wyszukiwarka. Korzysta z funkcji z app.js (api, el, button, openDialog, ask, popover, startTask…).
-"use strict";
 
-const QUOTE_BEFORE = 1.0, QUOTE_AFTER = 4.0;   // czasy Whispera bywają za wczesne - lepiej dłużej niż uciąć
-const SEARCH_MARGIN = 1.0;
+export const QUOTE_BEFORE = 1.0, QUOTE_AFTER = 4.0;   // czasy Whispera bywają za wczesne - lepiej dłużej niż uciąć
+export const SEARCH_MARGIN = 1.0;
 
 // --- odsłuch fragmentów nagrania ------------------------------------------------------------------
 
-const player = { key: null, end: 0, session: null };   // session - czyje nagranie jest wczytane
+export const player = { key: null, end: 0, session: null };   // session - czyje nagranie jest wczytane
 
-function playButton(session, start, end, key, title = "Odsłuchaj") {
+export function playButton(session, start, end, key, title = "Odsłuchaj") {
   const node = el("button", { class: "btn flat play", title, html: ICONS.play });
   node.dataset.key = key;
   node.addEventListener("click", (e) => { e.stopPropagation(); togglePlay(session, start, end, key); });
@@ -17,7 +21,7 @@ function playButton(session, start, end, key, title = "Odsłuchaj") {
   return node;
 }
 
-function updatePlayButtons() {
+export function updatePlayButtons() {
   for (const node of document.querySelectorAll(".play")) {
     const playing = node.dataset.key === player.key;
     node.classList.toggle("playing", playing);
@@ -25,14 +29,14 @@ function updatePlayButtons() {
   }
 }
 
-function stopPlayback() {
+export function stopPlayback() {
   const audio = $("#player");
   audio.pause();
   player.key = null;
   updatePlayButtons();
 }
 
-function releasePlayer() {
+export function releasePlayer() {
   stopPlayback();
   const audio = $("#player");
   player.session = null;
@@ -40,7 +44,7 @@ function releasePlayer() {
   audio.load();   // zrywa pobieranie, więc serwer zamyka plik
 }
 
-function togglePlay(session, start, end, key) {
+export function togglePlay(session, start, end, key) {
   const audio = $("#player");
   if (player.key === key) return stopPlayback();
   player.key = key;
@@ -61,14 +65,14 @@ function togglePlay(session, start, end, key) {
   updatePlayButtons();
 }
 
-function initPlayer() {
+export function initPlayer() {
   const audio = $("#player");
   audio.addEventListener("timeupdate", () => { if (player.key && audio.currentTime >= player.end) stopPlayback(); });
   audio.addEventListener("ended", stopPlayback);
   audio.addEventListener("error", () => { if (player.key) { toast("Nie można odtworzyć nagrania"); stopPlayback(); } });
 }
 
-function quotePlayButton(d, q, index) {
+export function quotePlayButton(d, q, index) {
   if (q.start === null || q.start === undefined || !d.audio) return null;
   return playButton(d.name, Math.max(0, q.start - QUOTE_BEFORE), (q.end ?? q.start + 10) + QUOTE_AFTER,
                     `cytat-${d.name}-${index}`, "Odsłuchaj ten cytat");
@@ -76,13 +80,13 @@ function quotePlayButton(d, q, index) {
 
 // --- mówcy --------------------------------------------------------------------------------------
 
-const speakersState = { name: null, saved: {}, inputs: {}, prefilled: false };
+export const speakersState = { name: null, saved: {}, inputs: {}, prefilled: false };
 
-function speakerEdits() {
+export function speakerEdits() {
   return Object.fromEntries(Object.entries(speakersState.inputs).map(([k, input]) => [k, input.value.trim()]));
 }
 
-async function saveSpeakers(notify = true) {
+export async function saveSpeakers(notify = true) {
   const name = speakersState.name;
   const mapping = speakerEdits();
   if (!Object.values(mapping).some(Boolean)) { if (notify) toast("Wpisz imię przynajmniej jednego mówcy"); return false; }
@@ -101,28 +105,28 @@ async function saveSpeakers(notify = true) {
 
 // Niezapisane imiona zapisujemy przy zmianie sesji, zakładki i przed kroniką (jak w starym oknie)
 // Zwraca false, gdy zapis się nie udał i użytkownik woli zostać (wpisy zostają w polach).
-async function autosaveSpeakers() {
+export async function autosaveSpeakers() {
   if (!(await saveSpeakerEdits())) return false;
   forgetSpeakers();
   return true;
 }
 
-async function saveSpeakerEdits() {
+export async function saveSpeakerEdits() {
   if (!speakersEdited() || !Object.values(speakerEdits()).some(Boolean)) return true;
   return (await saveSpeakers(false)) || confirmDiscard("Nie udało się zapisać imion mówców.");
 }
 
-function forgetSpeakers() {
+export function forgetSpeakers() {
   speakersState.name = null;
   speakersState.inputs = {};
 }
 
 // Zmiany użytkownika (imiona wpisane przez rozpoznawanie głosu się nie liczą - zapis dopiero po zatwierdzeniu)
-function speakersEdited() {
+export function speakersEdited() {
   return Boolean(speakersState.name) && JSON.stringify(speakerEdits()) !== JSON.stringify(speakersState.saved);
 }
 
-async function renderSpeakers() {
+export async function renderSpeakers() {
   const d = state.detail;
   $("#toolbar").hidden = true;
   // Odświeżenie tej samej sesji (np. koniec zadania): pola zostają na ekranie, a wpisy przechodzą do nowych
@@ -217,7 +221,7 @@ async function renderSpeakers() {
   $("#view").scrollTop = scroll;
 }
 
-function fillRecognized(s, notify) {
+export function fillRecognized(s, notify) {
   let filled = 0;
   for (const [label, name] of Object.entries(s.prefill)) {
     const input = speakersState.inputs[label];
@@ -229,7 +233,7 @@ function fillRecognized(s, notify) {
 
 // --- poprawka kroniki ---------------------------------------------------------------------------
 
-function reviseDialog() {
+export function reviseDialog() {
   const d = state.detail;
   const text = el("textarea", { placeholder: "Np. „Dopisz, że Jan dostał od kapłanki amulet” albo "
                                              + "„Popraw imię Krzysiek na Krzysztof”" });
@@ -247,7 +251,7 @@ function reviseDialog() {
   text.focus();
 }
 
-async function undoRevision() {
+export async function undoRevision() {
   const d = state.detail;
   const answer = await ask("Cofnąć ostatnią poprawkę?", "Kronika wróci do wersji sprzed ostatniej poprawki. Skrót "
                            + "kroniki trzeba będzie napisać ponownie (zakładka Kronika → Skrót).",
@@ -255,7 +259,7 @@ async function undoRevision() {
   if (answer === "undo") startTask(`Cofnięcie poprawki ${d.name}`, ["revise", d.name, "--undo"]);
 }
 
-async function toggleSent() {
+export async function toggleSent() {
   const d = state.detail;
   try {
     await api("/api/discord/sent", { name: d.name, sent: !d.discord });
@@ -266,7 +270,7 @@ async function toggleSent() {
 
 // --- Discord ----------------------------------------------------------------------------------------
 
-async function discordDialog() {
+export async function discordDialog() {
   const d = state.detail;
   let info;
   try { info = await api(`/api/discord?name=${encodeURIComponent(d.name)}`); } catch (e) { return toast(e.message); }
@@ -333,7 +337,7 @@ async function discordDialog() {
 
 // --- notatki MG ---------------------------------------------------------------------------------
 
-async function notesDialog(name = null) {
+export async function notesDialog(name = null) {
   let form;
   try {
     form = await api(`/api/notes?name=${encodeURIComponent(name || "")}&campaign=${encodeURIComponent(
@@ -421,7 +425,7 @@ async function notesDialog(name = null) {
 
 // --- menu sesji: notatki i usuwanie -------------------------------------------------------------------
 
-async function sessionMenu(e) {
+export async function sessionMenu(e) {
   e.stopPropagation();
   const anchor = e.currentTarget;
   const d = state.detail;
@@ -434,7 +438,7 @@ async function sessionMenu(e) {
   ].filter(Boolean));
 }
 
-async function confirmDelete(scope) {
+export async function confirmDelete(scope) {
   const d = state.detail;
   let plan;
   try { plan = await api(`/api/delete?name=${encodeURIComponent(d.name)}&scope=${scope}`); } catch (e) { return toast(e.message); }
@@ -453,7 +457,7 @@ async function confirmDelete(scope) {
 
 // --- wyszukiwarka ---------------------------------------------------------------------------------------
 
-function searchDialog() {
+export function searchDialog() {
   const query = el("input", { type: "text", placeholder: "Szukaj imienia, miejsca, przedmiotu…" });
   const campaign = el("select", {}, el("option", { value: "" }, "Wszystkie kampanie"));
   const chronicles = el("input", { type: "checkbox", checked: true });

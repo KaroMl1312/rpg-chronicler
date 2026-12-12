@@ -1,15 +1,21 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, api, ask, button, el, openDialog, showSettings, splitWords, state, toast } from "./app.js";
+import { groupBox } from "./kampanie.js";
+import { flushPlan, iconButtonText, plans, queueSave } from "./plan.js";
+import { current } from "./walka.js";
+
 // RPG Chronicles - muzyka: playlisty kampanii (zakładka Kampanie → Muzyka) i odtwarzacz mpv (panel w trybie sesji).
 
-const musicView = { status: null, timer: null, at: 0, clock: null };
+export const musicView = { status: null, timer: null, at: 0, clock: null };
 
 // --- sterowanie odtwarzaczem ---
 
-async function musicCommand(action, value) {
+export async function musicCommand(action, value) {
   try { setMusicStatus(await api("/api/music", { action, value })); } catch (e) { toast(e.message); }
   renderMusicPanels();
 }
 
-async function playPlaylist(key, id, index = 0, scene = null) {
+export async function playPlaylist(key, id, index = 0, scene = null) {
   try {
     const r = await api("/api/music/play", scene ? scene : { key, id, index });
     setMusicStatus(r);
@@ -19,19 +25,19 @@ async function playPlaylist(key, id, index = 0, scene = null) {
   watchMusic();
 }
 
-function setMusicStatus(s) {
+export function setMusicStatus(s) {
   musicView.status = s;
   musicView.at = performance.now();
 }
 
-function musicClock(seconds) {
+export function musicClock(seconds) {
   const t = Math.max(0, Math.floor(seconds));
   const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
 // Czas utworu odświeżany co sekundę bez pytania serwera (serwer co 2 s): od ostatniego odczytu doliczamy upływ czasu
-function updateMusicTimes() {
+export function updateMusicTimes() {
   const s = musicView.status;
   if (!s || !s.running || s.idle) return;
   let position = s.position + (s.paused ? 0 : (performance.now() - musicView.at) / 1000);
@@ -42,7 +48,7 @@ function updateMusicTimes() {
   }
 }
 
-function watchMusic() {
+export function watchMusic() {
   clearTimeout(musicView.timer);
   const tick = async () => {
     const s = await api("/api/music").catch(() => null);
@@ -58,18 +64,18 @@ function watchMusic() {
 }
 
 // Panel odtwarzacza: w trybie sesji i nad playlistami kampanii (każde miejsce ma swój węzeł .music-panel)
-function musicPanel(key, playlists) {
+export function musicPanel(key, playlists) {
   const panel = el("div", { class: "music-panel", "data-key": key || "" });
   panel.playlists = playlists || [];
   fillMusicPanel(panel);
   return panel;
 }
 
-function renderMusicPanels() {
+export function renderMusicPanels() {
   for (const panel of document.querySelectorAll(".music-panel")) fillMusicPanel(panel);
 }
 
-function fillMusicPanel(panel) {
+export function fillMusicPanel(panel) {
   const s = musicView.status || { available: true, playing: false, volume: 60 };
   if (!s.available) {
     panel.replaceChildren(el("span", { class: "hint" }, "Muzyka: zainstaluj mpv (Fedora: sudo dnf install mpv yt-dlp)"));
@@ -105,10 +111,10 @@ function fillMusicPanel(panel) {
 }
 
 // Własne utwory sceny z wpisanym źródłem
-function sceneTracks(scene) { return (scene.tracks || []).filter((t) => t.source && t.source.trim()); }
+export function sceneTracks(scene) { return (scene.tracks || []).filter((t) => t.source && t.source.trim()); }
 
 // Nazwa utworu na listach: tytuł, a bez niego nazwa pliku albo skrócony link
-function trackLabel(t) {
+export function trackLabel(t) {
   if (t.title) return t.title;
   const source = t.source.trim();
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(source)) return source.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
@@ -117,7 +123,7 @@ function trackLabel(t) {
 
 // Wejście do sceny z muzyką włącza ją (chyba że już gra): najpierw własne utwory sceny, potem playlista;
 // `index` - od którego utworu sceny
-function sceneMusic(plan, scene, again = false, index = 0) {
+export function sceneMusic(plan, scene, again = false, index = 0) {
   if (!scene) return;
   const own = sceneTracks(scene).length > 0;
   if (!own && !scene.music) return;
@@ -131,7 +137,7 @@ function sceneMusic(plan, scene, again = false, index = 0) {
 // --- szukanie utworu: plik z folderu muzyki albo link z przeglądarki ---
 
 // onAdd(źródło, tytuł) dodaje utwór; okienko zostaje otwarte, żeby dodać kilka po kolei
-function musicSearchDialog(onAdd, query = "") {
+export function musicSearchDialog(onAdd, query = "") {
   // Pole szukania jak pole tagów: wpisane słowa (spacja = kafelek) + w zakładce „Link” tagi z ustawień (np. „rpg”,
   // „music”), które można tu usunąć na to jedno szukanie
   const phrase = el("input", { type: "text", class: "tag-text", placeholder: "np. tawerna deszcz bitwa" });
@@ -172,7 +178,6 @@ function musicSearchDialog(onAdd, query = "") {
     let r;
     try { r = await api(`/api/music/files?q=${encodeURIComponent(query_())}`); }
     catch (e) { return results.replaceChildren(el("div", { class: "error-text" }, e.message)); }
-    musicSearchWords = r.words || "";
     results.replaceChildren(...(r.files.length ? r.files.map((f) => el("div", { class: "ms-row" },
       el("span", { class: "ms-file", title: f }, f),
       button("Dodaj", (e) => { onAdd(f, f.split("/").pop().replace(/\.[^.]+$/, "")); e.currentTarget.disabled = true; added(f); }, "btn")))
@@ -225,13 +230,13 @@ function musicSearchDialog(onAdd, query = "") {
 
 // --- playlisty kampanii (Kampanie → Muzyka) ---
 
-function musicGroup(key) {
+export function musicGroup(key) {
   const box = el("div", {}, el("div", { class: "hint" }, "Wczytywanie…"));
   loadPlaylists(box, key);
   return box;
 }
 
-async function loadPlaylists(box, key) {
+export async function loadPlaylists(box, key) {
   let data;
   try { data = await api(`/api/music/playlists?key=${encodeURIComponent(key)}`); } catch (e) { return box.replaceChildren(el("div", { class: "error-text" }, e.message)); }
   const name = el("input", { type: "text", placeholder: "Nazwa nowej playlisty, np. Karczma" });
@@ -253,7 +258,7 @@ async function loadPlaylists(box, key) {
   watchMusic();
 }
 
-function playlistCard(box, key, p) {
+export function playlistCard(box, key, p) {
   const save = () => queueSave(`music:${key}:${p.id}`, async () => {
     const r = await api("/api/music/playlist", { key, id: p.id, version: p.version, name: p.name, tags: p.tags,
                                                  loop: p.loop, shuffle: p.shuffle, tracks: p.tracks });

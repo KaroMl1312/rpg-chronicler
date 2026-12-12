@@ -1,12 +1,25 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { addCampaignMenu, camp, collectDrafts, hideTip, leaveEntry, openEntry, renderCampaigns,
+  saveEntry, showCampaign } from "./kampanie.js";
+import { backfillDialog, renderRecording, statsDialog, transcriptToolbar, updateTrimButton } from "./nagranie.js";
+import { addSessionMenu, microphoneSetting, recordDialog, recordingActive, updateRecording,
+  watchRecording } from "./nagrywanie.js";
+import { flushPlan, isPlanned, openPlan, planDialog, planEditing, renderPlanTab, startSessionMode } from "./plan.js";
+import { promptEditorDirty, promptsDialog } from "./prompty.js";
+import { autosaveSpeakers, confirmDelete, discordDialog, forgetSpeakers, initPlayer, notesDialog,
+  player, quotePlayButton, releasePlayer, renderSpeakers, reviseDialog, saveSpeakerEdits,
+  searchDialog, sessionMenu, speakersEdited, speakersState, stopPlayback, toggleSent, undoRevision } from "./sesja.js";
+import { conflictsDialog, startSync, syncView, watchSync } from "./synchronizacja.js";
+import { current } from "./walka.js";
+
 // RPG Chronicles - nowe okno (etap 1): sesje, transkrypcja, kronika, zadania, ustawienia, nowości.
 // Zwykły JavaScript bez bibliotek; dane z lokalnego serwera (web/server.py), klucz okna z adresu (#t=...).
-"use strict";
 
-const HASH = new URLSearchParams(location.hash.slice(1));
-const TOKEN = HASH.get("t") || "";
-const $ = (sel, root = document) => root.querySelector(sel);
+export const HASH = new URLSearchParams(location.hash.slice(1));
+export const TOKEN = HASH.get("t") || "";
+export const $ = (sel, root = document) => root.querySelector(sel);
 
-const ICONS = {
+export const ICONS = {
   menu: '<svg viewBox="0 0 16 16"><path d="M1 3h14v2H1zm0 4h14v2H1zm0 4h14v2H1z"/></svg>',
   check: '<svg viewBox="0 0 16 16"><path d="M6.2 11.2 2.9 7.9 1.5 9.3l4.7 4.7 8.3-8.3-1.4-1.4z"/></svg>',
   send: '<svg viewBox="0 0 16 16"><path d="M1 14.5 15 8 1 1.5V6.5l9 1.5-9 1.5z"/></svg>',
@@ -20,7 +33,7 @@ const ICONS = {
   close: '<svg viewBox="0 0 16 16"><path d="M3.5 2.1 8 6.6l4.5-4.5 1.4 1.4L9.4 8l4.5 4.5-1.4 1.4L8 9.4l-4.5 4.5-1.4-1.4L6.6 8 2.1 3.5z"/></svg>',
 };
 
-const state = {
+export const state = {
   data: null,          // /api/state
   main: "sesje",       // sesje / kampanie
   filter: null,        // klucz kampanii albo null = wszystkie
@@ -36,7 +49,7 @@ const state = {
 
 // --- pomocnicze -----------------------------------------------------------------------------
 
-async function api(path, body) {
+export async function api(path, body) {
   const options = { headers: { "X-Token": TOKEN } };
   if (body !== undefined) {
     options.method = "POST";
@@ -49,7 +62,7 @@ async function api(path, body) {
   return data;
 }
 
-function el(tag, attrs = {}, ...children) {
+export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
     if (value === undefined || value === null || value === false) continue;
@@ -66,15 +79,15 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function button(label, onclick, cls = "btn", attrs = {}) {
+export function button(label, onclick, cls = "btn", attrs = {}) {
   return el("button", { class: cls, onclick, ...attrs }, label);
 }
 
-function iconButton(icon, title, onclick) {
+export function iconButton(icon, title, onclick) {
   return el("button", { class: "btn flat icon", title, onclick, html: ICONS[icon] });
 }
 
-function toast(text, action, onAction) {
+export function toast(text, action, onAction) {
   const node = el("div", { class: "toast" }, el("span", {}, text));
   if (action) node.append(button(action, () => { node.remove(); onAction(); }, ""));
   $("#toasts").append(node);
@@ -83,7 +96,7 @@ function toast(text, action, onAction) {
   setTimeout(() => node.remove(), action ? 12000 : 5000);
 }
 
-function formatDuration(seconds) {
+export function formatDuration(seconds) {
   seconds = Math.round(seconds);
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : m ? `${m} min ${String(s).padStart(2, "0")} s` : `${s} s`;
@@ -91,7 +104,7 @@ function formatDuration(seconds) {
 
 // --- okna dialogowe i menu --------------------------------------------------------------------
 
-function openDialog(title, body, { footer = [], cls = "", onclose } = {}) {
+export function openDialog(title, body, { footer = [], cls = "", onclose } = {}) {
   const dialog = el("dialog", { class: cls });
   const close = () => dialog.close();
   dialog.append(el("div", { class: "dlg" },
@@ -106,7 +119,7 @@ function openDialog(title, body, { footer = [], cls = "", onclose } = {}) {
 }
 
 // Pytanie z kilkoma odpowiedziami; zwraca klucz wybranej (albo null po zamknięciu).
-function ask(heading, text, responses) {
+export function ask(heading, text, responses) {
   return new Promise((resolve) => {
     let answer = null;
     const footer = responses.map(([key, label, style]) =>
@@ -117,18 +130,18 @@ function ask(heading, text, responses) {
 }
 
 // Nie udało się zapisać: zostać czy porzucić wpisane zmiany (true = porzuć)
-async function confirmDiscard(text) {
+export async function confirmDiscard(text) {
   const answer = await ask("Zmiany nie są zapisane", `${text} Porzucić je?`,
                            [["stay", "Zostań"], ["drop", "Porzuć zmiany", "destructive"]]);
   return answer === "drop";
 }
 
-let openPopover = null;
-function closePopover() { if (openPopover) { openPopover.remove(); openPopover = null; } }
+export let openPopover = null;
+export function closePopover() { if (openPopover) { openPopover.remove(); openPopover = null; } }
 document.addEventListener("click", (e) => { if (openPopover && !openPopover.contains(e.target)) closePopover(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopover(); });
 // W notatkach MG (sceny, plan, karty, punkty mapy) Tab wstawia wcięcie zamiast przechodzić do następnego pola
-const TAB_AREAS = "textarea.scene-body, textarea.plan-body, textarea.card-notes";
+export const TAB_AREAS = "textarea.scene-body, textarea.plan-body, textarea.card-notes";
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || !e.target.matches?.(TAB_AREAS)) return;
   e.preventDefault();
@@ -139,7 +152,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // items: [{label, onclick, disabled, checked}] | "-" | {section: "tytuł"}
-function popover(anchor, items) {
+export function popover(anchor, items) {
   closePopover();
   const node = el("div", { class: "popover" });
   for (const item of items) {
@@ -159,9 +172,9 @@ function popover(anchor, items) {
 
 // --- zadania ------------------------------------------------------------------------------------
 
-function providerArgs() { return ["--provider", state.data.provider]; }
+export function providerArgs() { return ["--provider", state.data.provider]; }
 
-async function startTask(title, args) {
+export async function startTask(title, args) {
   // Zadania, które podmieniają albo usuwają nagranie: odtwarzacz musi je puścić (na Windowsie otwartego pliku nie da
   // się zastąpić) i nie może potem grać starej wersji
   if (["trim", "filter", "delete", "archive", "end-campaign"].includes(args[0])) releasePlayer();
@@ -178,7 +191,7 @@ async function startTask(title, args) {
   } catch (e) { toast(e.message); }
 }
 
-async function pollTask() {
+export async function pollTask() {
   let task;
   try { task = await api(`/api/task?since=${state.seq}`); } catch { return; }
   state.seq = task.seq;
@@ -225,16 +238,16 @@ async function pollTask() {
   if (task.running) setTimeout(pollTask, 600);
 }
 
-function updateTaskButtons() {
+export function updateTaskButtons() {
   updateTrimButton();
   for (const node of document.querySelectorAll("[data-task]")) node.disabled = state.running;
 }
 
-function taskButton(label, title, args, cls = "btn", tooltip) {
+export function taskButton(label, title, args, cls = "btn", tooltip) {
   return button(label, () => startTask(title, args), cls, { "data-task": true, title: tooltip, disabled: state.running });
 }
 
-function showLog() {
+export function showLog() {
   const pre = el("pre", { class: "log", id: "log-view" }, state.log.join("\n") || "Log jest pusty.");
   const dialog = openDialog("Log zadań", pre);
   dialog.querySelector(".dlg-body").scrollTop = 1e9;
@@ -242,7 +255,7 @@ function showLog() {
 
 // --- lista sesji ------------------------------------------------------------------------------
 
-async function refresh() {
+export async function refresh() {
   state.data = await api("/api/state");
   renderEnvironment();
   renderFilter();
@@ -259,7 +272,7 @@ async function refresh() {
 }
 
 // Baner „środowisko .venv nie działa” (sprawdzenie w tle przy starcie okna)
-function renderEnvironment() {
+export function renderEnvironment() {
   const env = state.data.environment, banner = $("#env-banner");
   banner.hidden = !env;
   if (!env) return;
@@ -271,17 +284,17 @@ function renderEnvironment() {
       el("p", { class: "hint" }, `Szczegóły: ${env.error}`)), { cls: "alert" })));
 }
 
-function renderFilter() {
+export function renderFilter() {
   const select = $("#filter");
   select.replaceChildren(...state.data.filters.map((f) =>
     el("option", { value: f.key ?? "*", selected: (f.key ?? null) === state.filter }, f.label)));
 }
 
-function visibleSessions() {
+export function visibleSessions() {
   return state.data.sessions.filter((s) => state.filter === null || s.campaign === state.filter);
 }
 
-function renderList() {
+export function renderList() {
   const list = $("#session-list");
   const planned = (state.data.planned || []).filter((p) => state.filter === null || p.campaign === state.filter);
   const plannedItems = planned.length ? [el("li", { class: "list-group" }, "Zaplanowane"),
@@ -305,7 +318,7 @@ function renderList() {
   }));
 }
 
-function renderEmpty() {
+export function renderEmpty() {
   $("#campaign-tabs").hidden = true;
   $("#session-name").textContent = "";
   $("#session-tabs").hidden = true;
@@ -321,7 +334,7 @@ function renderEmpty() {
 
 // --- sesja ----------------------------------------------------------------------------------------
 
-async function loadSession(name, resetMode = true) {
+export async function loadSession(name, resetMode = true) {
   await flushPlan();
   if (isPlanned(name) && !state.data.sessions.some((s) => s.name === name)) return openPlan(name);
   if (state.current !== name) {
@@ -338,9 +351,9 @@ async function loadSession(name, resetMode = true) {
   if (state.main === "sesje") renderSession();
 }
 
-let keepScroll = 0;
+export let keepScroll = 0;
 
-function renderSession() {
+export function renderSession() {
   const d = state.detail;
   $("#session-name").textContent = d.name;
   $("#session-tabs").hidden = false;
@@ -365,7 +378,7 @@ function renderSession() {
   else renderChronicle();
 }
 
-async function renderTranscript() {
+export async function renderTranscript() {
   const d = state.detail;
   const toolbar = $("#toolbar");
   toolbar.hidden = true;
@@ -409,7 +422,7 @@ async function renderTranscript() {
   addChunk();
 }
 
-function renderChronicle() {
+export function renderChronicle() {
   const d = state.detail;
   const toolbar = $("#toolbar");
   if (!d.has_summary) {
@@ -474,7 +487,7 @@ function renderChronicle() {
   $("#view").scrollTop = keepScroll;
 }
 
-async function summarize(force) {
+export async function summarize(force) {
   if (speakersState.name) {   // niezapisane imiona mówców - zapis przed kroniką
     if (!(await autosaveSpeakers())) return;
     await loadSession(state.current, false);
@@ -510,7 +523,7 @@ async function summarize(force) {
 // --- Sesje / Kampanie (widok kampanii: kampanie.js) ---------------------------------------------------
 
 // false, gdy nie udało się zapisać wpisanych zmian i użytkownik woli zostać
-async function showMain(name) {
+export async function showMain(name) {
   if (!(await autosaveSpeakers()) || !(await leaveEntry())) return false;
   stopPlayback();
   hideTip();
@@ -526,7 +539,7 @@ async function showMain(name) {
 
 // Zamykanie okna (wołają je okno_gtk.py i __main__.py): zapisuje wpisane zmiany i pyta, gdy coś by przepadło.
 // true = można zamknąć. Trwające zadanie przerywa serwer po zamknięciu okna.
-async function confirmClose() {
+export async function confirmClose() {
   try {
     await flushPlan();
     if (!(await saveSpeakerEdits())) return false;
@@ -549,14 +562,14 @@ async function confirmClose() {
   return true;
 }
 
-function unsavedTexts() {
+export function unsavedTexts() {
   collectDrafts();
   return [...camp.drafts.values()].some((d) => d.long) || promptEditorDirty();
 }
 
 // --- menu główne, ustawienia, nowości -----------------------------------------------------------
 
-function mainMenu(e) {
+export function mainMenu(e) {
   e.stopPropagation();
   const p = state.data.provider;
   popover(e.currentTarget, [
@@ -577,13 +590,13 @@ function mainMenu(e) {
   ]);
 }
 
-async function setProvider(key) {
+export async function setProvider(key) {
   try { await api("/api/settings", { key: "ai.dostawca", value: key }); } catch (e) { return toast(e.message); }
   state.data.provider = key;
   if (state.current) loadSession(state.current, false);
 }
 
-async function showChangelog() {
+export async function showChangelog() {
   const data = await api("/api/changelog");
   openDialog(`Nowości – wersja ${data.version}`, el("div", { class: "chronicle", html: data.html }));
 }
@@ -591,7 +604,7 @@ async function showChangelog() {
 // Pole z tagami (pojedyncze słowa): każdy tag to kafelek z „×”; spacja, przecinek albo Enter zamienia wpisane słowo
 // w tag, Backspace w pustym polu usuwa ostatni. `tags` - tablica zmieniana w miejscu, onChange(tags) po każdej zmianie.
 // words: false - tagi wielowyrazowe („Zamaszyste cięcie”): kończy je tylko przecinek albo Enter.
-function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter", { words = true } = {}) {
+export function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter", { words = true } = {}) {
   const input = el("input", { type: "text", class: "tag-text", placeholder });
   const box = el("div", { class: "tag-input", onclick: () => input.focus() });
   const render = () => box.replaceChildren(...tags.map((t, i) => el("span", { class: "chip tag" }, t,
@@ -619,13 +632,13 @@ function tagInput(tags, onChange, placeholder = "wpisz i naciśnij Enter", { wor
 }
 
 // Słowa z tekstu (spacje i przecinki rozdzielają), bez powtórzeń
-function splitWords(text) {
+export function splitWords(text) {
   const seen = new Set();
   return String(text).split(/[\s,]+/).filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()));
 }
 
 // focus - klucz ustawienia, do którego przewinąć (np. z okienka szukania muzyki); onclose - po zamknięciu
-async function showSettings({ focus = null, onclose = null } = {}) {
+export async function showSettings({ focus = null, onclose = null } = {}) {
   const data = await api("/api/settings");
   const pages = { ogolne: el("div"), klucze: el("div") };
   for (const group of data.groups) pages.ogolne.append(settingsGroup(group));
@@ -654,12 +667,12 @@ async function showSettings({ focus = null, onclose = null } = {}) {
   }
 }
 
-async function saveSetting(key, value) {
+export async function saveSetting(key, value) {
   try { await api("/api/settings", { key, value }); toast("Zapisano"); }
   catch (e) { toast(e.message); }
 }
 
-function settingsGroup(group) {
+export function settingsGroup(group) {
   const rows = el("div", { class: "rows" });
   for (const f of group.fields) {
     let input;
@@ -687,7 +700,7 @@ function settingsGroup(group) {
             group.description ? el("div", { class: "desc" }, group.description) : null, rows);
 }
 
-function keysGroup(service) {
+export function keysGroup(service) {
   const rows = el("div", { class: "rows" });
   for (const k of service.keys) {
     const input = el("input", { type: k.secret ? "password" : "text", value: k.value,
@@ -712,7 +725,7 @@ function keysGroup(service) {
 
 // --- start ----------------------------------------------------------------------------------------
 
-function init() {
+export function init() {
   $("#menu-button").innerHTML = ICONS.menu;
   $("#menu-button").addEventListener("click", mainMenu);
   $("#filter").addEventListener("change", (e) => {
@@ -784,4 +797,6 @@ function init() {
   });
 }
 
+// Okno (okno_gtk.py, pywebview) woła confirmClose() z zewnątrz - moduły nie mają nazw globalnych
+window.confirmClose = confirmClose;
 document.addEventListener("DOMContentLoaded", init);

@@ -1,17 +1,30 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, ICONS, TOKEN, api, ask, button, el, iconButton, openDialog, popover, refresh,
+  renderList, state, toast } from "./app.js";
+import { fileBase64, showCampaign } from "./kampanie.js";
+import { attachCardTip, cardDetails, hasCardDetails, hideCardTips } from "./karty.js";
+import { campaignMapView } from "./mapa.js";
+import { musicCommand, musicPanel, musicSearchDialog, musicView, sceneMusic, sceneTracks,
+  trackLabel, watchMusic } from "./muzyka.js";
+import { capture, finishRecording, formatClock, levelMeter, watchRecording } from "./nagrywanie.js";
+import { autosaveSpeakers, stopPlayback } from "./sesja.js";
+import { startSync } from "./synchronizacja.js";
+import { combatView, fight, resetCombatView, step } from "./walka.js";
+
 // RPG Chronicles - plany sesji (przygotowanie: cel, notatki, sceny z przypiętymi hasłami) i tryb sesji przy stole.
 
-const plans = { data: null, pending: new Map(), inflight: new Map(), status: null, mode: null, scene: null, notesPanel: null,
+export const plans = { data: null, pending: new Map(), inflight: new Map(), status: null, mode: null, scene: null, notesPanel: null,
                 notesOpen: (() => { try { return localStorage.getItem("sm-notes-open") !== "0"; } catch (e) { return true; } })() };
-const SAVE_DELAY = 1200;   // ms bez pisania, po których zmiany zapisują się same
+export const SAVE_DELAY = 1200;   // ms bez pisania, po których zmiany zapisują się same
 
-function scenesLabel(count) {
+export function scenesLabel(count) {
   if (count === 1) return "1 scena";
   const few = count % 10 >= 2 && count % 10 <= 4 && !(count % 100 >= 12 && count % 100 <= 14);
   return `${count} ${few ? "sceny" : "scen"}`;
 }
 
 // Liczba scen i tytuł na liście „Zaplanowane” bez czekania na odświeżenie listy
-function updatePlannedItem(data) {
+export function updatePlannedItem(data) {
   const item = state.data && (state.data.planned || []).find((p) => p.name === data.name);
   if (!item) return;
   item.title = data.title;
@@ -19,23 +32,23 @@ function updatePlannedItem(data) {
   renderList();
 }
 
-function isPlanned(name) { return !!(state.data && (state.data.planned || []).some((p) => p.name === name)); }
+export function isPlanned(name) { return !!(state.data && (state.data.planned || []).some((p) => p.name === name)); }
 
-function planEditing() {
+export function planEditing() {
   return plans.pending.size > 0 || plans.inflight.size > 0 || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".plan-editor"));
 }
 
-function imageSrc(campaign, name, version) {
+export function imageSrc(campaign, name, version) {
   return `/api/image?${new URLSearchParams({ key: campaign, name, v: version, t: TOKEN })}`;
 }
 
-function sceneImageSrc(plan, file) {
+export function sceneImageSrc(plan, file) {
   return `/api/plan/image?${new URLSearchParams({ name: plan, file, t: TOKEN })}`;
 }
 
 // --- nowy plan ---
 
-async function planDialog() {
+export async function planDialog() {
   let form;
   try { form = await api("/api/rec/devices"); } catch (e) { return toast(e.message); }   // lista kampanii
   const today = new Date();
@@ -73,7 +86,7 @@ async function planDialog() {
 
 // --- edytor planu ---
 
-async function openPlan(name, data = null) {
+export async function openPlan(name, data = null) {
   if (state.current !== name) {
     if (!(await autosaveSpeakers())) return;
     stopPlayback();
@@ -98,7 +111,7 @@ async function openPlan(name, data = null) {
   $("#view").replaceChildren(planEditor(data));
 }
 
-function planMenu(e, name) {
+export function planMenu(e, name) {
   e.stopPropagation();
   popover(e.currentTarget, [
     { label: "Usuń plan", onclick: async () => {
@@ -114,7 +127,7 @@ function planMenu(e, name) {
   ]);
 }
 
-function planEditor(data) {
+export function planEditor(data) {
   plans.status = el("span", { class: "hint plan-status" }, "Zmiany zapisują się same.");
   const title = el("input", { type: "text", class: "plan-title", value: data.title, placeholder: "Tytuł sesji" });
   const body = el("textarea", { class: "plan-body", placeholder: "Cel sesji, ogólne notatki, co przygotować…" }, data.body);
@@ -143,14 +156,14 @@ function planEditor(data) {
 }
 
 // Notatki robocze (notatki.md planu): pole tekstowe z autozapisem
-function notesArea(data, cls) {
+export function notesArea(data, cls) {
   const area = el("textarea", { class: cls, placeholder: "Pisz w trakcie gry: kto co obiecał, imiona wymyślone na poczekaniu, "
                                 + "co zmienić w następnej scenie… ⏱ wstawia czas nagrania. Notatki trafią do AI przy kronice - linię zaczętą od „!” AI nie dostanie." }, data.notes || "");
   area.addEventListener("input", () => { data.notes = area.value; saveNotesFile(data, area); });
   return area;
 }
 
-function saveNotesFile(data, area) {
+export function saveNotesFile(data, area) {
   queueSave(`notes:${data.name}`, async () => {
     const r = await api("/api/plan/notes", { name: data.name, text: data.notes || "", version: data.notes_version || "" });
     if (r.conflict) {
@@ -166,7 +179,7 @@ function saveNotesFile(data, area) {
 }
 
 // Panel notatek w trybie sesji - jeden węzeł na cały tryb (przerysowanie ekranu nie gubi kursora ani tekstu)
-function sessionNotesPanel(data) {
+export function sessionNotesPanel(data) {
   const area = notesArea(data, "sm-notes-text");
   const stamp = button("⏱ Czas nagrania", () => {
     const s = capture.status;
@@ -181,7 +194,7 @@ function sessionNotesPanel(data) {
     el("div", { class: "sm-notes-head" }, el("b", {}, "Notatki"), el("span", { class: "grow" }), stamp), area);
 }
 
-function sceneCard(data, scene, index, rerender) {
+export function sceneCard(data, scene, index, rerender) {
   const title = el("input", { type: "text", class: "scene-title", value: scene.title, placeholder: `Scena ${index + 1}` });
   const body = el("textarea", { class: "scene-body", placeholder: "Co się dzieje, kto tu jest, co gracze mogą odkryć…" }, scene.body);
   const save = () => saveSceneFile(data, scene);
@@ -254,7 +267,7 @@ function sceneCard(data, scene, index, rerender) {
 }
 
 // Muzyka sceny: własne linki/pliki (domyślnie jedno pole, „+” dodaje kolejne) albo playlista kampanii
-function sceneMusicEditor(data, scene, save) {
+export function sceneMusicEditor(data, scene, save) {
   scene.tracks = scene.tracks || [];
   const rows = el("div", { class: "scene-tracks" });
   const blank = () => ({ title: "", source: "" });
@@ -292,7 +305,7 @@ function sceneMusicEditor(data, scene, save) {
 }
 
 // Obrazki sceny (mapy, listy, ilustracje do pokazania graczom)
-function sceneImagesEditor(data, scene, save) {
+export function sceneImagesEditor(data, scene, save) {
   scene.images = scene.images || [];
   const box = el("div", { class: "scene-images" });
   const pick = el("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.gif", multiple: true, hidden: true, onchange: async (e) => {
@@ -317,7 +330,7 @@ function sceneImagesEditor(data, scene, save) {
 
 // Okienko nowego hasła: nazwy nie ma w słowniku kampanii - opis, kategoria i zdjęcie od razu.
 // Zwraca hasło (dodane), null (przypnij bez dodawania) albo undefined (anulowano).
-function newEntryDialog(data, value) {
+export function newEntryDialog(data, value) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (result) => { if (!done) { done = true; resolve(result); } };
@@ -366,12 +379,12 @@ function newEntryDialog(data, value) {
   });
 }
 
-function iconButtonText(text, title, onclick, disabled = false) {
+export function iconButtonText(text, title, onclick, disabled = false) {
   return el("button", { class: "btn flat icon", title, onclick, disabled }, text);
 }
 
 // plan.md: tytuł, notatki i kolejność scen - zawsze aktualny stan modelu
-function savePlanFile(data) {
+export function savePlanFile(data) {
   queueSave(`plan:${data.name}`, async () => {
     const r = await api("/api/plan", { name: data.name, title: data.title, body: data.body, version: data.version,
                                        scenes: data.orderChanged ? data.scenes.map((s) => s.id) : null });
@@ -386,7 +399,7 @@ function savePlanFile(data) {
 }
 
 // Plik sceny: wszystkie pola z modelu (zmiany tytułu, treści i haseł nie zastępują się nawzajem)
-function saveSceneFile(data, scene) {
+export function saveSceneFile(data, scene) {
   queueSave(`scene:${data.name}:${scene.id}`, async () => {
     const names = scene.entries.map((e) => e.name);
     const r = await api("/api/scene", { name: data.name, id: scene.id, version: scene.version, title: scene.title,
@@ -403,7 +416,7 @@ function saveSceneFile(data, scene) {
 }
 
 // Zapis po chwili bez pisania; zapisy tego samego pliku idą po kolei (każdy z wersją po poprzednim)
-function queueSave(key, run) {
+export function queueSave(key, run) {
   const old = plans.pending.get(key);
   if (old) clearTimeout(old.timer);
   const entry = { run, timer: setTimeout(() => runSave(key), SAVE_DELAY) };
@@ -411,7 +424,7 @@ function queueSave(key, run) {
   setPlanStatus("Niezapisane zmiany…");
 }
 
-async function runSave(key) {
+export async function runSave(key) {
   const entry = plans.pending.get(key);
   if (!entry) return;
   clearTimeout(entry.timer);
@@ -431,19 +444,19 @@ async function runSave(key) {
   }
 }
 
-async function flushPlan() {
+export async function flushPlan() {
   for (const key of [...plans.pending.keys()]) await runSave(key);
   await Promise.allSettled([...plans.inflight.values()]);
 }
 
-function setPlanStatus(text, error = false) {
+export function setPlanStatus(text, error = false) {
   if (!plans.status) return;
   plans.status.textContent = text;
   plans.status.classList.toggle("error-text", error);
 }
 
 // Plik zmienił się pod edytorem (synchronizacja z innego komputera)
-async function resolvePlanConflict(r, keepMine) {
+export async function resolvePlanConflict(r, keepMine) {
   const answer = await ask("Plan zmienił się na innym komputerze",
     "Ten fragment planu zsynchronizował się z innego komputera, gdy go edytowałeś. Zapisać Twoją wersję (zastąpi tamtą) "
     + "czy wczytać tamtą (Twoja ostatnia zmiana przepadnie)?",
@@ -454,7 +467,7 @@ async function resolvePlanConflict(r, keepMine) {
 
 // --- tryb sesji ---
 
-async function startSessionMode(name) {
+export async function startSessionMode(name) {
   await flushPlan();
   let data;
   try { data = await api(`/api/plan?name=${encodeURIComponent(name)}`); } catch (e) { return toast(e.message); }
@@ -470,7 +483,7 @@ async function startSessionMode(name) {
   watchMusic();
 }
 
-function renderSessionMode() {
+export function renderSessionMode() {
   const data = plans.mode;
   if (!data) return;
   const overlay = $("#session-mode");
@@ -517,43 +530,76 @@ function renderSessionMode() {
         el("figcaption", {}, img.caption)))) : null,
       scene.entries.length ? el("div", { class: "sm-entries" }, ...scene.entries.map((e) => entryCard(data.campaign, e))) : null);
   }
-  overlay.replaceChildren(
-    el("header", { class: "sm-bar" },
+  const name = data.title ? `${data.name} · ${data.title}` : data.name;
+  const bar = el("header", { class: "sm-bar" },
       button("← Wyjdź", exitSessionMode, "btn flat", { title: "Wyjdź z trybu sesji (nagrywanie trwa dalej)" }),
-      el("b", { class: "sm-name" }, data.title ? `${data.name} · ${data.title}` : data.name),
-      el("span", { class: "grow" }),
+      el("b", { class: "sm-name", title: name }, name),
       musicPanel(data.campaign, data.playlists),
-      button("🗺 Mapa", () => { plans.view = plans.view === "map" ? "scene" : "map"; renderSessionMode(); },
-             `btn${plans.view === "map" ? " active" : ""}`, { title: "Mapa kampanii: gdzie jest drużyna, miejsca i ich hasła" }),
-      button("⚔ Walka", () => { plans.view = plans.view === "combat" ? "scene" : "combat"; renderSessionMode(); },
-             `btn${plans.view === "combat" ? " active" : ""}`, { title: "Okno walki: inicjatywa, punkty życia, mapka" }),
-      button("📝 Notatki", () => { plans.notesOpen = !plans.notesOpen; saveNotesOpen(); renderSessionMode(); },
-             `btn${plans.notesOpen ? " active" : ""}`, { title: "Pokaż lub ukryj notatki robocze" }),
+      barButton("🗺", "Mapa", () => { plans.view = plans.view === "map" ? "scene" : "map"; renderSessionMode(); },
+                plans.view === "map", "Mapa kampanii: gdzie jest drużyna, miejsca i ich hasła"),
+      barButton("⚔", "Walka", () => { plans.view = plans.view === "combat" ? "scene" : "combat"; renderSessionMode(); },
+                plans.view === "combat", "Okno walki: inicjatywa, punkty życia, mapka"),
+      barButton("📝", "Notatki", () => { plans.notesOpen = !plans.notesOpen; saveNotesOpen(); renderSessionMode(); },
+                plans.notesOpen, "Pokaż lub ukryj notatki robocze"),
       el("span", { id: "sm-rec-slot" }, sessionRecordingControl(data.name)),
-      button("Zakończ sesję", () => endSession(data.name), "btn destructive")),
+      button("Zakończ sesję", () => endSession(data.name), "btn destructive"));
+  overlay.replaceChildren(bar,
     el("div", { class: "sm-body" }, ...(plans.view === "combat" || plans.view === "map" ? [] : [sizedScenes(list), scenesSplitter(list)]),
        el("div", { class: `sm-center${plans.view === "combat" ? " combat" : ""}${plans.view === "map" ? " map" : ""}` },
           plans.view === "combat" ? combatMain(data) : plans.view === "map" ? sessionMap(data) : main,
           plans.notesOpen ? notesSplitter() : null, plans.notesOpen ? sizedNotes() : null)));
+  watchSessionBar(bar);
+}
+
+// Przycisk paska trybu sesji: ikona + podpis (podpis znika, gdy pasek się nie mieści - fitSessionBar)
+export function barButton(icon, label, onclick, active, title) {
+  return el("button", { class: `btn${active ? " active" : ""}`, title, onclick, "aria-label": label },
+    icon, el("span", { class: "sm-label" }, ` ${label}`));
+}
+
+// Pasek trybu sesji w jednym rzędzie: gdy się nie mieści, najpierw chowa podpisy przycisków (zostają ikony), potem
+// tytuł utworu, a dopiero na końcu zawija się do drugiego rzędu. Zawartość zmienia się sama (muzyka, nagrywanie),
+// więc sprawdzamy po każdej zmianie dzieci i zmianie rozmiaru okna.
+export const BAR_STEPS = ["compact", "no-title", "wrap"];
+
+export function fitSessionBar(bar) {
+  if (!bar.isConnected) return;
+  bar.classList.remove(...BAR_STEPS);
+  for (const step of BAR_STEPS) {
+    if (bar.scrollWidth <= bar.clientWidth) break;
+    bar.classList.add(step);
+  }
+}
+
+export function watchSessionBar(bar) {
+  let pending = false;
+  const fit = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; fitSessionBar(bar); });
+  };
+  new MutationObserver(fit).observe(bar, { childList: true, subtree: true, characterData: true });
+  new ResizeObserver(fit).observe(bar);
+  fit();
 }
 
 // Ruchomy podział lista scen ↔ scena (szerokość listy w pikselach, pamiętana w przeglądarce)
-const SCENES_WIDTH = { min: 140, default: 260 };
+export const SCENES_WIDTH = { min: 140, default: 260 };
 
-function scenesMax() { return Math.max(SCENES_WIDTH.min, Math.min(600, window.innerWidth * 0.6)); }
+export function scenesMax() { return Math.max(SCENES_WIDTH.min, Math.min(600, window.innerWidth * 0.6)); }
 
-function scenesWidth() {
+export function scenesWidth() {
   let value = NaN;
   try { value = parseFloat(localStorage.getItem("sm-scenes-w")); } catch (e) { /* bez pamięci przeglądarki */ }
   return value >= SCENES_WIDTH.min ? Math.min(value, scenesMax()) : SCENES_WIDTH.default;
 }
 
-function sizedScenes(list) {
+export function sizedScenes(list) {
   list.style.width = `${scenesWidth()}px`;
   return list;
 }
 
-function scenesSplitter(list) {
+export function scenesSplitter(list) {
   const handle = el("div", { class: "sm-vsplit", title: "Przeciągnij, żeby zmienić szerokość listy scen" });
   handle.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -580,20 +626,20 @@ function scenesSplitter(list) {
 }
 
 // Ruchomy podział scena/walka ↔ notatki (osobno dla sceny i walki, pamiętany w przeglądarce)
-function notesKey() { return plans.view === "combat" || plans.view === "map" ? "sm-notes-h-walka" : "sm-notes-h"; }
+export function notesKey() { return plans.view === "combat" || plans.view === "map" ? "sm-notes-h-walka" : "sm-notes-h"; }
 
-function notesShare() {
+export function notesShare() {
   let value = NaN;
   try { value = parseFloat(localStorage.getItem(notesKey())); } catch (e) { /* bez pamięci przeglądarki */ }
   return value >= 0.1 && value <= 0.9 ? value : (plans.view === "combat" || plans.view === "map" ? 0.22 : 0.4);
 }
 
-function sizedNotes() {
+export function sizedNotes() {
   plans.notesPanel.style.height = `${notesShare() * 100}%`;
   return plans.notesPanel;
 }
 
-function notesSplitter() {
+export function notesSplitter() {
   const handle = el("div", { class: "sm-split", title: "Przeciągnij, żeby zmienić wysokość notatek" });
   handle.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -620,24 +666,24 @@ function notesSplitter() {
 }
 
 // Okno walki zamiast sceny (pierwsze wejście wczytuje stan walki z planu)
-function combatMain(data) {
+export function combatMain(data) {
   if (fight.view && fight.name === data.name) return fight.view;
   combatView(data).then((view) => { if (view && plans.view === "combat") renderSessionMode(); });
   return el("div", { class: "sm-main hint" }, "Wczytywanie walki…");
 }
 
 // Mapa kampanii w trybie sesji (ten sam widok co w zakładce Kampanie → Mapa, z węższym panelem)
-function sessionMap(data) {
+export function sessionMap(data) {
   if (!data.campaign) return el("div", { class: "sm-main hint" }, "Plan nie ma kampanii.");
   return el("div", { class: "sm-map" }, campaignMapView(data.campaign, { compact: true }));
 }
 
-function saveNotesOpen() {
+export function saveNotesOpen() {
   try { localStorage.setItem("sm-notes-open", plans.notesOpen ? "1" : "0"); } catch (e) { /* bez pamięci przeglądarki */ }
 }
 
 // Muzyka sceny w trakcie gry: przy kilku utworach wybór, który puścić, i szukanie nowego
-function sceneMusicMenu(e, data, scene) {
+export function sceneMusicMenu(e, data, scene) {
   const tracks = sceneTracks(scene);
   if (tracks.length <= 1) return sceneMusic(data, scene, true);
   e.stopPropagation();
@@ -650,7 +696,7 @@ function sceneMusicMenu(e, data, scene) {
   ]);
 }
 
-function searchSceneMusic(data, scene) {
+export function searchSceneMusic(data, scene) {
   musicSearchDialog(async (source, title) => {
     const list = [...sceneTracks(scene), { title: title || "", source }];
     try {
@@ -664,7 +710,7 @@ function searchSceneMusic(data, scene) {
 }
 
 // Scena dodana albo poprawiona w trakcie gry (gracze poszli gdzie indziej niż w planie)
-function improviseScene(data, scene = null) {
+export function improviseScene(data, scene = null) {
   const title = el("input", { type: "text", value: scene ? scene.title : "", placeholder: "np. Nieplanowana wizyta w świątyni" });
   const body = el("textarea", { class: "card-notes", placeholder: "Co tu jest, kto, co gracze mogą znaleźć… (opcjonalnie)" },
                   scene ? scene.body : "");
@@ -698,7 +744,7 @@ function improviseScene(data, scene = null) {
 }
 
 // Hasło sceny: sama nazwa; opis, zdjęcie i karta w dymku (najechanie myszą albo dotknięcie)
-function entryCard(campaign, entry) {
+export function entryCard(campaign, entry) {
   const chip = el("button", { class: `sm-entry${entry.category === "przeciwnicy" ? " enemy" : ""}${entry.known ? "" : " unknown"}` },
     entry.name);
   return attachCardTip(chip, () => {
@@ -710,17 +756,17 @@ function entryCard(campaign, entry) {
   }, { below: true });
 }
 
-function showImage(campaign, entry) {
+export function showImage(campaign, entry) {
   showFullImage(imageSrc(campaign, entry.name, entry.image), entry.name);
 }
 
-function showFullImage(src, caption, parent = $("#session-mode")) {
+export function showFullImage(src, caption, parent = $("#session-mode")) {
   const view = el("div", { class: "image-full", onclick: () => view.remove() },
     el("img", { src, alt: caption || "" }), caption ? el("div", { class: "image-caption" }, caption) : null);
   parent.append(view);
 }
 
-function sessionRecordingControl(name) {
+export function sessionRecordingControl(name) {
   const s = capture.status;
   if (s && s.recording) {
     if (!plans.meter) plans.meter = levelMeter();
@@ -733,7 +779,7 @@ function sessionRecordingControl(name) {
   return button("● Nagrywaj", () => recordPlannedSession(name), "btn", { title: "Nagrywaj tę sesję pod nazwą z planu" });
 }
 
-async function recordPlannedSession(name) {
+export async function recordPlannedSession(name) {
   let form;
   try { form = await api("/api/rec/devices"); } catch (e) { return toast(e.message); }
   if (!form.device) return toast("Nie znaleziono mikrofonu - podłącz go i spróbuj ponownie.");
@@ -744,7 +790,7 @@ async function recordPlannedSession(name) {
   renderSessionMode();
 }
 
-async function exitSessionMode() {
+export async function exitSessionMode() {
   await flushPlan();
   await api("/api/session-mode", { name: null }).catch(() => {});
   clearTimeout(musicView.timer);
@@ -758,7 +804,7 @@ async function exitSessionMode() {
   refresh();
 }
 
-async function endSession(name) {
+export async function endSession(name) {
   const recording = capture.status && capture.status.recording;
   const answer = await ask("Zakończyć sesję?", recording
     ? "Nagrywanie zostanie zatrzymane i przetworzone, a plan zsynchronizuje się z Google Drive."
@@ -775,13 +821,13 @@ async function endSession(name) {
 }
 
 // Licznik nagrywania w trybie sesji bez przerysowania całego ekranu (zachowuje przewinięcie sceny)
-function updateSessionRecording() {
+export function updateSessionRecording() {
   const slot = document.getElementById("sm-rec-slot");
   if (plans.mode && slot) slot.replaceChildren(sessionRecordingControl(plans.mode.name));
 }
 
 // Zakładka „Plan” nagranej sesji
-async function renderPlanTab(d) {
+export async function renderPlanTab(d) {
   let data;
   try { data = await api(`/api/plan?name=${encodeURIComponent(d.name)}`); } catch (e) { return toast(e.message); }
   if (state.current !== d.name || state.tab !== "plan") return;

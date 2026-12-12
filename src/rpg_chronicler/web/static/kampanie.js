@@ -1,13 +1,21 @@
+// importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
+import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
+  providerArgs, showMain, startTask, state, taskButton, toast, updateTaskButtons } from "./app.js";
+import { cardSection, cardTemplateGroup } from "./karty.js";
+import { campaignMapView, showOnMap } from "./mapa.js";
+import { musicGroup } from "./muzyka.js";
+import { flushPlan } from "./plan.js";
+import { player } from "./sesja.js";
+
 // RPG Chronicles - nowe okno, etap 3: zakładka Kampanie (lista, podzakładki Ogólne / Słownik / Przed sesją /
 // Dokumenty, strona hasła z opisem i obrazkiem). Korzysta z funkcji z app.js i sesja.js.
-"use strict";
 
-const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["mapa", "Mapa"], ["muzyka", "Muzyka"],
+export const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["mapa", "Mapa"], ["muzyka", "Muzyka"],
                        ["dokumenty", "Dokumenty"]];
-const PREVIEW_CHARS = 90;
-const NO_DESCRIPTION = "Brak opisu - kliknij, żeby dodać opis albo zdjęcie.";
+export const PREVIEW_CHARS = 90;
+export const NO_DESCRIPTION = "Brak opisu - kliknij, żeby dodać opis albo zdjęcie.";
 
-const camp = {
+export const camp = {
   list: null,            // /api/campaigns
   key: null,             // otwarta kampania
   data: null,            // /api/campaign
@@ -21,7 +29,7 @@ const camp = {
 
 // --- lista kampanii -------------------------------------------------------------------------------------
 
-async function loadCampaignList() {
+export async function loadCampaignList() {
   camp.list = await api("/api/campaigns");
   const item = (c) => {
     const sub = c.ended ? [c.system, `zakończona ${plDate(c.ended)}`]
@@ -35,12 +43,12 @@ async function loadCampaignList() {
     ...(ended.length ? [el("li", { class: "list-group" }, "Zakończone"), ...ended.map(item)] : []));
 }
 
-function plDate(iso) {
+export function plDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 }
 
-function addCampaignMenu(e) {
+export function addCampaignMenu(e) {
   e.stopPropagation();
   popover(e.currentTarget, [
     ...(camp.list.missing.length ? [{ section: "Prefiksy nagrań bez kampanii" }] : []),
@@ -50,7 +58,7 @@ function addCampaignMenu(e) {
   ]);
 }
 
-function newCampaignDialog() {
+export function newCampaignDialog() {
   const input = el("input", { type: "text", placeholder: "np. Warhammer" });
   const error = el("div", { class: "error-text" });
   const run = async () => { if (await createCampaign(input.value, error)) dialog.close(); };
@@ -62,7 +70,7 @@ function newCampaignDialog() {
   input.focus();
 }
 
-async function createCampaign(key, error) {
+export async function createCampaign(key, error) {
   try {
     const r = await api("/api/campaigns", { key });
     await openCampaign(r.key);
@@ -75,7 +83,7 @@ async function createCampaign(key, error) {
 
 // --- otwieranie i odświeżanie -----------------------------------------------------------------------------
 
-async function showCampaign(key, tab) {
+export async function showCampaign(key, tab) {
   if (!(await leaveEntry())) return;
   collectDrafts();
   if (tab) camp.tab = tab;
@@ -83,7 +91,7 @@ async function showCampaign(key, tab) {
   await showMain("kampanie");
 }
 
-async function openCampaign(key) {
+export async function openCampaign(key) {
   if (!(await leaveEntry())) return;
   collectDrafts();
   if (key !== camp.key) { camp.key = key; camp.data = null; camp.expanded.clear(); }
@@ -91,7 +99,7 @@ async function openCampaign(key) {
 }
 
 // Cały widok kampanii od nowa (po zmianie, po zadaniu) - z zachowaniem przewinięcia i niedokończonych wpisów
-async function renderCampaigns() {
+export async function renderCampaigns() {
   const request = ++camp.request;
   let data = null, entryData = null;
   try {
@@ -109,7 +117,7 @@ async function renderCampaigns() {
   drawCampaign();
 }
 
-function drawCampaign() {
+export function drawCampaign() {
   $("#toolbar").hidden = true;
   $("#session-tabs").hidden = true;
   $("#header-right").replaceChildren();
@@ -164,7 +172,7 @@ function drawCampaign() {
 // Pola z data-draft: tekst wpisany, ale jeszcze niezapisany, przeżywa odświeżenie widoku (np. koniec zadania)
 // i przejście na inną zakładkę. data-base to tekst, od którego zaczęto - gdy zapisana wersja się zmieniła,
 // wpis zostaje, a okno ostrzega.
-function collectDrafts() {
+export function collectDrafts() {
   for (const node of document.querySelectorAll("#view [data-draft]")) {
     const id = node.dataset.draft;
     if (node.value === node.dataset.base) camp.drafts.delete(id);
@@ -172,7 +180,7 @@ function collectDrafts() {
   }
 }
 
-function restoreDrafts() {
+export function restoreDrafts() {
   for (const node of document.querySelectorAll("#view [data-draft]")) {
     const draft = camp.drafts.get(node.dataset.draft);
     if (!draft || draft.value === node.value) continue;
@@ -182,7 +190,7 @@ function restoreDrafts() {
   }
 }
 
-function draftField(node, id, base) {
+export function draftField(node, id, base) {
   node.value = base;
   node.dataset.draft = `${camp.key}/${id}`;
   node.dataset.base = base;
@@ -190,9 +198,9 @@ function draftField(node, id, base) {
 }
 
 // Po udanym zapisie pole nie jest już szkicem
-function draftSaved(node) { node.dataset.base = node.value; }
+export function draftSaved(node) { node.dataset.base = node.value; }
 
-async function changeCampaign(what, body, message) {
+export async function changeCampaign(what, body, message) {
   try {
     await api("/api/campaign", { key: camp.key, what, ...body });
     if (message) toast(message);
@@ -201,20 +209,20 @@ async function changeCampaign(what, body, message) {
   } catch (e) { toast(e.message); return false; }
 }
 
-function campaignTask(label, title, args, cls = "btn flat", tooltip = "") {
+export function campaignTask(label, title, args, cls = "btn flat", tooltip = "") {
   return taskButton(label, title, [...args, ...providerArgs()], cls, tooltip);
 }
 
-function groupBox(title, description, rows, side) {
+export function groupBox(title, description, rows, side) {
   return el("div", { class: "group" },
     el("div", { class: "section-head" }, el("h3", {}, title), side),
     description ? el("div", { class: "desc" }, description) : null, rows);
 }
 
-function openFile(path) { api("/api/open", { path }).catch((e) => toast(e.message)); }
+export function openFile(path) { api("/api/open", { path }).catch((e) => toast(e.message)); }
 
 // Jednowierszowe pole z „Zapisz” (aktywnym dopiero po zmianie)
-function textRow(label, hint, id, value, save) {
+export function textRow(label, hint, id, value, save) {
   const input = draftField(el("input", { type: "text" }), id, value);
   const run = async () => { const base = input.dataset.base; draftSaved(input); if (!(await save(input.value))) input.dataset.base = base; };
   const saveButton = button("Zapisz", run, "btn", { disabled: true });
@@ -224,7 +232,7 @@ function textRow(label, hint, id, value, save) {
 }
 
 // Pole „Dodaj…”: po dodaniu czyści się
-function addRow(placeholder, id, add) {
+export function addRow(placeholder, id, add) {
   const input = draftField(el("input", { type: "text", class: "grow", placeholder }), id, "");
   const run = async () => {
     const value = input.value.trim();
@@ -238,7 +246,7 @@ function addRow(placeholder, id, add) {
 
 // --- Ogólne ------------------------------------------------------------------------------------------------
 
-function generalGroup() {
+export function generalGroup() {
   const c = camp.data;
   const context = draftField(el("textarea"), "context", c.context);
   const save = button("Zapisz opis", async () => {
@@ -260,7 +268,7 @@ function generalGroup() {
        el("div", { class: "hint" }, "gdzie toczy się akcja, główny wątek, ton"), context, el("div", { class: "actions" }, save))]);
 }
 
-function memoryGroup() {
+export function memoryGroup() {
   const c = camp.data;
   const shown = c.proposal || c.state;
   let description;
@@ -302,7 +310,7 @@ function memoryGroup() {
                  "AI przeczyta wszystkie kroniki tej kampanii i opisze jej obecny stan"));
 }
 
-function webhookGroup() {
+export function webhookGroup() {
   const c = camp.data;
   const input = el("input", { type: "password", autocomplete: "off",
     placeholder: c.webhook ? "ustawiony - wklej nowy, żeby zmienić" : "https://discord.com/api/webhooks/…" });
@@ -328,12 +336,12 @@ function webhookGroup() {
 
 // --- zakończenie kampanii ------------------------------------------------------------------------------------
 
-function endedNotice() {
+export function endedNotice() {
   return el("div", { class: "notice" }, `Kampania zakończona ${plDate(camp.data.ended)}. Jej sesje, kroniki, encyklopedia i dzienniki `
     + "są w archiwum (foldery „archiwum” na komputerze i na Google Drive). Opis, słownik i przygotowania zostały.");
 }
 
-function endGroup() {
+export function endGroup() {
   const c = camp.data;
   if (c.ended) {
     return groupBox("Zakończona kampania", "Wznowienie przywraca z archiwum pliki kampanii (sesje wracają na listę) - "
@@ -354,7 +362,7 @@ function endGroup() {
 
 // --- Słownik --------------------------------------------------------------------------------------------------
 
-function proposalsGroup() {
+export function proposalsGroup() {
   const c = camp.data, p = c.proposals;
   const askAI = campaignTask("Uzupełnij z kronik", `Słownik kampanii ${c.key}`, ["glossary", c.key], p.count ? "btn flat" : "btn suggested",
                              "AI przejrzy wszystkie kroniki tej kampanii i zaproponuje nowe nazwy");
@@ -394,7 +402,7 @@ function proposalsGroup() {
               button("Dodaj zaznaczone", () => resolve(true), "btn suggested"))], askAI);
 }
 
-function descriptionsGroup() {
+export function descriptionsGroup() {
   const c = camp.data;
   return groupBox("Opisy haseł", "Krótki opis postaci, BN-ów, miejsc i przedmiotów ze słownika poniżej - najedź na nazwę, żeby go zobaczyć, "
     + `kliknij, żeby edytować i dodać zdjęcie. Opisane: ${c.described} z ${c.names_count}.`, null,
@@ -402,24 +410,24 @@ function descriptionsGroup() {
       "AI opisze nazwy bez opisu na podstawie kronik (te same opisy co w encyklopedii); opisów wpisanych ręcznie nie zmienia") : null);
 }
 
-function imageUrl(name, version, proposal = false) {
+export function imageUrl(name, version, proposal = false) {
   const params = new URLSearchParams({ key: camp.key, name, v: version, t: TOKEN });
   if (proposal) params.set("proposal", "1");
   return `/api/image?${params}`;
 }
 
-function shortText(text) {
+export function shortText(text) {
   text = text.replace(/\s+/g, " ").trim();
   return text.length <= PREVIEW_CHARS ? text : text.slice(0, PREVIEW_CHARS - 1).trimEnd() + "…";
 }
 
-function removeButton(title, onclick) {
+export function removeButton(title, onclick) {
   return el("button", { class: "btn flat icon", title, html: ICONS.trash,
                         onclick: (e) => { e.stopPropagation(); hideTip(); onclick(); } });
 }
 
 // Wiersz hasła: miniatura, podgląd opisu, dymek; kliknięcie (albo Enter) otwiera stronę hasła
-function entryRow(x, remove, extra) {
+export function entryRow(x, remove, extra) {
   const row = el("div", { class: "row link entry", tabindex: 0, role: "button",
     onclick: () => openEntry(x.name),
     onkeydown: (e) => { if (e.key === "Enter" && e.target === row) openEntry(x.name); } },
@@ -430,7 +438,7 @@ function entryRow(x, remove, extra) {
   return row;
 }
 
-function charactersGroup() {
+export function charactersGroup() {
   const c = camp.data;
   const rows = el("div", { class: "rows" }, c.characters.map((x) => {
     const player = draftField(el("input", { type: "text", class: "short", placeholder: "gracz (opcjonalnie)", title: "Gracz" }), `player/${x.name}`, x.player);
@@ -450,7 +458,7 @@ function charactersGroup() {
 }
 
 // Usunięcie nazwy kasuje też jej opis (przy zapisie kampanii), więc opisane hasła - z pytaniem
-async function confirmRemove(name, remove) {
+export async function confirmRemove(name, remove) {
   const all = [...camp.data.characters, ...camp.data.categories.flatMap((g) => g.names)];
   const item = all.find((x) => x.name === name);
   if (item && item.description) {
@@ -460,7 +468,7 @@ async function confirmRemove(name, remove) {
   remove();
 }
 
-function namesGroup(category) {
+export function namesGroup(category) {
   const rows = el("div", { class: "rows" }, addRow("Dodaj (kilka nazw oddziel przecinkami)", `add/${category.key}`, (value) => {
     camp.expanded.add(category.key);
     return changeCampaign("add_names", { category: category.key, value });
@@ -480,10 +488,10 @@ function namesGroup(category) {
 
 // --- dymek z opisem i zdjęciem ----------------------------------------------------------------------------------
 
-let tipTimer = null;
-function hideTip() { clearTimeout(tipTimer); for (const node of document.querySelectorAll(".tip")) node.remove(); }
+export let tipTimer = null;
+export function hideTip() { clearTimeout(tipTimer); for (const node of document.querySelectorAll(".tip")) node.remove(); }
 
-function attachTip(row, x) {
+export function attachTip(row, x) {
   row.addEventListener("mouseenter", () => {
     hideTip();
     tipTimer = setTimeout(() => {
@@ -503,7 +511,7 @@ document.addEventListener("scroll", hideTip, true);
 
 // --- strona hasła ------------------------------------------------------------------------------------------------
 
-async function openEntry(name) {
+export async function openEntry(name) {
   hideTip();
   if (!(await leaveEntry())) return;
   collectDrafts();
@@ -513,7 +521,7 @@ async function openEntry(name) {
 }
 
 // Zapisuje opis przed opuszczeniem strony; false = nie udało się zapisać (zostajemy, żeby tekst nie przepadł)
-async function saveEntry() {
+export async function saveEntry() {
   const text = $("#entry-text");
   if (!camp.entry || !text || text.value.trim() === text.dataset.base.trim()) return true;
   try {
@@ -524,7 +532,7 @@ async function saveEntry() {
   } catch (e) { toast(e.message); return false; }
 }
 
-async function leaveEntry() {
+export async function leaveEntry() {
   if (!camp.entry) return true;
   await flushPlan();   // karta hasła zapisuje się w tej samej kolejce co plany
   if (!(await saveEntry()) && !(await confirmDiscard("Nie udało się zapisać opisu hasła."))) return false;
@@ -535,7 +543,7 @@ async function leaveEntry() {
   return true;
 }
 
-function entryPage() {
+export function entryPage() {
   const x = camp.entryData;
   const text = draftField(el("textarea", { id: "entry-text" }), `entry/${x.name}`, x.description);
   text.style.minHeight = "160px";
@@ -582,7 +590,7 @@ function entryPage() {
 }
 
 // „Na mapie”: punkty map kampanii z przypiętym hasłem (puste, gdy nie ma)
-function entryPlaces(name) {
+export function entryPlaces(name) {
   const box = el("div");
   api(`/api/map/places?${new URLSearchParams({ key: camp.key, entry: name })}`).then((places) => {
     if (!places.length) return;
@@ -598,7 +606,7 @@ function entryPlaces(name) {
   return box;
 }
 
-function fileBase64(file) {
+export function fileBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
@@ -607,7 +615,7 @@ function fileBase64(file) {
   });
 }
 
-function imageDialog(x) {
+export function imageDialog(x) {
   const hints = el("textarea", { placeholder: "np. rude włosy, blizna na policzku, w deszczu, nocą" });
   hints.value = x.hints;
   const run = async () => {
@@ -625,7 +633,7 @@ function imageDialog(x) {
 
 // --- Przed sesją -------------------------------------------------------------------------------------------------
 
-function prepGroup() {
+export function prepGroup() {
   const c = camp.data;
   // Bez kronik nie ma z czego pisać: przycisk zostaje nieaktywny (bez data-task, które włącza go po zadaniu)
   const write = (label, title, args, done, tooltip) => c.has_chronicles
@@ -658,7 +666,7 @@ function prepGroup() {
     + "(otwarte wątki, obietnice, niewykorzystane tropy, BN-i). Pisze je AI z kronik.", rows);
 }
 
-function askGroup() {
+export function askGroup() {
   const c = camp.data;
   const input = draftField(el("input", { type: "text", class: "grow", disabled: !c.has_chronicles,
     placeholder: c.has_chronicles ? "Twoje pytanie" : "Najpierw potrzebna jest kronika" }), "ask", "");
@@ -683,7 +691,7 @@ function askGroup() {
     + "z kronik i stanu kampanii i wskaże sesje.", rows);
 }
 
-async function openSessionChronicle(name) {
+export async function openSessionChronicle(name) {
   state.tab = "kronika";
   state.mode = "kronika";
   await showMain("sesje");
@@ -692,12 +700,12 @@ async function openSessionChronicle(name) {
 
 // --- Dokumenty -----------------------------------------------------------------------------------------------------
 
-function documentRow(title, file, status, build) {
+export function documentRow(title, file, status, build) {
   return el("div", { class: "row" }, el("div", { class: "label" }, title, el("div", { class: "hint" }, status)),
     file.path ? button("Otwórz PDF", () => openFile(file.path), "btn flat") : null, build);
 }
 
-function encyclopediaGroup() {
+export function encyclopediaGroup() {
   const c = camp.data, e = c.encyclopedia;
   return groupBox("Encyklopedia kampanii", "PDF dla graczy: oś czasu sesji, stan kampanii oraz postacie, miejsca i przedmioty z opisami (AI) i listą "
     + "sesji, w których się pojawiły. Leży obok kronik, więc trafia też na Drive.",
@@ -706,7 +714,7 @@ function encyclopediaGroup() {
                    "AI przeczyta kroniki tej kampanii i opisze hasła (kilka minut)"))));
 }
 
-function diariesGroup() {
+export function diariesGroup() {
   const c = camp.data;
   return groupBox("Dzienniki postaci", "PDF dla gracza: wydarzenia kampanii opowiedziane przez jego postać, wpis po każdej sesji (AI, z kronik). "
     + "Odświeżenie po nowej sesji dopisuje tylko nowe wpisy.",
