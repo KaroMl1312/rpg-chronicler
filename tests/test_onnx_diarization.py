@@ -178,15 +178,64 @@ def test_engine_option_and_default():
     assert parser.parse_args(["run", "--glosy", "onnx"]).engine == "onnx"
 
 
-def test_runner_uses_chosen_engine(monkeypatch):
-    for module in ("faster_whisper", "torch", "torchaudio", "torchcodec.decoders", "onnxruntime"):
+BLOCKED = {"torch", "torchaudio", "torchcodec", "pyannote"}
+
+
+class BlockTorch:
+    """Importy PyTorcha i pyannote kończą się błędem - ścieżka ONNX ma działać bez nich."""
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] in BLOCKED:
+            raise ImportError(f"zablokowane w teście: {name}")
+
+
+@pytest.fixture
+def without_torch(monkeypatch):
+    for module in ("faster_whisper", "onnxruntime"):
         pytest.importorskip(module)
-    from rpg_chronicler.transcription import runner
-    monkeypatch.setattr(engine, "Models", lambda threads: "modele")
-    monkeypatch.setattr(engine, "diarize", lambda models, audio, report, threshold: (models, len(audio), threshold))
-    import torch
-    monkeypatch.setattr(runner, "load_waveform", lambda path: torch.zeros(1, 160))
-    assert runner.load_diarizer("onnx")("sesja.m4a", "sesja", 0.65) == ("modele", 160, 0.65)
+    import sys
+
+    def ours(name):
+        return name.split(".")[0] in BLOCKED or name.startswith("rpg_chronicler.transcription")
+    saved = {n: m for n, m in sys.modules.items() if ours(n)}
+    for name in saved:
+        del sys.modules[name]
+    monkeypatch.setattr(sys, "meta_path", [BlockTorch(), *sys.meta_path])
+    yield
+    # moduły wczytane bez torcha nie mogą zostać dla kolejnych testów (inne klasy wyjątków)
+    for name in [n for n in sys.modules if ours(n)]:
+        del sys.modules[name]
+    sys.modules.update(saved)
+    if "rpg_chronicler.transcription" in saved:
+        import rpg_chronicler
+        rpg_chronicler.transcription = saved["rpg_chronicler.transcription"]
+
+
+def test_onnx_engine_works_without_torch(without_torch, monkeypatch):
+    from rpg_chronicler.transcription import onnx_diarization, runner, voiceprints
+    calls = []
+
+    class Models:
+        def __init__(self, threads):
+            pass
+
+        def embed_whole(self, audio):
+            calls.append(len(audio))
+            return np.ones(4)
+    monkeypatch.setattr(onnx_diarization, "Models", Models)
+    monkeypatch.setattr(onnx_diarization, "load_audio", lambda path: np.zeros(16000 * 30, dtype=np.float32))
+    monkeypatch.setattr(onnx_diarization, "diarize", lambda models, audio, report, threshold: (len(audio), threshold))
+    diarize_session = runner.load_diarizer("onnx")
+    assert diarize_session("sesja.m4a", "sesja", 0.65) == (16000 * 30, 0.65)
+    # odciski głosu tym samym modelem, fragmenty z jednego wczytania nagrania
+    assert list(diarize_session.embedder("sesja.m4a", 1.5, 4.0)) == [1, 1, 1, 1]
+    assert calls == [40000]
+    assert voiceprints.load_embedding_model("onnx") is not None
+
+
+def test_runner_uses_chosen_engine(monkeypatch):
+    for module in ("faster_whisper", "torch", "torchaudio", "torchcodec.decoders"):
+        pytest.importorskip(module)
+    from rpg_chronicler.transcription import audio, runner
 
     class Pipeline:
         params = {"segmentation": {"min_duration_off": 0.0}, "clustering": {"threshold": runner.DIARIZATION_THRESHOLD}}
@@ -198,7 +247,7 @@ def test_runner_uses_chosen_engine(monkeypatch):
             self.params = params
     pipeline = Pipeline()
     monkeypatch.setattr(runner, "load_diarization", lambda: pipeline)
-    monkeypatch.setattr(runner, "load_for_diarization", lambda path: path)
+    monkeypatch.setattr(audio, "load_for_diarization", lambda path: path)
     monkeypatch.setattr(runner, "diarize", lambda pipeline, audio, name: (pipeline.params["clustering"]["threshold"],
                                                                          audio, name))
     diarize_session = runner.load_diarizer("pyannote")

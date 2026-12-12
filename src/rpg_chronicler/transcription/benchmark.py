@@ -2,7 +2,6 @@
 import os
 import time
 
-import torch
 from faster_whisper import decode_audio
 
 from ..config import WHISPER_CPU_THREADS
@@ -38,6 +37,7 @@ def run_benchmark(audio_path: str, seconds: int, *, threads: list[int], vad: boo
             started = time.perf_counter()
             turns = onnx_diarization.diarize(models, audio)
         else:
+            import torch
             pipeline = load_diarization(model_name)
             started = time.perf_counter()
             turns = diarize(pipeline, {"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": SAMPLE_RATE})

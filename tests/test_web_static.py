@@ -40,5 +40,6 @@ def test_index_laduje_wszystkie_moduly():
 
 def test_generator_pomija_napisy_komentarze_i_pola():
     used = static_imports.used_names('a.foo; b?.bar; f(...baz); // qux\n"quux"; `${corge} grault`; /* garply */')
+    assert "$" not in used and "$" in static_imports.used_names("$('#x')")
     assert {"a", "b", "f", "baz", "corge", "grault"} <= used
     assert not {"foo", "bar", "qux", "quux", "garply"} & used

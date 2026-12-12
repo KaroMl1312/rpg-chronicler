@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.031 – 2026-12-12
+
+- **Imiona na poczekaniu** (zakładka „Kampanie” → „Przed sesją”): AI przygotowuje imiona postaci, nazwy miejscowości i karczm w stylu Twojej kampanii, każde z krótką podpowiedzią (np. „praczka, plotkarka”). Nie potrzebuje kronik - wystarczy opis kampanii. Listę możesz przejrzeć i usunąć z niej nazwy, które nie pasują.
+- W trybie sesji przycisk „🎲 Imię” nad notatkami: dotknij nazwy, a trafi do notatek z sesji (i zniknie z puli, żeby się nie powtórzyła). „📖” od razu dodaje ją do słownika kampanii z opisem, a „🎲 Losuj” wskazuje losową.
+- Rozpoznawanie głosów silnikiem „onnx” (Ustawienia → Rozpoznawanie głosów) działa teraz w całości bez PyTorcha - także odczyt nagrania i odciski głosu do rozpoznawania graczy. Rozpoznawanie graczy po głosie daje takie same wyniki jak dotąd.
+
 ## 1.030 – 2026-12-12
 
 - Pasek trybu sesji mieści się w jednym rzędzie także przy grającej muzyce i nagrywaniu: gdy brakuje miejsca, przyciski „Mapa”, „Walka” i „Notatki” pokazują same ikony, potem znika tytuł utworu, a długa nazwa sesji skraca się (pełna w dymku). Do drugiego rzędu pasek przechodzi dopiero w bardzo wąskim oknie.

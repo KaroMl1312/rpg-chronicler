@@ -1,6 +1,8 @@
 import json
 import math
 
+import pytest
+
 from rpg_chronicler import cli, voices
 from rpg_chronicler.campaigns import Campaign
 from rpg_chronicler.session import list_sessions
@@ -101,3 +103,22 @@ def test_cli_voices_without_audio_does_nothing(workspace, capsys):
     workspace.add_transcript("Zakon_1", "[SPEAKER_00] [0.00s -> 1.00s] x\n")
     assert cli.main(["voices", "--no-suggest"]) == 0
     assert "Brak sesji do przetworzenia" in capsys.readouterr().out
+
+
+def test_voiceprint_is_weighted_mean_of_longest_utterances():
+    np = pytest.importorskip("numpy")
+    from rpg_chronicler.transcript import Segment, Transcript
+    from rpg_chronicler.transcription import voiceprints
+    transcript = Transcript(segments=[
+        Segment(0, 10, "długo", "SPEAKER_00"), Segment(10, 11, "krótko", "SPEAKER_00"),
+        Segment(11, 21, "też długo", "SPEAKER_00"), Segment(21, 24, "mało mowy", "SPEAKER_01")])
+    crops = []
+
+    def embedder(path, start, end):
+        crops.append((start, end))
+        return np.array([1.0, 0.0]) if start == 0 else np.array([0.0, 1.0])
+    result = voiceprints.compute_voiceprints(embedder, "nagranie.m4a", transcript)
+    assert set(result) == {"SPEAKER_00"}  # SPEAKER_01 ma za mało mowy, wypowiedź < 2 s pominięta
+    assert sorted(crops) == [(0, 10), (11, 21)]
+    assert result["SPEAKER_00"].vector == pytest.approx((2 ** -0.5, 2 ** -0.5))
+    assert result["SPEAKER_00"].seconds == 20

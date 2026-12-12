@@ -22,6 +22,7 @@ from urllib.parse import quote
 import pytest
 
 from rpg_chronicler import campaigns, cards, config, maps, music, session_plans
+from rpg_chronicler.campaign_tools import names
 from rpg_chronicler.campaigns import Campaign
 from rpg_chronicler.web.server import App, start_server
 
@@ -75,6 +76,7 @@ def data(workspace, monkeypatch):
     created = maps.create("Zakon", "Okolica")
     maps.set_image("Zakon", created.id, "okolica.png", png())
     maps.add_pin("Zakon", created.id, "Lublin", 0.5, 0.5, ["Lublin"], "Miasto.")
+    names.merge("Zakon", {"postacie": [("Hilda Brenner", "praczka"), ("Witold Zięba", "przewoźnik")]}, set())
     return workspace
 
 
@@ -209,6 +211,10 @@ async def steps(b: Browser, url: str) -> list[str]:
     await b.click("🔍")
     await b.wait_for("dialog[open]", 5)
     await b.run("document.querySelector('dialog[open]').close()")
+    await b.click("🎲 Imię")                                    # imię na poczekaniu → notatki z sesji
+    await b.wait_for(".name-dialog .name-use", 5)
+    await b.click("Hilda Brenner", ".name-use")
+    assert "Hilda Brenner (praczka)" in await b.run("document.querySelector('.sm-notes textarea').value")
     await b.click("Mapa")
     await b.wait_for("#session-mode .map-pin, #session-mode .map-board", 5)
     await b.click("Walka")

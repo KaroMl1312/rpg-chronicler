@@ -21,7 +21,6 @@ from ..config import (
 from ..session import Session
 from ..transcript import Segment, Transcript, save_transcript
 from ..voices import save_voiceprints, voices_path
-from .audio import load_for_diarization, load_waveform
 from .compare import fit_hotwords, uses_previous_text
 from .merge import Turn, assign_speakers
 from .onnx_models import ModelDownloadError
@@ -77,15 +76,18 @@ def load_diarizer(engine: str = DIARIZATION_ENGINE):
     """Funkcja (ścieżka nagrania, nazwa sesji, próg) -> wypowiedzi mówców, z załadowanym modelem wybranego silnika."""
     if engine == "onnx":
         from . import onnx_diarization
+        from .voiceprints import onnx_embedder
         models = onnx_diarization.Models(WHISPER_CPU_THREADS)
 
         def diarize_onnx(audio_path: str, session_name: str | None = None,
                          threshold: float = DIARIZATION_THRESHOLD) -> list[Turn]:
             def report(step: str, done: int, total: int) -> None:
                 progress.report(f"rozpoznawanie głosów: {step}", session_name, done, total)
-            return onnx_diarization.diarize(models, load_waveform(audio_path)[0].numpy(), report, threshold)
+            return onnx_diarization.diarize(models, onnx_diarization.load_audio(audio_path), report, threshold)
+        diarize_onnx.embedder = onnx_embedder(models)  # odciski głosu tym samym modelem, bez PyTorcha
         return diarize_onnx
 
+    from .audio import load_for_diarization
     pipeline = load_diarization()
 
     def diarize_pyannote(audio_path: str, session_name: str | None = None,
@@ -171,7 +173,7 @@ def transcribe_sessions(sessions: list[Session], engine: str = DIARIZATION_ENGIN
     whisper_model = load_whisper()
 
     processed_any = False
-    embedding_model = None
+    embedding_model = getattr(diarize_session, "embedder", None)
     for session in pending:
         filename = os.path.basename(session.audio_path)
         print(f"\n[PRZETWARZANIE] {filename}...")
@@ -229,7 +231,7 @@ def transcribe_sessions(sessions: list[Session], engine: str = DIARIZATION_ENGIN
         try:
             from .voiceprints import compute_voiceprints, load_embedding_model
             if embedding_model is None:
-                embedding_model = load_embedding_model()
+                embedding_model = load_embedding_model(engine)
             voiceprints = compute_voiceprints(embedding_model, session.audio_path, transcript, session.name)
             save_voiceprints(voices_path(session), voiceprints)
             print(f"[SUKCES] Odciski głosu {len(voiceprints)} mówców zapisane.")

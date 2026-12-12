@@ -1,5 +1,5 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, api, ask, button, el, popover, refresh, tagInput, toast } from "./app.js";
+import { api, ask, button, el, popover, refresh, tagInput, toast } from "./app.js";
 import { groupBox } from "./kampanie.js";
 import { flushPlan, iconButtonText, queueSave } from "./plan.js";
 import { current } from "./walka.js";

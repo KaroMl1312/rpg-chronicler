@@ -99,6 +99,17 @@ class Models:
         statistics = np.concatenate([mean, np.sqrt(np.maximum(variance, 0))])
         return self.weight @ statistics + self.bias - self.mean
 
+    def embed_whole(self, audio: np.ndarray) -> np.ndarray:
+        """Odcisk głosu całego fragmentu nagrania (jak pyannote `Inference(window="whole")`)."""
+        frames = self.frames(fbank(audio)[None])[0]
+        return self.embed(frames, np.ones(frames.shape[1], dtype=np.float32))
+
+
+def load_audio(audio_path: str) -> np.ndarray:
+    """Całe nagranie jako mono 16 kHz (float32) - bez PyTorcha (PyAV, z którego korzysta faster-whisper)."""
+    from faster_whisper.audio import decode_audio
+    return decode_audio(audio_path, sampling_rate=SAMPLE_RATE)
+
 
 # --- grupowanie odcisków ---
 

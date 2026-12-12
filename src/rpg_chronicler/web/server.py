@@ -100,6 +100,8 @@ class App:
             ("POST", "/api/campaign/forget"): lambda q, b: campaign_api.forget_answer(
                 b["key"], b["question"], b["asked"]),
             ("POST", "/api/campaign/remove-webhook"): lambda q, b: campaign_api.remove_webhook(b["key"]),
+            ("GET", "/api/names"): lambda q, b: campaign_api.name_pool(q["key"]),
+            ("POST", "/api/names/take"): lambda q, b: campaign_api.take_name(b["key"], b["category"], b["name"]),
             ("GET", "/api/entry"): lambda q, b: campaign_api.entry(q["key"], q["name"]),
             ("POST", "/api/entry/upload"): lambda q, b: campaign_api.upload_image(
                 b["key"], b["name"], b["filename"], b["data"]),

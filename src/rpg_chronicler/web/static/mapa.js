@@ -1,5 +1,5 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, TOKEN, api, ask, button, el, openDialog, popover, toast } from "./app.js";
+import { TOKEN, api, ask, button, el, openDialog, popover, toast } from "./app.js";
 import { fileBase64 } from "./kampanie.js";
 import { entryCard, newEntryDialog } from "./plan.js";
 

@@ -8,7 +8,7 @@ from ..version import VERSION
 from .audio import cmd_benchmark, cmd_filter, cmd_record, cmd_silence, cmd_trim, cmd_voices
 from .campaigns import KEEP_CHOICES, cmd_glossary, cmd_memory, cmd_sync_campaigns
 from .chronicles import (cmd_ask, cmd_backfill, cmd_brief, cmd_describe, cmd_diary, cmd_discord, cmd_discord_test,
-                         cmd_encyclopedia, cmd_gm_notes, cmd_ideas, cmd_image, cmd_pdf, cmd_quotes, cmd_recap,
+                         cmd_encyclopedia, cmd_gm_notes, cmd_ideas, cmd_image, cmd_names, cmd_pdf, cmd_quotes, cmd_recap,
                          cmd_revise, cmd_search)
 from .sessions import (cmd_add_session, cmd_archive, cmd_check, cmd_delete, cmd_drive_folders, cmd_end_campaign,
                        cmd_fix_loops, cmd_migrate, cmd_run, cmd_speakers, cmd_stats,
@@ -225,6 +225,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("campaign", metavar="KAMPANIA", help="klucz kampanii, np. Warhammer")
     provider_arg(p)
     p.set_defaults(func=cmd_ideas)
+
+    p = sub.add_parser("names", help="imiona na poczekaniu: AI dopisuje nazwy postaci i miejsc do puli kampanii")
+    p.add_argument("campaign", metavar="KAMPANIA", help="klucz kampanii, np. Warhammer")
+    p.add_argument("--ile", dest="count", type=int, default=10, metavar="N",
+                   help="ile nowych nazw w każdej kategorii (domyślnie 10)")
+    provider_arg(p)
+    p.set_defaults(func=cmd_names)
 
     p = sub.add_parser("gm-notes", help="notatki MG przed sesją: otwarte wątki, obietnice, tropy, BN-i (MD + PDF)")
     p.add_argument("campaign", metavar="KAMPANIA", help="klucz kampanii, np. Warhammer")

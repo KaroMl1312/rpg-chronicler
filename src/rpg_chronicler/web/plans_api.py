@@ -11,7 +11,7 @@ from ..session import list_sessions
 from .api import notes_html
 
 HEAVY_COMMANDS = {"run", "transcribe", "summarize", "speakers", "voices", "brief", "quotes", "glossary", "memory",
-                  "revise", "encyclopedia", "describe", "recap", "ideas", "gm-notes", "ask", "image", "diary", "backfill"}
+                  "revise", "encyclopedia", "describe", "recap", "ideas", "names", "gm-notes", "ask", "image", "diary", "backfill"}
 session_mode = {"name": None}     # trwający tryb sesji (blokuje ciężkie zadania)
 IMAGE_LIMIT = 15 * 1024 * 1024     # bajtów obrazka sceny wczytywanego z okna
 

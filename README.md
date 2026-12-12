@@ -11,13 +11,14 @@ Transkrypcja działa lokalnie na procesorze (bez karty graficznej): [faster-whis
 - **Karty postaci, BN-ów, przeciwników i potworów:** pola z własnego szablonu kampanii, umiejętności, zdolności, broń z modyfikatorem obrażeń, tabela ataków potwora.
 - **Muzyka:** playlisty kampanii i utwory przypięte do scen (pliki albo linki) z wyszukiwaniem.
 - **„Poprzednio w kampanii…”** do przeczytania na głos, pomysły na następną sesję i notatki MG z przebiegu kampanii.
+- **Imiona na poczekaniu:** AI przygotowuje imiona BN-ów i nazwy miejsc w stylu kampanii, a w trakcie gry bierzesz je jednym dotknięciem.
 - **Kampania:** słownik nazw z opisami i obrazkami (także generowanymi przez AI), pamięć kampanii (stan świata po ostatniej sesji), encyklopedia, dzienniki postaci, „Zapytaj kronikarza”.
 - **Synchronizacja przygotowań** między komputerami przez Google Drive, z rozstrzyganiem konfliktów.
 
 **Przy stole**
 - **Tryb sesji** na cały ekran, wygodny na tablecie: sceny, karty, zdjęcia, scena dodana w locie, gdy gracze pójdą gdzie indziej.
 - **Okno walki:** inicjatywa i rundy, punkty życia, stany, tury potworów, losowanie ataków, mapka bitewna z rysowaniem i znacznikami, log walki do notatek.
-- **Notatki** w trakcie gry z czasem nagrania i **muzyka** w tle (mpv, sam dźwięk).
+- **Notatki** w trakcie gry z czasem nagrania i imionami z puli, **muzyka** w tle (mpv, sam dźwięk) z czasem utworu i zapętleniem.
 - **Nagrywanie sesji** z mikrofonu, z wskaźnikiem głośności, filtrem i odpornością na awarie.
 
 **Po sesji**

@@ -700,3 +700,16 @@ body.in-session #app { visibility: hidden; }
 .map-pin-item-name { font-weight: 600; }
 .map-toolbar .btn.active { background: var(--accent); color: var(--accent-text); }
 .map-back { align-self: flex-start; }
+
+/* imiona na poczekaniu (imiona.js) */
+.name-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.name-pool ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.name-pool li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
+.name-dialog .switcher { margin: 10px 0; flex-wrap: wrap; }
+.name-list { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; min-width: min(520px, 80vw); }
+.name-row { display: flex; align-items: center; gap: 6px; border-radius: 8px; }
+.name-row.picked .name-use { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--selected); }
+.name-use { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 48px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.name-use:hover { border-color: var(--accent); }
+.name-row .btn.icon { min-width: 44px; min-height: 44px; font-size: 18px; }

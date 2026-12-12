@@ -13,7 +13,7 @@ import tomllib
 from dataclasses import replace
 
 from .. import campaigns, cards, chronicle, envfile, notes, session_plans
-from ..campaign_tools import ask, diary, encyclopedia, glossary, images, memory, prep
+from ..campaign_tools import ask, diary, encyclopedia, glossary, images, memory, names, prep
 from ..campaigns import GLOSSARY_CATEGORIES, IMAGE_EXTENSIONS, Campaign, campaign_key, image_path
 from ..session import list_sessions
 from .api import markdown_html
@@ -125,6 +125,22 @@ def _document(path: str) -> dict:
     return {"path": path if exists else "", "name": os.path.basename(path), "date": _file_date(path) if exists else ""}
 
 
+def name_pool(key: str) -> dict:
+    """Imiona na poczekaniu kampanii; uszkodzony plik = pusta pula z komunikatem (zakładka nadal się otwiera)."""
+    _campaign(key)
+    try:
+        return names.view(key)
+    except names.NamesError as e:
+        return {"version": "", "count": 0, "categories": [], "error": str(e)}
+
+
+def take_name(key: str, category: str, name: str) -> dict:
+    """Nazwa użyta w grze (albo odrzucona) znika z puli; zwraca ją i pulę po zmianie."""
+    _campaign(key)
+    taken, note = names.take(key, category, name)
+    return {"name": taken, "note": note, "pool": names.view(key)}
+
+
 def detail(key: str) -> dict:
     campaign = _campaign(key)
     sessions = list_sessions()
@@ -152,6 +168,7 @@ def detail(key: str) -> dict:
         "recap": {"title": f"{prep.RECAP_TITLE}…", "status": _prep_status(recap, key, sessions), "text": recap_text},
         "ideas": {"title": prep.IDEAS_TITLE, "status": _prep_status(ideas, key, sessions), "count": prep.IDEAS_COUNT,
                   "html": markdown_html(ideas_text) if ideas_text else ""},
+        "names": name_pool(key),
         "gm_notes": {"status": _prep_status(prep.gm_notes_path(key), key, sessions),
                      **_document(prep.gm_notes_pdf_path(key))},
         "history": [{"question": a.question, "html": markdown_html(a.answer), "sessions": a.sessions,

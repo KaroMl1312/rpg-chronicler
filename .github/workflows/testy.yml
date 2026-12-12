@@ -54,4 +54,4 @@ jobs:
           pip install --no-deps -e .
 
       - name: Testy
-        run: pytest
+        run: pytest -rs   # -rs: powody pominiętych testów (np. brak Chrome)

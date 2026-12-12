@@ -1,5 +1,5 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, api, ask, button, confirmDiscard, el, openDialog, toast } from "./app.js";
+import { api, ask, button, confirmDiscard, el, openDialog, toast } from "./app.js";
 import { current } from "./walka.js";
 
 // RPG Chronicles - okno „Prompty AI”: podgląd i edycja promptów (zmiany lokalnie, domyślne zostają w programie).

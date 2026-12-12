@@ -1,6 +1,7 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
 import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
   providerArgs, showMain, startTask, state, taskButton, toast, updateTaskButtons } from "./app.js";
+import { namePoolButton, namePoolList, namePoolStatus } from "./imiona.js";
 import { cardSection, cardTemplateGroup } from "./karty.js";
 import { campaignMapView, showOnMap } from "./mapa.js";
 import { musicGroup } from "./muzyka.js";
@@ -658,12 +659,13 @@ export function prepGroup() {
     block(c.ideas.title, c.ideas.status, [write(c.ideas.html ? "Nowe pomysły" : "Wymyśl", `Pomysły na sesję ${c.key}`, ["ideas", c.key], c.ideas.html,
       c.ideas.html ? "AI zaproponuje nowe pomysły (inne niż obecne)" : `AI zaproponuje ${c.ideas.count} pomysłów na wydarzenia najbliższej sesji`)],
       c.ideas.html ? el("div", { class: "chronicle", html: c.ideas.html }) : null, "ideas"),
+    block("Imiona na poczekaniu", namePoolStatus(c.names), [namePoolButton(c)], namePoolList(c), "names"),
     block("Notatki MG", c.gm_notes.status, [
       c.gm_notes.path ? button("Otwórz PDF", () => openFile(c.gm_notes.path), "btn flat", { title: "Tylko dla MG - nie trafia na Discord" }) : null,
       write(c.gm_notes.path ? "Odśwież" : "Utwórz", `Notatki MG ${c.key}`, ["gm-notes", c.key], c.gm_notes.path, "AI przejrzy wszystkie kroniki i stan kampanii")],
       null, "gm-notes"));
-  return groupBox("Przed sesją", "Na początek kolejnej sesji: tekst do przeczytania graczom na głos, pomysły na wydarzenia i ściągawka dla MG "
-    + "(otwarte wątki, obietnice, niewykorzystane tropy, BN-i). Pisze je AI z kronik.", rows);
+  return groupBox("Przed sesją", "Na początek kolejnej sesji: tekst do przeczytania graczom na głos, pomysły na wydarzenia, imiona na poczekaniu "
+    + "i ściągawka dla MG (otwarte wątki, obietnice, niewykorzystane tropy, BN-i). Pisze je AI z kronik.", rows);
 }
 
 export function askGroup() {

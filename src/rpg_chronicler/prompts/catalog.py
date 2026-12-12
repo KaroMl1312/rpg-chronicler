@@ -34,6 +34,9 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
               "Tekst do przeczytania na głos na początku sesji. Przed promptem AI dostaje ostatnią kronikę."),
     "session_ideas": ("Przed sesją", "Pomysły na następną sesję",
                       "Pomysły na wydarzenia dla MG. Przed promptem AI dostaje ostatnią kronikę."),
+    "names": ("Przed sesją", "Imiona na poczekaniu",
+              "Pula imion postaci i nazw miejsc do użycia w trakcie gry. AI dostaje opis kampanii i słownik "
+              "(styl nazw), bez kronik."),
     "gm_notes": ("Przed sesją", "Notatki MG",
                  "Otwarte wątki, obietnice, tropy i BN-i do przypomnienia. " + CHRONICLES),
     "ask": ("Przed sesją", "Zapytaj kronikarza",
@@ -69,7 +72,7 @@ FIELDS: dict[str, str] = {
     "previous_state": "poprzedni stan kampanii",
     "state": "stan kampanii (pamięć kampanii)",
     "session_name": "nazwę sesji",
-    "count": "liczbę pomysłów",
+    "count": "liczbę pomysłów (albo nazw w kategorii)",
     "previous": "poprzednie pomysły (żeby się nie powtarzały)",
     "question": "Twoje pytanie",
     "character": "imię postaci",
@@ -81,6 +84,8 @@ FIELDS: dict[str, str] = {
     "description": "opis hasła",
     "style": "styl obrazków kampanii",
     "user_hints": "Twoje wskazówki do obrazka",
+    "categories": "potrzebne kategorie nazw i ich liczbę",
+    "existing": "nazwy już przygotowane (żeby się nie powtarzały)",
 }
 
 

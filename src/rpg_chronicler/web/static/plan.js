@@ -1,6 +1,7 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
 import { $, ICONS, TOKEN, api, ask, button, el, iconButton, openDialog, popover, refresh,
   renderList, state, toast } from "./app.js";
+import { nameDialog } from "./imiona.js";
 import { fileBase64, showCampaign } from "./kampanie.js";
 import { attachCardTip, cardDetails, hasCardDetails, hideCardTips } from "./karty.js";
 import { campaignMapView } from "./mapa.js";
@@ -190,8 +191,10 @@ export function sessionNotesPanel(data) {
     area.focus();
     area.dispatchEvent(new Event("input"));
   }, "btn flat", { title: "Wstaw czas nagrania - łatwiej potem znaleźć ten moment w nagraniu" });
+  const nameButton = button("🎲 Imię", () => nameDialog(data, area), "btn flat",
+                            { title: "Imię albo nazwa miejsca z puli przygotowanej przed sesją - trafi do notatek" });
   return el("aside", { class: "sm-notes" },
-    el("div", { class: "sm-notes-head" }, el("b", {}, "Notatki"), el("span", { class: "grow" }), stamp), area);
+    el("div", { class: "sm-notes-head" }, el("b", {}, "Notatki"), el("span", { class: "grow" }), nameButton, stamp), area);
 }
 
 export function sceneCard(data, scene, index, rerender) {
@@ -330,13 +333,16 @@ export function sceneImagesEditor(data, scene, save) {
 
 // Okienko nowego hasła: nazwy nie ma w słowniku kampanii - opis, kategoria i zdjęcie od razu.
 // Zwraca hasło (dodane), null (przypnij bez dodawania) albo undefined (anulowano).
-export function newEntryDialog(data, value) {
+// preset: {category, description, noPin} - wypełnione pola (imię na poczekaniu); noPin chowa „Przypnij bez dodawania”
+export function newEntryDialog(data, value, preset = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (result) => { if (!done) { done = true; resolve(result); } };
     const name = el("input", { type: "text", value });
     const category = el("select", {}, ...(data.categories || []).map((c) => el("option", { value: c.key }, c.label)));
-    const description = el("textarea", { class: "card-notes", placeholder: "Kim jest, jak wygląda, co wie… (opcjonalnie)" });
+    const description = el("textarea", { class: "card-notes", placeholder: "Kim jest, jak wygląda, co wie… (opcjonalnie)" },
+                           preset.description || "");
+    if (preset.category) category.value = preset.category;
     let photo = null;
     const preview = el("div", { class: "new-entry-photo" });
     const pick = el("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp", hidden: true, onchange: (e) => {
@@ -373,7 +379,7 @@ export function newEntryDialog(data, value) {
          button("Wybierz zdjęcie…", () => pick.click(), "btn")),
       error,
     ], { footer: [button("Anuluj", () => { dialog.close(); finish(undefined); }),
-                  button("Przypnij bez dodawania", () => { dialog.close(); finish(null); }), add],
+                  preset.noPin ? null : button("Przypnij bez dodawania", () => { dialog.close(); finish(null); }), add],
          onclose: () => finish(undefined) });
     name.focus();
   });

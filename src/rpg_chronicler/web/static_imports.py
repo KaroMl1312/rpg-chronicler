@@ -39,7 +39,8 @@ def _code_only(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
     text = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
     text = re.sub(r"(?<![:\\])//[^\n]*", " ", text)
-    return text.replace("...", " ")   # „...nazwa” to użycie nazwy, nie dostęp do pola
+    # „...nazwa” to użycie nazwy, nie dostęp do pola; „${” w szablonie napisu to nie nazwa „$”
+    return text.replace("...", " ").replace("${", " {")
 
 
 def used_names(text: str) -> set[str]:

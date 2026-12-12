@@ -1,6 +1,6 @@
 """Rozpoznawanie mówców po głosie: odciski głosu sesji, profile głosów kampanii i dopasowanie.
 
-Odcisk głosu (wektor z modelu pyannote/wespeaker) liczy `transcription/voiceprints.py` i zapisuje
+Odcisk głosu (wektor z modelu wespeaker ResNet34-LM, przez pyannote albo onnxruntime) liczy `transcription/voiceprints.py` i zapisuje
 w `<sesja>.glosy.json` obok transkrypcji. Ten moduł (tylko biblioteka standardowa, używa go też GUI)
 buduje profile z sesji tej samej kampanii, które mają nazwanych mówców, i podpowiada imiona.
 

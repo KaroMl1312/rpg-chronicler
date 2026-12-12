@@ -139,6 +139,25 @@ def cmd_ideas(args):
     print(f"[SUKCES] Zapisano w: {prep.ideas_path(campaign.key)}\n\n{text}\n")
 
 
+def cmd_names(args):
+    """Imiona na poczekaniu: AI dopisuje nazwy postaci i miejsc do puli kampanii (bez kronik - z opisu i słownika)."""
+    from ..campaign_tools import names
+    from ..campaigns import campaign_for
+    from ..llm import LLMError, get_client
+
+    campaign = campaign_for(f"{args.campaign}_")
+    progress.report("imiona na poczekaniu", campaign.key)
+    try:
+        added = names.generate(get_client(args.provider), campaign, args.count)
+    except (LLMError, names.NamesError) as e:
+        raise SessionNotFound(f"Nie udało się przygotować imion: {e}")
+    pool, _version = names.load(campaign.key)
+    print(f"[SUKCES] Dopisano {added} nazw - w puli jest {sum(len(v) for v in pool.values())} ({names.path(campaign.key)}).")
+    for category, (label, _glossary, _what) in names.CATEGORIES.items():
+        if pool[category]:
+            print(f"\n{label}:\n" + "\n".join(f"- {n}" + (f" - {note}" if note else "") for n, note in pool[category]))
+
+
 def cmd_gm_notes(args):
     from ..campaign_tools import prep
     from ..campaigns import campaign_for
