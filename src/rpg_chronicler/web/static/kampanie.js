@@ -678,7 +678,7 @@ export function askGroup() {
     const question = input.value.trim();
     if (!question || state.running) return;
     input.value = "";
-    startTask(`Pytanie do kronikarza (${c.key})`, ["ask", c.key, ...providerArgs(), "--", question]);
+    startTask(`Pytanie do kronikarza (${c.key})`, ["ask", ...providerArgs(), c.key, "--", question]);
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
   const askButton = c.has_chronicles ? button("Zapytaj", send, "btn suggested", { "data-task": true, disabled: state.running })

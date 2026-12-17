@@ -241,7 +241,7 @@ export function reviseDialog() {
     const instruction = text.value.trim();
     if (!instruction) return toast("Napisz, co poprawić");
     dialog.close();
-    startTask(`Poprawka kroniki ${d.name}`, ["revise", d.name, ...providerArgs(), "--", instruction]);
+    startTask(`Poprawka kroniki ${d.name}`, ["revise", ...providerArgs(), d.name, "--", instruction]);
   };
   const dialog = openDialog("Popraw kronikę", [
     el("div", { class: "field" }, el("div", { class: "hint" },

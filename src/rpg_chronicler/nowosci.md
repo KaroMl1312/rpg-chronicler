@@ -4,6 +4,7 @@
 
 - Nowa podzakładka **Kampanie → Głosy**: lista głosów, z których okno podpowiada mówców nowych sesji, z liczbą sesji i minut mowy. Jeśli głos zapisał się pod imieniem gracza albo z literówką, zmień jego nazwę na postać - głosy się połączą i podpowiedzi będą od razu właściwe. Niepotrzebny głos możesz przestać podpowiadać (da się go przywrócić), a „Rozdziel” cofa zmiany nazw. Nagrane sesje zostają bez zmian.
 - Kroniki są pisane luźniej, bardziej jak opowieść niż raport: walki i wędrówki (lochy, labirynty, podróże) opisują ogólny przebieg i ważne momenty zamiast każdej rundy, ataku czy skrętu korytarza. Kluczowe wydarzenia, imiona, miejsca i łupy zostają. Zmiana dotyczy nowych kronik (i tych pisanych od nowa).
+- Poprawione: „Popraw kronikę” i „Zapytaj kronikarza” w oknie kończyły się błędem (kod 2) zamiast wysłać polecenie do AI.
 
 ## 1.031 – 2026-12-12
 
