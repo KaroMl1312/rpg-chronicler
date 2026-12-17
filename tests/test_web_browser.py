@@ -21,9 +21,11 @@ from urllib.parse import quote
 
 import pytest
 
-from rpg_chronicler import campaigns, cards, config, maps, music, session_plans
+from rpg_chronicler import campaigns, cards, config, maps, music, session_plans, voices
 from rpg_chronicler.campaign_tools import names
 from rpg_chronicler.campaigns import Campaign
+from rpg_chronicler.session import Session
+from rpg_chronicler.transcript import save_speaker_mapping
 from rpg_chronicler.web.server import App, start_server
 
 websockets = pytest.importorskip("websockets")
@@ -76,6 +78,11 @@ def data(workspace, monkeypatch):
     created = maps.create("Zakon", "Okolica")
     maps.set_image("Zakon", created.id, "okolica.png", png())
     maps.add_pin("Zakon", created.id, "Lublin", 0.5, 0.5, ["Lublin"], "Miasto.")
+    session = Session(SESSION)
+    save_speaker_mapping(session.txt_path, {"SPEAKER_00": "MG", "SPEAKER_01": "Karol"})
+    voices.save_voiceprints(voices.voices_path(session), {"SPEAKER_00": voices.Voiceprint((1.0, 0.0), 30),
+                                                          "SPEAKER_01": voices.Voiceprint((0.0, 1.0), 20)})
+    voices.rename_profile("Zakon", "Karol", "Jan Kowalski")
     names.merge("Zakon", {"postacie": [("Hilda Brenner", "praczka"), ("Witold Zięba", "przewoźnik")]}, set())
     return workspace
 
@@ -199,7 +206,7 @@ async def steps(b: Browser, url: str) -> list[str]:
     await visit(f"&s={SESSION}&tab=mowcy")
     for dialog in ("szukaj", "notatki", "ustawienia", "nowosci", "statystyki", "uzupelnij", "prompty", "plan"):
         await visit(f"&s={SESSION}&okno={dialog}", "dialog[open]")
-    for tab in ("ogolne", "slownik", "przed-sesja", "mapa", "muzyka", "dokumenty"):
+    for tab in ("ogolne", "slownik", "przed-sesja", "glosy", "mapa", "muzyka", "dokumenty"):
         await visit(f"&kampania=Zakon&ktab={tab}")
     await b.wait_for(".map-board, .map-screen, .side-list", 5)
     await visit(f"&kampania=Zakon&ktab=slownik&haslo={quote('Bandyta')}")

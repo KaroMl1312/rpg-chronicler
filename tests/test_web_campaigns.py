@@ -4,10 +4,12 @@ import threading
 
 import pytest
 
-from rpg_chronicler import campaigns, config
+from rpg_chronicler import campaigns, config, voices
 from rpg_chronicler.campaign_tools import ask, glossary, images, memory
 from rpg_chronicler.campaign_tools.ask import Answer
 from rpg_chronicler.campaigns import Campaign
+from rpg_chronicler.session import Session
+from rpg_chronicler.transcript import save_speaker_mapping
 from rpg_chronicler.web import campaign_api
 from rpg_chronicler.web.__main__ import closing_handler
 from rpg_chronicler.web.server import App, start_server
@@ -117,6 +119,22 @@ def test_forget_answer_by_content(zakon):
     assert "<img" not in campaign_api.detail("Zakon")["history"][1]["html"]
     campaign_api.forget_answer("Zakon", "Stare?", "1")
     assert [a.question for a in ask.load_history("Zakon")] == ["Nowe?"]
+
+
+def test_voice_profiles_list_and_actions(zakon):
+    zakon.add_transcript("Zakon_261015", "[SPEAKER_00] [0.00s -> 1.00s] x\n")
+    session = Session("Zakon_261015")
+    save_speaker_mapping(session.txt_path, {"SPEAKER_00": "MG", "SPEAKER_01": "Ola"})
+    voices.save_voiceprints(voices.voices_path(session), {"SPEAKER_00": voices.Voiceprint((1.0, 0.0), 30),
+                                                          "SPEAKER_01": voices.Voiceprint((0.0, 1.0), 20)})
+    data = campaign_api.voice_profiles("Zakon")
+    assert [p["name"] for p in data["profiles"]] == ["MG", "Ola"] and data["names"] == ["MG", "Jan", "Ola"]
+    data = campaign_api.voice_action("Zakon", "rename", "Ola", "Jan")
+    assert [(p["name"], p["sources"]) for p in data["profiles"]] == [("Jan", ["Ola"]), ("MG", [])]
+    data = campaign_api.voice_action("Zakon", "hide", "MG")
+    assert [p["name"] for p in data["profiles"] if p["hidden"]] == ["MG"]
+    with pytest.raises(ValueError):
+        campaign_api.voice_action("Zakon", "zle", "MG")
 
 
 def test_entry_images(zakon):

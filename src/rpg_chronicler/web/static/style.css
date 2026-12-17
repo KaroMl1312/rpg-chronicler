@@ -713,3 +713,6 @@ body.in-session #app { visibility: hidden; }
   border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .name-use:hover { border-color: var(--accent); }
 .name-row .btn.icon { min-width: 44px; min-height: 44px; font-size: 18px; }
+
+/* Kampanie → Głosy */
+.row.voice.muted .name { opacity: 0.6; }

@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.032 – 2026-12-17
+
+- Nowa podzakładka **Kampanie → Głosy**: lista głosów, z których okno podpowiada mówców nowych sesji, z liczbą sesji i minut mowy. Jeśli głos zapisał się pod imieniem gracza albo z literówką, zmień jego nazwę na postać - głosy się połączą i podpowiedzi będą od razu właściwe. Niepotrzebny głos możesz przestać podpowiadać (da się go przywrócić), a „Rozdziel” cofa zmiany nazw. Nagrane sesje zostają bez zmian.
+- Kroniki są pisane luźniej, bardziej jak opowieść niż raport: walki i wędrówki (lochy, labirynty, podróże) opisują ogólny przebieg i ważne momenty zamiast każdej rundy, ataku czy skrętu korytarza. Kluczowe wydarzenia, imiona, miejsca i łupy zostają. Zmiana dotyczy nowych kronik (i tych pisanych od nowa).
+
 ## 1.031 – 2026-12-12
 
 - **Imiona na poczekaniu** (zakładka „Kampanie” → „Przed sesją”): AI przygotowuje imiona postaci, nazwy miejscowości i karczm w stylu Twojej kampanii, każde z krótką podpowiedzią (np. „praczka, plotkarka”). Nie potrzebuje kronik - wystarczy opis kampanii. Listę możesz przejrzeć i usunąć z niej nazwy, które nie pasują.

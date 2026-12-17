@@ -72,6 +72,42 @@ def test_profiles_from_named_sessions_of_same_campaign(workspace):
     assert [s.name for s in voices.learning_candidates(CAMPAIGN)] == []  # nazwane mają już odciski
 
 
+def test_profile_rename_merge_hide_and_restore(workspace):
+    for name, label in (("Warhammer_261001", "Karol"), ("Warhammer_261015", "Krzysztof"), ("Warhammer_261022", "Kroll")):
+        workspace.add_transcript(name, "[SPEAKER_00] [0.00s -> 1.00s] x\n")
+    sessions = {s.name: s for s in list_sessions()}
+    for name, label in (("Warhammer_261001", "Karol"), ("Warhammer_261015", "Krzysztof"), ("Warhammer_261022", "Kroll")):
+        voices.save_voiceprints(voices.voices_path(sessions[name]), {"SPEAKER_00": vp(1, 0, seconds=30)})
+        save_speaker_mapping(sessions[name].txt_path, {"SPEAKER_00": label})
+    names = lambda: {p["name"]: p for p in voices.profile_list(CAMPAIGN)}
+    assert set(names()) == {"Karol", "Krzysztof", "Kroll"}
+    assert names()["Krzysztof"]["character"] and not names()["Karol"]["character"]
+
+    voices.rename_profile("Warhammer", "Karol", "krzysztof")          # imię gracza -> postać, głosy się łączą
+    voices.rename_profile("Warhammer", "Kroll", "Karol")
+    voices.rename_profile("Warhammer", "Karol", "Krzysztof")          # łańcuch: Kroll -> Karol -> Krzysztof
+    merged = names()["Krzysztof"]
+    assert list(names()) == ["Krzysztof"] and len(merged["sessions"]) == 3 and merged["seconds"] == 90
+    assert sorted(merged["sources"]) == ["Karol", "Kroll"]
+    assert list(voices.campaign_profiles(CAMPAIGN)) == ["Krzysztof"]
+    assert "Krzysztof" in voices.overrides_path("Warhammer").read_text(encoding="utf-8")
+
+    voices.set_hidden("Warhammer", "Krzysztof", True)                 # nie podpowiadamy, ale lista go pokazuje
+    assert voices.campaign_profiles(CAMPAIGN) == {} and names()["Krzysztof"]["hidden"]
+    voices.set_hidden("Warhammer", "krzysztof", False)
+    voices.restore_names("Warhammer", "Krzysztof")
+    assert set(names()) == {"Karol", "Krzysztof", "Kroll"}
+    with pytest.raises(voices.VoicesError):
+        voices.rename_profile("Warhammer", "Karol", " ")
+
+
+def test_broken_overrides_file_is_ignored(workspace):
+    voices.overrides_path("Warhammer").parent.mkdir(parents=True)
+    voices.overrides_path("Warhammer").write_text("nazwy = [", encoding="utf-8")
+    overrides, _ = voices.load_overrides("Warhammer")
+    assert overrides.renames == {} and overrides.hidden == []
+
+
 def test_learning_candidates_need_audio_names_and_no_voiceprints(workspace):
     workspace.add_audio("Warhammer_261001")
     workspace.add_transcript("Warhammer_261001", "[SPEAKER_00] [0.00s -> 1.00s] x\n")

@@ -102,6 +102,9 @@ class App:
             ("POST", "/api/campaign/remove-webhook"): lambda q, b: campaign_api.remove_webhook(b["key"]),
             ("GET", "/api/names"): lambda q, b: campaign_api.name_pool(q["key"]),
             ("POST", "/api/names/take"): lambda q, b: campaign_api.take_name(b["key"], b["category"], b["name"]),
+            ("GET", "/api/voices"): lambda q, b: campaign_api.voice_profiles(q["key"]),
+            ("POST", "/api/voices"): lambda q, b: campaign_api.voice_action(
+                b["key"], b["action"], b["name"], str(b.get("new_name", ""))),
             ("GET", "/api/entry"): lambda q, b: campaign_api.entry(q["key"], q["name"]),
             ("POST", "/api/entry/upload"): lambda q, b: campaign_api.upload_image(
                 b["key"], b["name"], b["filename"], b["data"]),

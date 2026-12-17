@@ -12,7 +12,7 @@ import threading
 import tomllib
 from dataclasses import replace
 
-from .. import campaigns, cards, chronicle, envfile, notes, session_plans
+from .. import campaigns, cards, chronicle, envfile, notes, session_plans, voices
 from ..campaign_tools import ask, diary, encyclopedia, glossary, images, memory, names, prep
 from ..campaigns import GLOSSARY_CATEGORIES, IMAGE_EXTENSIONS, Campaign, campaign_key, image_path
 from ..session import list_sessions
@@ -139,6 +139,29 @@ def take_name(key: str, category: str, name: str) -> dict:
     _campaign(key)
     taken, note = names.take(key, category, name)
     return {"name": taken, "note": note, "pool": names.view(key)}
+
+
+def voice_profiles(key: str) -> dict:
+    """Profile głosów kampanii (zakładka „Głosy”) i nazwy do wyboru przy zmianie nazwy."""
+    campaign = _campaign(key)
+    profiles = voices.profile_list(campaign)
+    names = [voices.GAME_MASTER, *campaign.player_characters]
+    names += [p["name"] for p in profiles if p["name"].casefold() not in {n.casefold() for n in names}]
+    return {"profiles": profiles, "names": names, "file": str(voices.overrides_path(key))}
+
+
+def voice_action(key: str, action: str, name: str, new_name: str = "") -> dict:
+    """Zmiana nazwy profilu, cofnięcie zmian nazw, pominięcie albo przywrócenie; zwraca listę po zmianie."""
+    _campaign(key)
+    if action == "rename":
+        voices.rename_profile(key, name, new_name)
+    elif action == "restore":
+        voices.restore_names(key, name)
+    elif action in ("hide", "show"):
+        voices.set_hidden(key, name, action == "hide")
+    else:
+        raise ValueError(f"Nieznana zmiana głosów: {action}")
+    return voice_profiles(key)
 
 
 def detail(key: str) -> dict:

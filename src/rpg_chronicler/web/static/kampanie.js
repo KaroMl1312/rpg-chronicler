@@ -1,6 +1,7 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
 import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
   providerArgs, showMain, startTask, state, taskButton, toast, updateTaskButtons } from "./app.js";
+import { voicesGroup } from "./glosy.js";
 import { namePoolButton, namePoolList, namePoolStatus } from "./imiona.js";
 import { cardSection, cardTemplateGroup } from "./karty.js";
 import { campaignMapView, showOnMap } from "./mapa.js";
@@ -11,7 +12,7 @@ import { player } from "./sesja.js";
 // RPG Chronicles - nowe okno, etap 3: zakładka Kampanie (lista, podzakładki Ogólne / Słownik / Przed sesją /
 // Dokumenty, strona hasła z opisem i obrazkiem). Korzysta z funkcji z app.js i sesja.js.
 
-export const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["mapa", "Mapa"], ["muzyka", "Muzyka"],
+export const CAMPAIGN_TABS = [["ogolne", "Ogólne"], ["slownik", "Słownik"], ["przed-sesja", "Przed sesją"], ["glosy", "Głosy"], ["mapa", "Mapa"], ["muzyka", "Muzyka"],
                        ["dokumenty", "Dokumenty"]];
 export const PREVIEW_CHARS = 90;
 export const NO_DESCRIPTION = "Brak opisu - kliknij, żeby dodać opis albo zdjęcie.";
@@ -160,6 +161,7 @@ export function drawCampaign() {
   else if (camp.tab === "slownik") {
     page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
   } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
+  else if (camp.tab === "glosy") page.append(voicesGroup(camp.key));
   else if (camp.tab === "muzyka") page.append(musicGroup(camp.key));
   else if (camp.tab === "mapa") { page.classList.add("map-page"); page.append(campaignMapView(camp.key)); }
   else page.append(encyclopediaGroup(), diariesGroup());
