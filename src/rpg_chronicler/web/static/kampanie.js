@@ -1,6 +1,6 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
-  providerArgs, showMain, startTask, state, taskButton, toast, updateTaskButtons } from "./app.js";
+import { $, AI_OFF_TEXT, ICONS, TOKEN, aiOn, api, ask, button, confirmDiscard, el, loadSession,
+  openDialog, popover, providerArgs, showMain, startTask, state, taskButton, toast, updateTaskButtons } from "./app.js";
 import { voicesGroup } from "./glosy.js";
 import { namePoolButton, namePoolList, namePoolStatus } from "./imiona.js";
 import { cardSection, cardTemplateGroup } from "./karty.js";
@@ -159,8 +159,8 @@ export function drawCampaign() {
                     endGroup()].filter(Boolean));
   }
   else if (camp.tab === "slownik") {
-    page.append(proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup));
-  } else if (camp.tab === "przed-sesja") page.append(prepGroup(), askGroup());
+    page.append(...[proposalsGroup(), descriptionsGroup(), charactersGroup(), ...c.categories.map(namesGroup)].filter(Boolean));
+  } else if (camp.tab === "przed-sesja") page.append(...[prepGroup(), askGroup()].filter(Boolean));
   else if (camp.tab === "glosy") page.append(voicesGroup(camp.key));
   else if (camp.tab === "muzyka") page.append(musicGroup(camp.key));
   else if (camp.tab === "mapa") { page.classList.add("map-page"); page.append(campaignMapView(camp.key)); }
@@ -260,7 +260,7 @@ export function generalGroup() {
   context.addEventListener("input", () => { save.disabled = context.value.trim() === context.dataset.base.trim(); });
   const rows = el("div", { class: "rows" },
     textRow("System RPG", "styl i słownictwo kroniki", "system", c.system, (value) => changeCampaign("system", { value }, "Zapisano system")),
-    textRow("Styl obrazków AI", "po angielsku, np. „grimdark fantasy, ink and watercolor”; pusty - AI zaproponuje przy "
+    aiOn() && textRow("Styl obrazków AI", "po angielsku, np. „grimdark fantasy, ink and watercolor”; pusty - AI zaproponuje przy "
             + "pierwszym obrazku. Bez nazwisk artystów i nazw wydawców.", "image_style", c.image_style,
             (value) => changeCampaign("image_style", { value }, "Zapisano styl obrazków")),
     textRow("Próg rozdzielania głosów", "przy transkrypcji nowych sesji; puste = domyślny 0,70. Niższy (np. 0,65) "
@@ -309,8 +309,8 @@ export function memoryGroup() {
   }
   return groupBox("Pamięć kampanii" + (c.proposal ? " - nowa propozycja AI" : ""), description,
     el("div", {}, text, actions),
-    campaignTask("Zbuduj z kronik", `Stan kampanii ${c.key}`, ["memory", c.key, "--rebuild"], shown ? "btn flat" : "btn suggested",
-                 "AI przeczyta wszystkie kroniki tej kampanii i opisze jej obecny stan"));
+    aiOn() ? campaignTask("Zbuduj z kronik", `Stan kampanii ${c.key}`, ["memory", c.key, "--rebuild"], shown ? "btn flat" : "btn suggested",
+                          "AI przeczyta wszystkie kroniki tej kampanii i opisze jej obecny stan") : null);
 }
 
 export function webhookGroup() {
@@ -367,7 +367,8 @@ export function endGroup() {
 
 export function proposalsGroup() {
   const c = camp.data, p = c.proposals;
-  const askAI = campaignTask("Uzupełnij z kronik", `Słownik kampanii ${c.key}`, ["glossary", c.key], p.count ? "btn flat" : "btn suggested",
+  if (!aiOn() && !p.count) return null;   // „AI OFF”: zostają tylko propozycje zapisane wcześniej
+  const askAI = aiOn() && campaignTask("Uzupełnij z kronik", `Słownik kampanii ${c.key}`, ["glossary", c.key], p.count ? "btn flat" : "btn suggested",
                              "AI przejrzy wszystkie kroniki tej kampanii i zaproponuje nowe nazwy");
   if (!p.count) {
     return groupBox("Propozycje AI", "AI przejrzy kroniki tej kampanii i zaproponuje postacie, miejsca, przedmioty i inne nazwy. "
@@ -409,7 +410,7 @@ export function descriptionsGroup() {
   const c = camp.data;
   return groupBox("Opisy haseł", "Krótki opis postaci, BN-ów, miejsc i przedmiotów ze słownika poniżej - najedź na nazwę, żeby go zobaczyć, "
     + `kliknij, żeby edytować i dodać zdjęcie. Opisane: ${c.described} z ${c.names_count}.`, null,
-    c.described < c.names_count ? campaignTask("Uzupełnij z kronik", `Opisy haseł kampanii ${c.key}`, ["describe", c.key], "btn flat",
+    aiOn() && c.described < c.names_count ? campaignTask("Uzupełnij z kronik", `Opisy haseł kampanii ${c.key}`, ["describe", c.key], "btn flat",
       "AI opisze nazwy bez opisu na podstawie kronik (te same opisy co w encyklopedii); opisów wpisanych ręcznie nie zmienia") : null);
 }
 
@@ -568,12 +569,12 @@ export function entryPage() {
     picture = [el("div", { class: "hint" }, "Propozycja AI - jeszcze nie zapisana"),
       el("img", { class: "entry-image", src: imageUrl(x.name, x.proposal, true), alt: x.name, title: x.proposal_prompt || null }),
       el("div", { class: "actions center" }, button("Zachowaj", () => image("keep"), "btn suggested"),
-         x.can_generate ? generate("Spróbuj ponownie…", "btn") : null, button("Odrzuć", () => image("discard"), "btn flat"))];
+         x.can_generate && aiOn() ? generate("Spróbuj ponownie…", "btn") : null, button("Odrzuć", () => image("discard"), "btn flat"))];
   } else {
     picture = [x.image ? el("img", { class: "entry-image", src: imageUrl(x.name, x.image), alt: x.name }) : null,
       el("div", { class: "actions center" }, pick,
          button(x.image ? "Zmień zdjęcie…" : "Dodaj zdjęcie…", () => pick.click(), "btn", { title: "JPG, PNG albo WebP - kopia trafi do folderu kampanii (i na Drive)" }),
-         x.can_generate ? generate("Wygeneruj obrazek (AI)…", "btn") : null,
+         x.can_generate && aiOn() ? generate("Wygeneruj obrazek (AI)…", "btn") : null,
          x.image ? button("Usuń zdjęcie", async () => {
            const answer = await ask("Usunąć zdjęcie?", `Zdjęcie hasła „${x.name}” zostanie usunięte z folderu kampanii.`,
                                     [["cancel", "Anuluj"], ["remove", "Usuń", "destructive"]]);
@@ -639,7 +640,7 @@ export function imageDialog(x) {
 export function prepGroup() {
   const c = camp.data;
   // Bez kronik nie ma z czego pisać: przycisk zostaje nieaktywny (bez data-task, które włącza go po zadaniu)
-  const write = (label, title, args, done, tooltip) => c.has_chronicles
+  const write = (label, title, args, done, tooltip) => !aiOn() ? null : c.has_chronicles
     ? campaignTask(label, title, args, done ? "btn flat" : "btn suggested", tooltip)
     : button(label, () => {}, "btn", { disabled: true, title: "Najpierw potrzebna jest kronika" });
   const block = (title, status, buttons, content, id) => {
@@ -661,17 +662,19 @@ export function prepGroup() {
     block(c.ideas.title, c.ideas.status, [write(c.ideas.html ? "Nowe pomysły" : "Wymyśl", `Pomysły na sesję ${c.key}`, ["ideas", c.key], c.ideas.html,
       c.ideas.html ? "AI zaproponuje nowe pomysły (inne niż obecne)" : `AI zaproponuje ${c.ideas.count} pomysłów na wydarzenia najbliższej sesji`)],
       c.ideas.html ? el("div", { class: "chronicle", html: c.ideas.html }) : null, "ideas"),
-    block("Imiona na poczekaniu", namePoolStatus(c.names), [namePoolButton(c)], namePoolList(c), "names"),
+    block("Imiona na poczekaniu", namePoolStatus(c.names), [aiOn() ? namePoolButton(c) : null], namePoolList(c), "names"),
     block("Notatki MG", c.gm_notes.status, [
       c.gm_notes.path ? button("Otwórz PDF", () => openFile(c.gm_notes.path), "btn flat", { title: "Tylko dla MG - nie trafia na Discord" }) : null,
       write(c.gm_notes.path ? "Odśwież" : "Utwórz", `Notatki MG ${c.key}`, ["gm-notes", c.key], c.gm_notes.path, "AI przejrzy wszystkie kroniki i stan kampanii")],
       null, "gm-notes"));
   return groupBox("Przed sesją", "Na początek kolejnej sesji: tekst do przeczytania graczom na głos, pomysły na wydarzenia, imiona na poczekaniu "
-    + "i ściągawka dla MG (otwarte wątki, obietnice, niewykorzystane tropy, BN-i). Pisze je AI z kronik.", rows);
+    + "i ściągawka dla MG (otwarte wątki, obietnice, niewykorzystane tropy, BN-i). Pisze je AI z kronik."
+    + (aiOn() ? "" : ` ${AI_OFF_TEXT} Zostają teksty napisane wcześniej.`), rows);
 }
 
 export function askGroup() {
   const c = camp.data;
+  if (!aiOn()) return null;
   const input = draftField(el("input", { type: "text", class: "grow", disabled: !c.has_chronicles,
     placeholder: c.has_chronicles ? "Twoje pytanie" : "Najpierw potrzebna jest kronika" }), "ask", "");
   const send = () => {
@@ -714,8 +717,11 @@ export function encyclopediaGroup() {
   return groupBox("Encyklopedia kampanii", "PDF dla graczy: oś czasu sesji, stan kampanii oraz postacie, miejsca i przedmioty z opisami (AI) i listą "
     + "sesji, w których się pojawiły. Leży obok kronik, więc trafia też na Drive.",
     el("div", { class: "rows" }, documentRow(e.name, e, e.path ? `utworzona ${e.date}` : "jeszcze nie ma",
-      campaignTask(e.path ? "Odśwież" : "Utwórz", `Encyklopedia kampanii ${c.key}`, ["encyclopedia", c.key], e.path ? "btn" : "btn suggested",
-                   "AI przeczyta kroniki tej kampanii i opisze hasła (kilka minut)"))));
+      aiOn() ? campaignTask(e.path ? "Odśwież" : "Utwórz", `Encyklopedia kampanii ${c.key}`, ["encyclopedia", c.key],
+                            e.path ? "btn" : "btn suggested", "AI przeczyta kroniki tej kampanii i opisze hasła (kilka minut)")
+             : campaignTask(e.path ? "Odśwież (bez AI)" : "Utwórz (bez AI)", `Encyklopedia kampanii ${c.key}`,
+                            ["encyclopedia", c.key, "--no-ai"], "btn",
+                            "Encyklopedia z opisów haseł wpisanych w kampanii, bez zapytań do AI"))));
 }
 
 export function diariesGroup() {
@@ -724,7 +730,7 @@ export function diariesGroup() {
     + "Odświeżenie po nowej sesji dopisuje tylko nowe wpisy.",
     el("div", { class: "rows" }, c.diaries.length
       ? c.diaries.map((d) => documentRow(d.character, d, d.path ? `utworzony ${d.date}` : "jeszcze nie ma",
-          campaignTask(d.path ? "Odśwież" : "Utwórz", `Dziennik postaci ${d.character}`, ["diary", c.key, d.character], "btn",
-                       `AI opisze kolejne sesje z perspektywy postaci ${d.character}`)))
+          aiOn() ? campaignTask(d.path ? "Odśwież" : "Utwórz", `Dziennik postaci ${d.character}`, ["diary", c.key, d.character], "btn",
+                                `AI opisze kolejne sesje z perspektywy postaci ${d.character}`) : null))
       : el("div", { class: "row" }, el("div", { class: "label hint" }, "Najpierw dodaj postacie graczy (zakładka Słownik)"))));
 }

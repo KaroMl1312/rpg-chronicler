@@ -1,6 +1,6 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, ICONS, api, ask, button, el, openDialog, providerArgs, startTask, state, taskButton,
-  toast } from "./app.js";
+import { $, ICONS, aiOn, api, ask, button, el, openDialog, providerArgs, startTask, state,
+  taskButton, toast } from "./app.js";
 import { groupBox } from "./kampanie.js";
 import { playButton, stopPlayback, togglePlay } from "./sesja.js";
 import { step } from "./walka.js";
@@ -250,7 +250,8 @@ export async function backfillDialog() {
   try { plan = await api("/api/backfill"); } catch (e) { return toast(e.message); }
   if (!plan.count) return toast("Wszystko jest aktualne - nie ma czego uzupełniać");
   const label = state.data.providers.find((p) => p.key === state.data.provider)?.label || state.data.provider;
-  const answer = await ask("Uzupełnić brakujące?", `${plan.summary}\n\nZapytań do AI: ok. ${plan.requests} (${label}). Gotowe pliki zostają, powstają `
+  const cost = aiOn() ? `Zapytań do AI: ok. ${plan.requests} (${label}).` : "AI jest wyłączone - tylko PDF-y.";
+  const answer = await ask("Uzupełnić brakujące?", `${plan.summary}\n\n${cost} Gotowe pliki zostają, powstają `
     + "tylko brakujące i nieaktualne.", [["cancel", "Anuluj"], ["run", "Uzupełnij", "suggested"]]);
   if (answer === "run") startTask("Uzupełnianie brakujących", ["backfill", ...providerArgs()]);
 }

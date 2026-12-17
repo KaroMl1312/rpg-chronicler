@@ -1,7 +1,7 @@
 """Komendy kronik: skrót, cytaty, poprawki, PDF, Discord, wyszukiwarka, encyklopedia i dziennik postaci."""
 import os
 
-from .. import notes, progress
+from .. import config, notes, progress
 from ..session import SessionNotFound, list_sessions
 from .common import chronicle_session, ensure_pdf
 
@@ -54,7 +54,11 @@ def cmd_discord(args):
         return
     text = chronicle.read_chronicle(session)
     teaser = chronicle.read_teaser(session)
-    if not teaser or args.new_teaser:
+    if not config.AI_ENABLED:
+        if args.new_teaser:
+            raise SessionNotFound(f"Nie napiszę zapowiedzi: {config.AI_OFF_MESSAGE}")
+        # bez AI wysyłamy zapowiedź wpisaną ręcznie (albo samą kronikę w PDF)
+    elif not teaser or args.new_teaser:
         progress.report("zapowiedź", session.name)
         prompt = render("teaser", system_name=session.system_name, chronicle=text)
         try:
@@ -319,7 +323,7 @@ def cmd_encyclopedia(args):
 
     campaign = campaign_for(f"{args.campaign}_")
     try:
-        write_encyclopedia(campaign, None if args.no_ai else get_client(args.provider))
+        write_encyclopedia(campaign, None if args.no_ai or not config.AI_ENABLED else get_client(args.provider))
     except (LLMError, encyclopedia.EncyclopediaError) as e:
         raise SessionNotFound(f"Nie udało się utworzyć encyklopedii: {e}")
 
@@ -358,7 +362,7 @@ def cmd_backfill(args):
     from ..llm import LazyClient, LLMError
 
     sessions = {s.name: s for s in list_sessions()}
-    steps = backfill.plan(list(sessions.values()))
+    steps = backfill.plan(list(sessions.values()), ai=config.AI_ENABLED)
     if not steps:
         print("Wszystko jest aktualne - nie ma czego uzupełniać.")
         return

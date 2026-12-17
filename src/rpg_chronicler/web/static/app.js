@@ -156,7 +156,8 @@ export function popover(anchor, items) {
   closePopover();
   const node = el("div", { class: "popover" });
   for (const item of items) {
-    if (item === "-") node.append(el("div", { class: "sep" }));
+    if (!item) continue;   // pozycje warunkowe (np. ukryte przy „AI OFF”)
+    else if (item === "-") node.append(el("div", { class: "sep" }));
     else if (item.section) node.append(el("div", { class: "label" }, item.section));
     else node.append(el("button", {
       disabled: item.disabled, onclick: (e) => { e.stopPropagation(); closePopover(); item.onclick(); },
@@ -173,6 +174,10 @@ export function popover(anchor, items) {
 // --- zadania ------------------------------------------------------------------------------------
 
 export function providerArgs() { return ["--provider", state.data.provider]; }
+
+// „AI OFF” (Ustawienia → Sztuczna inteligencja): bez przycisków, które wysyłają coś do zewnętrznych usług AI
+export function aiOn() { return !state.data || state.data.ai !== false; }
+export const AI_OFF_TEXT = "AI jest wyłączone (Ustawienia → Sztuczna inteligencja).";
 
 export async function startTask(title, args) {
   // Zadania, które podmieniają albo usuwają nagranie: odtwarzacz musi je puścić (na Windowsie otwartego pliku nie da
@@ -257,6 +262,9 @@ export function showLog() {
 
 export async function refresh() {
   state.data = await api("/api/state");
+  $("#ai-off-badge").hidden = aiOn();
+  $("#process-all").title = aiOn() ? "Transkrypcja nowych nagrań, kroniki i wysyłka na Google Drive"
+                                   : "Transkrypcja nowych nagrań i wysyłka na Google Drive (AI wyłączone - bez kronik)";
   renderEnvironment();
   renderFilter();
   renderList();
@@ -430,9 +438,10 @@ export function renderChronicle() {
     const ready = d.has_transcript || d.has_notes;
     $("#view").replaceChildren(el("div", { class: "empty" },
       el("h2", {}, "Kronika jeszcze nie powstała"),
-      el("div", {}, ready ? "AI napisze kronikę sesji na podstawie " + (d.from_notes ? "notatek MG." : "transkrypcji.")
-                          : "Najpierw potrzebna jest transkrypcja nagrania."),
-      ready ? button("Napisz kronikę", () => summarize(false), "btn suggested", { "data-task": true, disabled: state.running })
+      el("div", {}, !ready ? "Najpierw potrzebna jest transkrypcja nagrania."
+                    : !aiOn() ? `${AI_OFF_TEXT} Kronikę pisze AI, więc bez niego nie powstanie.`
+                    : "AI napisze kronikę sesji na podstawie " + (d.from_notes ? "notatek MG." : "transkrypcji.")),
+      ready && aiOn() ? button("Napisz kronikę", () => summarize(false), "btn suggested", { "data-task": true, disabled: state.running })
             : null));
     return;
   }
@@ -445,17 +454,17 @@ export function renderChronicle() {
     ? button("PDF", () => api("/api/open-session-file", { name: d.name, kind: "pdf" }).catch((e) => toast(e.message)),
              "btn", { title: "Otwórz PDF kroniki" })
     : taskButton("PDF", `PDF ${d.name}`, ["pdf", d.name], "btn", d.pdf ? "PDF jest nieaktualny - utwórz go od nowa" : "Utwórz PDF kroniki");
-  const revise = button("Popraw…", reviseDialog, "btn", { "data-task": true, disabled: state.running,
+  const revise = aiOn() && button("Popraw…", reviseDialog, "btn", { "data-task": true, disabled: state.running,
                                                           title: "Popraw kronikę poleceniem dla AI" });
   const discordButton = button("Wyślij na Discord", discordDialog, "btn", { title: d.discord_label || "Wyślij kronikę na kanał kampanii" });
   const more = iconButton("more", "Więcej", (e) => {
     e.stopPropagation();
     popover(e.currentTarget, [
       d.previous_versions ? { label: "Cofnij poprawkę", onclick: undoRevision, disabled: state.running } : null,
-      { label: "Napisz kronikę ponownie", onclick: () => summarize(true), disabled: state.running },
-      { label: "Napisz skrót ponownie", disabled: state.running,
+      aiOn() && { label: "Napisz kronikę ponownie", onclick: () => summarize(true), disabled: state.running },
+      aiOn() && { label: "Napisz skrót ponownie", disabled: state.running,
         onclick: () => startTask(`Skrót kroniki ${d.name}`, ["brief", d.name, ...providerArgs(), "--force"]) },
-      d.from_notes ? null : { label: "Wybierz cytaty ponownie", disabled: state.running,
+      d.from_notes || !aiOn() ? null : { label: "Wybierz cytaty ponownie", disabled: state.running,
         onclick: () => startTask(`Cytaty z sesji ${d.name}`, ["quotes", d.name, ...providerArgs(), "--force"]) },
       "-",
       { label: d.discord ? "Oznacz jako niewysłaną" : "Oznacz jako wysłaną na Discord", onclick: toggleSent },
@@ -463,7 +472,8 @@ export function renderChronicle() {
           .catch((err) => toast(err.message)) },
     ].filter(Boolean));
   });
-  toolbar.replaceChildren(modes, el("span", { class: "info", title: d.info }, d.info), revise, pdfButton, discordButton, more);
+  toolbar.replaceChildren(...[modes, el("span", { class: "info", title: d.info }, d.info), revise, pdfButton, discordButton, more]
+    .filter(Boolean));
 
   const page = el("div", { class: "page chronicle" });
   if (state.mode === "kronika") {
@@ -473,14 +483,14 @@ export function renderChronicle() {
       if (!d.brief_current) page.append(el("div", { class: "notice warn" }, "Kronika zmieniła się po napisaniu skrótu."));
       page.append(el("div", { html: d.brief_html }));
     } else {
-      page.append(el("div", { class: "empty" }, el("h2", {}, "Brak skrótu"),
+      page.append(el("div", { class: "empty" }, el("h2", {}, "Brak skrótu"), !aiOn() ? el("div", {}, AI_OFF_TEXT) :
         taskButton("Napisz skrót", `Skrót kroniki ${d.name}`, ["brief", d.name, ...providerArgs()], "btn suggested")));
     }
   } else if (d.quotes.length) {
     page.append(...d.quotes.map((q, i) => el("div", { class: "quote" }, quotePlayButton(d, q, i),
       el("div", { class: "body" }, `„${q.text}”`, el("div", { class: "who" }, [q.who, q.time].filter(Boolean).join(" · "))))));
   } else {
-    page.append(el("div", { class: "empty" }, el("h2", {}, "Brak cytatów"),
+    page.append(el("div", { class: "empty" }, el("h2", {}, "Brak cytatów"), !aiOn() ? el("div", {}, AI_OFF_TEXT) :
       taskButton("Wybierz cytaty", `Cytaty z sesji ${d.name}`, ["quotes", d.name, ...providerArgs()], "btn suggested")));
   }
   $("#view").replaceChildren(page);
@@ -579,15 +589,23 @@ export function mainMenu(e) {
     { label: "Synchronizuj kampanie z Drive", onclick: startSync, disabled: !!(syncView.data && syncView.data.running) },
     { label: "Przetwórz bez Google Drive", disabled: state.running,
       onclick: () => startTask("Przebieg bez Google Drive", ["run", "--offline", "--no-interactive", ...providerArgs()]) },
-    { section: "Dostawca AI" },
-    ...state.data.providers.map((x) => ({ label: x.label, checked: x.key === p, onclick: () => setProvider(x.key) })),
+    { section: "Sztuczna inteligencja" },
+    { label: "AI OFF (bez zewnętrznych usług AI)", checked: !aiOn(), onclick: () => setAiOff(aiOn()) },
+    ...(aiOn() ? state.data.providers.map((x) => ({ label: x.label, checked: x.key === p, onclick: () => setProvider(x.key) }))
+              : []),
     "-",
     { label: "Uzupełnij brakujące…", onclick: backfillDialog, disabled: state.running },
     { label: "Ustawienia", onclick: showSettings },
-    { label: "Prompty AI", onclick: () => promptsDialog() },
+    aiOn() ? { label: "Prompty AI", onclick: () => promptsDialog() } : null,
     { label: "Pokaż log", onclick: showLog },
     { label: `Nowości (wersja ${state.data.version})`, onclick: showChangelog },
   ]);
+}
+
+export async function setAiOff(off) {
+  try { await api("/api/settings", { key: "ai.wylaczone", value: off }); } catch (e) { return toast(e.message); }
+  toast(off ? "AI wyłączone - program działa bez zewnętrznych usług AI" : "AI włączone");
+  await refresh();
 }
 
 export async function setProvider(key) {
@@ -751,6 +769,11 @@ export function init() {
   $("#process-all").addEventListener("click", () =>
     startTask("Pełny przebieg", ["run", "--no-interactive", ...providerArgs()]));
   $("#process-all").dataset.task = "1";
+  $("#ai-off-badge").addEventListener("click", async () => {
+    const answer = await ask("Włączyć AI?", "Wrócą kroniki, skróty, cytaty, obrazki i inne funkcje, które wysyłają dane do "
+                             + "zewnętrznych usług AI.", [["cancel", "Anuluj"], ["on", "Włącz AI", "suggested"]]);
+    if (answer === "on") setAiOff(false);
+  });
   $("#add-campaign").addEventListener("click", addCampaignMenu);
   window.addEventListener("beforeunload", (e) => {   // przeglądarka; okna GTK i pywebview wołają confirmClose
     if (state.running || speakersEdited() || unsavedTexts()) e.preventDefault();

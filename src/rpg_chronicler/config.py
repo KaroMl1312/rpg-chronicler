@@ -84,6 +84,9 @@ IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 IMAGE_STEPS = 4   # FLUX schnell: 1–8 kroków; 4 = dobra jakość, ok. 43 neurony na obrazek
 
 # Dostawca LLM: "claude-code" (plan Pro/Max przez `claude -p`), "anthropic" (płatne API) lub "gemini"
+# „AI OFF”: bez zapytań do zewnętrznych usług AI (LLM, obrazki); lokalna transkrypcja i głosy działają dalej
+AI_ENABLED = not _setting("ai.wylaczone", False)
+AI_OFF_MESSAGE = "AI jest wyłączone (Ustawienia → Sztuczna inteligencja → „Wyłącz AI”)."
 LLM_PROVIDER = _setting("ai.dostawca", os.environ.get("LLM_PROVIDER", "claude-code"))
 LLM_MAX_RETRIES = 3
 LLM_RETRY_DELAY = 65  # sekundy między próbami

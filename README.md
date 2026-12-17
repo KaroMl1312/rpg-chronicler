@@ -46,6 +46,7 @@ Program powstał i jest używany na **Linuksie (Fedora)**. Na innych dystrybucja
   - klucz API Anthropic,
   - klucz API Gemini.
 - Opcjonalnie konto Cloudflare do obrazków od AI (darmowy dzienny limit Workers AI).
+- Bez dostępu do AI program też działa: menu ☰ → „AI OFF” wyłącza wszystkie funkcje, które wysyłają dane do zewnętrznych usług AI (kroniki, obrazki, pytania…). Transkrypcja i rozpoznawanie głosów działają lokalnie, więc zostają.
 
 ## Instalacja
 

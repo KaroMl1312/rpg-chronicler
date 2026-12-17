@@ -18,12 +18,33 @@ def _utf8_output() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+# Komendy, które bez AI nie mają nic do zrobienia (przy „AI OFF” kończą się czytelnym komunikatem)
+AI_COMMANDS = {"summarize", "brief", "quotes", "revise", "recap", "ideas", "names", "gm-notes", "ask", "image",
+               "describe", "diary", "glossary"}
+
+
+def needs_ai(args) -> bool:
+    """Czy komenda wymaga AI. `revise --undo` i `memory` bez --rebuild działają bez niego."""
+    command = getattr(args, "command", None)
+    if command == "revise":
+        return not args.undo
+    if command == "memory":
+        return args.rebuild
+    if command == "recap":   # wysłanie gotowego tekstu na Discord nie potrzebuje AI (nieaktualny i tak go wymaga)
+        return args.force or not args.discord
+    return command in AI_COMMANDS
+
+
 def main(argv: list[str] | None = None) -> int:
     if sys.platform == "win32":
         _utf8_output()
     args = build_parser().parse_args(argv)
     if args.interactive is None:
         args.interactive = sys.stdin.isatty()
+    from .. import config
+    if not config.AI_ENABLED and needs_ai(args):
+        print(f"[POMINIĘTO] {config.AI_OFF_MESSAGE}", file=sys.stderr)
+        return 1
     try:
         code = args.func(args)
     except SessionNotFound as e:

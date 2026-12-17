@@ -72,6 +72,8 @@ class CloudflareImages:
 
 
 def get_image_client():
+    if not config.AI_ENABLED:
+        raise ImageError(config.AI_OFF_MESSAGE)
     return CloudflareImages()
 
 

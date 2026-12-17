@@ -1,5 +1,5 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { api, button, el, openDialog, providerArgs, startTask, state, toast } from "./app.js";
+import { AI_OFF_TEXT, aiOn, api, button, el, openDialog, providerArgs, startTask, state, toast } from "./app.js";
 import { campaignTask, removeButton, renderCampaigns } from "./kampanie.js";
 import { newEntryDialog } from "./plan.js";
 
@@ -9,7 +9,8 @@ import { newEntryDialog } from "./plan.js";
 
 export function namePoolStatus(pool) {
   if (pool.error) return pool.error;
-  if (!pool.count) return "Pula jest pusta - AI przygotuje nazwy w stylu kampanii, a w trakcie gry weźmiesz je jednym dotknięciem.";
+  if (!pool.count) return aiOn() ? "Pula jest pusta - AI przygotuje nazwy w stylu kampanii, a w trakcie gry weźmiesz je jednym dotknięciem."
+                                 : `Pula jest pusta. ${AI_OFF_TEXT}`;
   return "W puli: " + pool.categories.filter((c) => c.names.length).map((c) => `${c.label.toLowerCase()} ${c.names.length}`).join(" · ");
 }
 
@@ -41,7 +42,7 @@ export async function nameDialog(plan, area) {
     const dialog = openDialog("Imię na poczekaniu", el("div", { class: "hint" }, pool.error
       || "Pula imion tej kampanii jest pusta. Najlepiej przygotować ją przed sesją: Kampanie → Przed sesją → Imiona na poczekaniu."),
       { footer: [button("Zamknij", () => dialog.close()),
-                 button("Przygotuj teraz (AI)", () => { dialog.close(); startTask(`Imiona na poczekaniu ${plan.campaign}`,
+                 aiOn() && button("Przygotuj teraz (AI)", () => { dialog.close(); startTask(`Imiona na poczekaniu ${plan.campaign}`,
                    ["names", plan.campaign, ...providerArgs()]); }, "btn suggested", { disabled: state.running })] });
     return;
   }

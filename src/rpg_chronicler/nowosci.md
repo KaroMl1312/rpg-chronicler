@@ -1,5 +1,10 @@
 # Nowości
 
+## 1.033 – 2026-12-17
+
+- Nowy przełącznik **AI OFF** (menu ☰ → „Sztuczna inteligencja” albo Ustawienia → „Wyłącz AI”): program działa wtedy bez zewnętrznych usług AI. Znikają przyciski kronik, skrótów, cytatów, obrazków, poprawek, pytań do kronikarza, pomysłów, imion na poczekaniu i dzienników, a „Przetwórz wszystko” robi tylko transkrypcję i wysyłkę na Drive. Transkrypcja, rozpoznawanie głosów, plany sesji, karty, walka, mapy, muzyka i nagrywanie działają jak dotąd; teksty napisane wcześniej przez AI zostają. Gdy AI jest wyłączone, obok menu widać znaczek „AI OFF” - kliknięcie włącza je z powrotem.
+- Przy wyłączonym AI kronikę można nadal wysłać na Discord z własną zapowiedzią, a mówców nazwać ręcznie (z podpowiedziami z rozpoznania głosu).
+
 ## 1.032 – 2026-12-17
 
 - Nowa podzakładka **Kampanie → Głosy**: lista głosów, z których okno podpowiada mówców nowych sesji, z liczbą sesji i minut mowy. Jeśli głos zapisał się pod imieniem gracza albo z literówką, zmień jego nazwę na postać - głosy się połączą i podpowiedzi będą od razu właściwe. Niepotrzebny głos możesz przestać podpowiadać (da się go przywrócić), a „Rozdziel” cofa zmiany nazw. Nagrane sesje zostają bez zmian.

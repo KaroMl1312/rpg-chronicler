@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     parser.set_defaults(func=cmd_run, provider=LLM_PROVIDER, engine=DIARIZATION_ENGINE, threshold=None, interactive=None,
                         allow_unnamed=False, offline=False)
-    sub = parser.add_subparsers(title="komendy", metavar="KOMENDA")
+    sub = parser.add_subparsers(title="komendy", metavar="KOMENDA", dest="command")
 
     def sessions_arg(p, help_text):
         p.add_argument("sessions", nargs="*", metavar="SESJA", help=help_text)

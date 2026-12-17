@@ -57,9 +57,11 @@ def existing_diaries(key: str) -> list[tuple[str, str]]:
     return result
 
 
-def plan(sessions) -> list[Step]:
-    """Kroki do wykonania, w kolejności KINDS."""
+def plan(sessions, ai: bool = True) -> list[Step]:
+    """Kroki do wykonania, w kolejności KINDS. `ai=False` („AI OFF”): tylko nieaktualne PDF-y."""
     chronicled = [s for s in sessions if s.has_summary]
+    if not ai:
+        return [Step(PDF, s.name) for s in chronicled if not pdf_is_current(s)]
     steps: list[Step] = []
     for s in chronicled:
         brief = not brief_is_current(s)

@@ -84,6 +84,7 @@ def state() -> dict:
         "version": VERSION,
         "environment": environment.status(),
         "provider": current_provider(),
+        "ai": settings.ai_enabled(),
         "providers": [{"key": k, "label": label} for k, label in PROVIDERS],
         "sessions": [session_item(s) for s in sessions],
         "filters": [{"key": k, "label": label} for k, label in campaign_filter_options(sessions)],
@@ -196,6 +197,9 @@ def settings_payload() -> dict:
                ("large-v3", "Large v3 – najdokładniejszy, ok. 2,6× wolniejszy od Medium")]
     groups = [
         {"title": "Sztuczna inteligencja", "description": "Kto pisze kroniki i podpowiada, kim są mówcy.", "fields": [
+            _field("ai.wylaczone", "Wyłącz AI (AI OFF)", "bool", False,
+                   "Program działa bez zewnętrznych usług AI: znikają kroniki, skróty, cytaty, obrazki, pytania do "
+                   "kronikarza itp. Transkrypcja i rozpoznawanie głosów działają dalej (lokalnie)"),
             _field("ai.dostawca", "Dostawca", "choice", LLM_PROVIDER, options=PROVIDERS),
             _field("ai.model_claude_code", "Model w Claude Code", "choice", CLAUDE_CODE_MODEL or "",
                    "Dotyczy tylko dostawcy Claude Code",

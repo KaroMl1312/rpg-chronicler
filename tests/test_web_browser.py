@@ -21,7 +21,7 @@ from urllib.parse import quote
 
 import pytest
 
-from rpg_chronicler import campaigns, cards, config, maps, music, session_plans, voices
+from rpg_chronicler import campaigns, cards, config, maps, music, session_plans, settings, voices
 from rpg_chronicler.campaign_tools import names
 from rpg_chronicler.campaigns import Campaign
 from rpg_chronicler.session import Session
@@ -229,7 +229,12 @@ async def steps(b: Browser, url: str) -> list[str]:
     return b.errors
 
 
-def test_window_without_js_errors(data, tmp_path):
+@pytest.mark.parametrize("ai_off", [False, True], ids=["ai", "ai-off"])
+def test_window_without_js_errors(data, tmp_path, monkeypatch, ai_off):
+    if ai_off:   # „AI OFF”: widoki bez przycisków AI też nie mogą sypać błędami
+        path = tmp_path / "ustawienia.toml"
+        settings.save({"ai.wylaczone": True}, path)
+        monkeypatch.setenv(settings.ENV_VAR, str(path))
     server, url = start_server(App())
     process, port = start_chrome(tmp_path / "chrome")
     try:

@@ -5,7 +5,7 @@ dodatki po kronice (skrót, cytaty, słownik, stan kampanii) - after_chronicle.p
 """
 import os
 
-from . import after_chronicle, notes, progress
+from . import after_chronicle, config, notes, progress
 from .campaign_tools import memory
 from . import session as _session
 from .chronicle_events import chronicle_source
@@ -15,7 +15,7 @@ from .context import campaign_context, speaker_mapping_info
 from .llm import LazyClient, LLMError, with_retry
 from .prompts import render
 from .session import Session
-from .speakers import identify_speakers, save_suggestion, suggest_speakers
+from .speakers import ask_speaker_names, identify_speakers, save_suggestion, suggest_speakers
 from .transcript import load_speaker_mapping, save_speaker_mapping
 from .voices import suggest_for_session
 
@@ -37,6 +37,18 @@ def name_speakers(sessions: list[Session], provider: str = LLM_PROVIDER, force: 
     pending = [(s, t) for s in pending if (t := s.load_transcript()).speakers]
     if not pending:
         print("Wszystkie transkrypcje mają już przypisanych mówców.")
+        return
+
+    if not config.AI_ENABLED:
+        if suggest_only:
+            print(f"[POMINIĘTO] Sugestia mówców: {config.AI_OFF_MESSAGE}")
+            return
+        for session, transcript in pending:   # bez AI: same pytania o imiona (z podpowiedzią z rozpoznania głosu)
+            _print_header(session)
+            mapping = ask_speaker_names(transcript, suggest_for_session(session))
+            if mapping:
+                save_speaker_mapping(session.txt_path, mapping)
+                print(f"[SUKCES] Zapisano mówców w: {session.speakers_path}")
         return
 
     llm = LazyClient(provider)

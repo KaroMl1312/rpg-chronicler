@@ -1,3 +1,4 @@
+from .. import config
 from ..config import LLM_PROVIDER
 from .base import LLMClient, LLMError, generate, with_retry
 
@@ -19,6 +20,8 @@ class LazyClient:
 
 def get_client(provider: str = LLM_PROVIDER) -> LLMClient:
     """Tworzy klienta LLM dla wybranego dostawcy (patrz LLM_PROVIDER w config.py)."""
+    if not config.AI_ENABLED:
+        raise LLMError(config.AI_OFF_MESSAGE, retryable=False)
     if provider == "claude-code":
         from .claude_code import ClaudeCodeClient
         return ClaudeCodeClient()

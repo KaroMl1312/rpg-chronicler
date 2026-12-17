@@ -1,6 +1,6 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
-import { $, ICONS, TOKEN, api, ask, button, confirmDiscard, el, loadSession, openDialog, popover,
-  providerArgs, refresh, showMain, startTask, state, summarize, taskButton, toast } from "./app.js";
+import { $, ICONS, TOKEN, aiOn, api, ask, button, confirmDiscard, el, loadSession, openDialog,
+  popover, providerArgs, refresh, showMain, startTask, state, summarize, taskButton, toast } from "./app.js";
 import { showCampaign } from "./kampanie.js";
 
 // RPG Chronicles - nowe okno, etap 2: odsłuch nagrania, mówcy, poprawka kroniki, Discord, notatki MG,
@@ -160,13 +160,15 @@ export async function renderSpeakers() {
   const voiceInfo = el("div", { class: "notice" }, s.voice_info);
   page.append(voiceHead, voiceInfo);
 
-  // sugestia AI
-  page.append(el("div", { class: "section-head" }, el("h3", {}, "Sugestia AI"),
-    taskButton(s.suggestion_html ? "Zapytaj ponownie" : "Zapytaj AI", `Sugestia mówców ${d.name}`,
-               ["speakers", "--suggest-only", ...providerArgs(), d.name], "btn flat")));
-  page.append(s.suggestion_html ? el("div", { class: "suggestion chronicle", html: s.suggestion_html })
-    : el("div", { class: "notice" }, "AI przeczyta transkrypcję i opisze każdego mówcę: kto jest MG, jakie postacie "
-                                     + "prowadzą gracze. Trwa to zwykle 1–3 minuty."));
+  // sugestia AI (przy „AI OFF” tylko zapisana wcześniej)
+  if (aiOn() || s.suggestion_html) {
+    page.append(el("div", { class: "section-head" }, el("h3", {}, "Sugestia AI"),
+      aiOn() ? taskButton(s.suggestion_html ? "Zapytaj ponownie" : "Zapytaj AI", `Sugestia mówców ${d.name}`,
+                          ["speakers", "--suggest-only", ...providerArgs(), d.name], "btn flat") : null));
+    page.append(s.suggestion_html ? el("div", { class: "suggestion chronicle", html: s.suggestion_html })
+      : el("div", { class: "notice" }, "AI przeczyta transkrypcję i opisze każdego mówcę: kto jest MG, jakie postacie "
+                                       + "prowadzą gracze. Trwa to zwykle 1–3 minuty."));
+  }
 
   // mówcy
   page.append(el("div", { class: "section-head" }, el("h3", {}, "Mówcy")));
@@ -300,12 +302,14 @@ export async function discordDialog() {
   teaser.value = info.teaser;
   body.append(el("div", { class: "group" },
     el("div", { class: "section-head" }, el("h3", {}, "Zapowiedź"),
-       button("Napisz (AI)", () => {
+       aiOn() ? button("Napisz (AI)", () => {
          dialog.close();
          startTask(`Zapowiedź ${d.name}`, ["discord", d.name, "--przygotuj", "--nowa-zapowiedz", ...providerArgs()]);
-       }, "btn flat", { "data-task": true, disabled: state.running, title: "AI napisze zapowiedź (i przygotuje PDF)" })),
-    el("div", { class: "desc" }, "2–3 zdania nad załącznikiem. Możesz ją poprawić albo napisać własną; pusta - AI "
-                                 + "napisze ją przy wysyłaniu."), teaser));
+       }, "btn flat", { "data-task": true, disabled: state.running, title: "AI napisze zapowiedź (i przygotuje PDF)" }) : null),
+    el("div", { class: "desc" }, aiOn() ? "2–3 zdania nad załącznikiem. Możesz ją poprawić albo napisać własną; pusta - AI "
+                                          + "napisze ją przy wysyłaniu."
+                                        : "2–3 zdania nad załącznikiem (AI jest wyłączone - napisz ją albo zostaw pustą)."),
+    teaser));
 
   let quotesBox = null;
   if (info.quotes.length) {
@@ -354,7 +358,7 @@ export async function notesDialog(name = null) {
   const text = el("textarea", { placeholder: "Notatki z przebiegu sesji…" });
   text.value = form.text;
   text.style.minHeight = "240px";
-  const generate = el("input", { type: "checkbox", checked: !(editing && form.has_summary) });
+  const generate = el("input", { type: "checkbox", checked: aiOn() && !(editing && form.has_summary) });
   let present = form.present;   // null = wszyscy z kampanii
 
   const renderChecks = (characters) => {
@@ -398,7 +402,7 @@ export async function notesDialog(name = null) {
        button("Wczytaj z pliku…", () => fileInput.click(), "btn flat")), fileInput,
        el("div", { class: "hint" }, "Najlepiej w punktach: kto, gdzie, co się stało, co zdobyto, co ustalono. AI "
                                     + "rozwinie je w kronikę, ale nie dopisze zdarzeń, których tu nie ma."), text),
-    el("label", { class: "checks" }, generate, editing && form.has_summary ? "Napisz kronikę od nowa" : "Od razu napisz kronikę"),
+    aiOn() && el("label", { class: "checks" }, generate, editing && form.has_summary ? "Napisz kronikę od nowa" : "Od razu napisz kronikę"),
     error,
   ];
   const save = async () => {

@@ -305,6 +305,7 @@ def cmd_summarize(args):
 
 
 def cmd_run(args):
+    from ..config import AI_ENABLED, AI_OFF_MESSAGE
     from ..storage.drive import sync_from_gdrive, upload_to_gdrive
     from ..summary import summarize_sessions
     from ..transcription.runner import transcribe_sessions
@@ -323,8 +324,11 @@ def cmd_run(args):
     header("Transkrypcja")
     transcribe_sessions(list_sessions(), args.engine, args.threshold)
     header("Podsumowania")
-    summarize_sessions(list_sessions(), args.provider,
-                       interactive=args.interactive, allow_unnamed=args.allow_unnamed)
+    if AI_ENABLED:
+        summarize_sessions(list_sessions(), args.provider,
+                           interactive=args.interactive, allow_unnamed=args.allow_unnamed)
+    else:
+        print(f"[POMINIĘTO] Kroniki: {AI_OFF_MESSAGE}")
     if not args.offline:
         header("Dysk → Google Drive")
         upload_to_gdrive()

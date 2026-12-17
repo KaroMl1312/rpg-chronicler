@@ -13,6 +13,7 @@ ENV_VAR = "RPG_CHRONICLER_SETTINGS"
 
 # klucz "sekcja.nazwa" -> typ wartości
 FIELDS: dict[str, type] = {
+    "ai.wylaczone": bool,
     "ai.dostawca": str,
     "ai.model_claude_code": str,
     "ai.propozycje_slownika": bool,
@@ -52,6 +53,13 @@ def field_type(key: str) -> type | None:
         return FIELDS[key]
     section, _, name = key.partition(".")
     return DYNAMIC_SECTIONS.get(section) if name else None
+
+
+def ai_enabled(path: Path | None = None) -> bool:
+    """Czy funkcje AI (zewnętrzne usługi: kroniki, obrazki…) są włączone - odczyt na bieżąco (okno działa długo).
+
+    Lokalna transkrypcja i rozpoznawanie głosów nie są „AI” w tym sensie i działają zawsze."""
+    return not load(path).get("ai.wylaczone", False)
 
 
 def settings_path() -> Path:

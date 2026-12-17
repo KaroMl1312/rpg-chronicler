@@ -4,7 +4,7 @@ Jak api.py - bez HTTP, słowniki gotowe do JSON-a.
 """
 import os
 
-from .. import audio_trim, quality, stats
+from .. import audio_trim, quality, settings, stats
 from ..config import RECORDING_FILTER
 from .text import format_minutes
 from ..maintenance import backfill
@@ -127,5 +127,5 @@ def session_stats(name: str, campaign: bool = False) -> dict:
 # --- uzupełnij brakujące -------------------------------------------------------------------------------------------
 
 def backfill_plan() -> dict:
-    steps = backfill.plan(list_sessions())
+    steps = backfill.plan(list_sessions(), ai=settings.ai_enabled())
     return {"count": len(steps), "summary": backfill.summary(steps), "requests": backfill.ai_requests(steps)}

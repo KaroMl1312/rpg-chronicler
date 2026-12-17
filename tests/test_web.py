@@ -45,7 +45,7 @@ def test_transcript_blocks_with_speaker_colors(workspace):
 def test_settings_and_keys(workspace, tmp_path, monkeypatch):
     monkeypatch.setenv(envfile.ENV_VAR, str(tmp_path / ".env"))
     payload = api.settings_payload()
-    assert payload["groups"][0]["fields"][0]["key"] == "ai.dostawca"
+    assert [f["key"] for f in payload["groups"][0]["fields"][:2]] == ["ai.wylaczone", "ai.dostawca"]
     assert [k["name"] for s in payload["keys"] for k in s["keys"]][0] == "HUGGINGFACE_TOKEN"
 
     assert api.save_key("HUGGINGFACE_TOKEN", " abc ")["warning"].startswith("Token Hugging Face zwykle")
