@@ -1,5 +1,9 @@
 # Nowości
 
+## 1.034 – 2026-12-18
+
+- Poprawiony test przełącznika AI OFF, który nie przechodził na komputerach bez bibliotek transkrypcji (automatyczne testy na GitHubie).
+
 ## 1.033 – 2026-12-17
 
 - Nowy przełącznik **AI OFF** (menu ☰ → „Sztuczna inteligencja” albo Ustawienia → „Wyłącz AI”): program działa wtedy bez zewnętrznych usług AI. Znikają przyciski kronik, skrótów, cytatów, obrazków, poprawek, pytań do kronikarza, pomysłów, imion na poczekaniu i dzienników, a „Przetwórz wszystko” robi tylko transkrypcję i wysyłkę na Drive. Transkrypcja, rozpoznawanie głosów, plany sesji, karty, walka, mapy, muzyka i nagrywanie działają jak dotąd; teksty napisane wcześniej przez AI zostają. Gdy AI jest wyłączone, obok menu widać znaczek „AI OFF” - kliknięcie włącza je z powrotem.

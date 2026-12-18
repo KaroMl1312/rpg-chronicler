@@ -1,4 +1,7 @@
 """„AI OFF”: przełącznik wyłączający funkcje, które wysyłają dane do zewnętrznych usług AI."""
+import sys
+import types
+
 import pytest
 
 from rpg_chronicler import cli, config, llm, settings, summary
@@ -55,8 +58,10 @@ def test_clients_refuse(ai_off):
 
 def test_run_skips_chronicles(workspace, ai_off, monkeypatch, capsys):
     import rpg_chronicler.summary as summary_module
-    import rpg_chronicler.transcription.runner as runner
-    monkeypatch.setattr(runner, "transcribe_sessions", lambda *a, **k: None)
+    # bez importu prawdziwego runnera - w CI nie ma faster-whisper
+    runner = types.ModuleType("rpg_chronicler.transcription.runner")
+    runner.transcribe_sessions = lambda *a, **k: None
+    monkeypatch.setitem(sys.modules, runner.__name__, runner)
     called = []
     monkeypatch.setattr(summary_module, "summarize_sessions", lambda *a, **k: called.append(1))
     assert cli.main(["run", "--offline", "--no-interactive"]) == 0
