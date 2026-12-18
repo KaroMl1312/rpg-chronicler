@@ -6,7 +6,7 @@ tekst od AI jest najpierw escapowany, żeby nie mógł wstawić do okna własneg
 import os
 import re
 
-from .. import chronicle, envfile, music, notes, session_plans, settings
+from .. import chronicle, envfile, music, notes, pdf_bookmarks, session_plans, settings
 from ..campaigns import campaign_key
 from ..config import (CAMPAIGN_MEMORY, CHRONICLE_BRIEF, CHRONICLE_QUOTES, CHRONICLE_TWO_STEP, CLAUDE_CODE_MODEL,
                       DIARIZATION_ENGINE, GLOSSARY_PROPOSALS, LLM_PROVIDER, MODEL_SIZE, RCLONE_AUDIO_REMOTE,
@@ -248,6 +248,12 @@ def settings_payload() -> dict:
             _field("muzyka.slowa", "Tagi dopisywane do wyszukiwania", "tags", "",
                    "Dopisywane do frazy przy szukaniu linków w przeglądarce, np. „rpg music”, „ambient”. Wpisz i naciśnij "
                    "Enter; w okienku szukania można je jednorazowo usunąć"),
+        ]},
+        {"title": "PDF-y przy scenach", "description": "Zakładki do stron podręczników i przygód otwierane w Okularze "
+                                                     "(albo Evince, SumatraPDF) na właściwej stronie.", "fields": [
+            _field("pdf.folder", "Folder PDF-ów", "text", pdf_bookmarks.default_folder(),
+                   "Zakładki z plikami z tego folderu działają na każdym komputerze z takim samym folderem "
+                   "(PDF-ów program nie kopiuje na Drive)"),
         ]},
         {"title": "Foldery na dysku", "description": "Zmiana folderów działa po ponownym uruchomieniu programu.",
          "fields": [

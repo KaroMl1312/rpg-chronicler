@@ -8,6 +8,7 @@ import { campaignMapView } from "./mapa.js";
 import { musicCommand, musicPanel, musicSearchDialog, musicView, sceneMusic, sceneTracks,
   trackLabel, watchMusic } from "./muzyka.js";
 import { capture, finishRecording, formatClock, levelMeter, watchRecording } from "./nagrywanie.js";
+import { pdfChips, pdfMenu, scenePdfEditor } from "./pdf.js";
 import { autosaveSpeakers, stopPlayback } from "./sesja.js";
 import { startSync } from "./synchronizacja.js";
 import { combatView, fight, resetCombatView, step } from "./walka.js";
@@ -266,6 +267,7 @@ export function sceneCard(data, scene, index, rerender) {
     el("div", { class: "scene-entries" }, chips, entryInput,
        el("datalist", { id: listId }, data.names.map((n) => el("option", { value: n.name }, n.group)))),
     sceneImagesEditor(data, scene, save),
+    scenePdfEditor(scene, save, data.campaign),
     sceneMusicEditor(data, scene, save));
 }
 
@@ -410,7 +412,8 @@ export function saveSceneFile(data, scene) {
     const names = scene.entries.map((e) => e.name);
     const r = await api("/api/scene", { name: data.name, id: scene.id, version: scene.version, title: scene.title,
                                         body: scene.body, entries: names, played: scene.played, music: scene.music || "",
-                                        tracks: scene.tracks || [], images: scene.images || [] });
+                                        tracks: scene.tracks || [], images: scene.images || [],
+                                        pdfs: (scene.pdfs || []).filter((b) => b.file.trim()) });
     if (r.conflict) {
       const fresh = r.plan.scenes.find((s) => s.id === scene.id);
       return resolvePlanConflict(r, () => { if (fresh) { scene.version = fresh.version; saveSceneFile(data, scene); } });
@@ -506,7 +509,8 @@ export function renderSessionMode() {
   let main;
   if (!scene) {
     main = el("article", { class: "sm-main" }, el("h2", {}, data.title || data.name),
-      data.html ? el("div", { class: "chronicle", html: data.html }) : el("p", { class: "hint" }, "Plan nie ma ogólnych notatek."));
+      data.html ? el("div", { class: "chronicle", html: data.html }) : el("p", { class: "hint" }, "Plan nie ma ogólnych notatek."),
+      (data.campaign_pdfs || []).length ? el("div", { class: "sm-pdfs" }, ...pdfChips(data.campaign_pdfs, data.campaign)) : null);
   } else {
     const played = button(scene.played ? "Rozegrana ✓" : "Oznacz jako rozegraną", async () => {
       try {
@@ -530,6 +534,7 @@ export function renderSessionMode() {
          button("🔍", () => searchSceneMusic(data, scene), "btn", { title: "Szukaj nowego utworu do tej sceny (plik albo link)" }),
          played),
       scene.html ? el("div", { class: "chronicle", html: scene.html }) : el("p", { class: "hint" }, "Scena bez opisu."),
+      (scene.pdfs || []).length ? el("div", { class: "sm-pdfs" }, ...pdfChips(scene.pdfs, data.campaign)) : null,
       (scene.images || []).length ? el("div", { class: "sm-images" }, ...scene.images.map((img) => el("figure", { class: "scene-image" },
         el("img", { src: sceneImageSrc(data.name, img.file), alt: img.caption, loading: "lazy",
                     onclick: () => showFullImage(sceneImageSrc(data.name, img.file), img.caption) }),
@@ -541,6 +546,7 @@ export function renderSessionMode() {
       button("← Wyjdź", exitSessionMode, "btn flat", { title: "Wyjdź z trybu sesji (nagrywanie trwa dalej)" }),
       el("b", { class: "sm-name", title: name }, name),
       musicPanel(data.campaign, data.playlists),
+      pdfBarButton(data),
       barButton("🗺", "Mapa", () => { plans.view = plans.view === "map" ? "scene" : "map"; renderSessionMode(); },
                 plans.view === "map", "Mapa kampanii: gdzie jest drużyna, miejsca i ich hasła"),
       barButton("⚔", "Walka", () => { plans.view = plans.view === "combat" ? "scene" : "combat"; renderSessionMode(); },
@@ -555,6 +561,15 @@ export function renderSessionMode() {
           plans.view === "combat" ? combatMain(data) : plans.view === "map" ? sessionMap(data) : main,
           plans.notesOpen ? notesSplitter() : null, plans.notesOpen ? sizedNotes() : null)));
   watchSessionBar(bar);
+}
+
+// „📖 PDF” na pasku: zakładki bieżącej sceny i kampanii (bez zakładek - bez przycisku)
+export function pdfBarButton(data) {
+  const scene = data.scenes.find((s) => s.id === plans.scene);   // także w walce i na mapie: zasady do sceny
+  const own = scene ? (scene.pdfs || []).filter((b) => b.file) : [];
+  const shared = data.campaign_pdfs || [];
+  if (!own.length && !shared.length) return null;
+  return barButton("📖", "PDF", (e) => pdfMenu(e, data.campaign, own, shared), false, "Otwórz podręcznik lub przygodę na stronie (Okular)");
 }
 
 // Przycisk paska trybu sesji: ikona + podpis (podpis znika, gdy pasek się nie mieści - fitSessionBar)

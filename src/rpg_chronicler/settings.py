@@ -31,6 +31,7 @@ FIELDS: dict[str, type] = {
     "muzyka.folder": str,
     "muzyka.wyszukiwarka": str,
     "muzyka.slowa": str,
+    "pdf.folder": str,
     "nagrywanie.filtr": str,
     "nagrywanie.wyslij_na_drive": bool,
     "foldery.nagrania": str,
@@ -45,6 +46,7 @@ FIELDS: dict[str, type] = {
 # (adresy webhooków są poufne - kto je zna, może pisać na kanał - dlatego tylko lokalnie, nie na Drive)
 DYNAMIC_SECTIONS: dict[str, type] = {
     "discord": str,
+    "pdf_foldery": str,   # [pdf_foldery] Kampania = "/ścieżka" - folder PDF-ów kampanii na tym komputerze
 }
 
 

@@ -6,6 +6,7 @@ import { namePoolButton, namePoolList, namePoolStatus } from "./imiona.js";
 import { cardSection, cardTemplateGroup } from "./karty.js";
 import { campaignMapView, showOnMap } from "./mapa.js";
 import { musicGroup } from "./muzyka.js";
+import { pdfGroup } from "./pdf.js";
 import { flushPlan } from "./plan.js";
 import { player } from "./sesja.js";
 
@@ -164,7 +165,7 @@ export function drawCampaign() {
   else if (camp.tab === "glosy") page.append(voicesGroup(camp.key));
   else if (camp.tab === "muzyka") page.append(musicGroup(camp.key));
   else if (camp.tab === "mapa") { page.classList.add("map-page"); page.append(campaignMapView(camp.key)); }
-  else page.append(encyclopediaGroup(), diariesGroup());
+  else page.append(pdfGroup(camp.key), encyclopediaGroup(), diariesGroup());
   view.replaceChildren(page);
   view.dataset.place = place;
   restoreDrafts();

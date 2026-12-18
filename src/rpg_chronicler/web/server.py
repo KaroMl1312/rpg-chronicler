@@ -23,7 +23,7 @@ from ..recording import RecordingError
 from ..session_plans import PlanError
 from ..storage.campaign_sync import SyncError
 from ..session import SessionNotFound
-from . import (api, campaign_api, environment, maps_api, music_api, plans_api, prompts_api, record_api, recording_api,
+from . import (api, campaign_api, environment, maps_api, music_api, pdf_api, plans_api, prompts_api, record_api, recording_api,
                session_api, sync_api)
 from .tasks import TaskRunner
 
@@ -148,6 +148,13 @@ class App:
             ("GET", "/api/music/tags"): lambda q, b: {"tags": music_api.search_tags()},
             ("GET", "/api/music"): lambda q, b: music_api.status(),
             ("POST", "/api/music"): lambda q, b: music_api.control(b["action"], b.get("value")),
+            ("GET", "/api/pdf/files"): lambda q, b: pdf_api.search_files(q.get("q", ""), q.get("key", "")),
+            ("GET", "/api/pdf/dirs"): lambda q, b: pdf_api.browse(q.get("path", ""), q.get("key", "")),
+            ("POST", "/api/pdf/folder"): lambda q, b: pdf_api.set_folder(b["key"], b.get("path", "")),
+            ("POST", "/api/pdf/open"): lambda q, b: pdf_api.open_pdf(b["file"], b.get("page", 1), b.get("key", "")),
+            ("GET", "/api/pdf/campaign"): lambda q, b: pdf_api.campaign(q["key"]),
+            ("POST", "/api/pdf/campaign"): lambda q, b: pdf_api.save_campaign(b["key"], b.get("bookmarks", []),
+                                                                              b.get("version", "")),
             ("GET", "/api/plan"): lambda q, b: plans_api.plan(q["name"]),
             ("GET", "/api/plan/name"): lambda q, b: plans_api.suggest_name(q.get("campaign", ""), q.get("date", "")),
             ("POST", "/api/plan/create"): lambda q, b: plans_api.create(b["campaign"], b["date"], b.get("title", "")),

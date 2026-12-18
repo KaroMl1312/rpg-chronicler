@@ -21,7 +21,7 @@ from urllib.parse import quote
 
 import pytest
 
-from rpg_chronicler import campaigns, cards, config, maps, music, session_plans, settings, voices
+from rpg_chronicler import campaigns, cards, config, maps, music, pdf_bookmarks, session_plans, settings, voices
 from rpg_chronicler.campaign_tools import names
 from rpg_chronicler.campaigns import Campaign
 from rpg_chronicler.session import Session
@@ -73,7 +73,9 @@ def data(workspace, monkeypatch):
     scene = session_plans.add_scene(PLAN, "Brama")
     playlist = music.create("Zakon", "Tło")
     session_plans.save_scene(PLAN, scene.id, scene.version, body="Mury\n\tWcięcie\n- punkt",
-                             entries=["Pan Tomasz", "Bandyta"], music=playlist.id)
+                             entries=["Pan Tomasz", "Bandyta"], music=playlist.id,
+                             pdfs=[["Zasady walki", "podrecznik.pdf", 12]])
+    pdf_bookmarks.save_campaign("Zakon", pdf_bookmarks.bookmark_list([["Bestiariusz", "bestie.pdf", 3]]), "")
     cards.save_card("Zakon", "Bandyta", {"PŻ": "10"}, "Groźny.", "")
     created = maps.create("Zakon", "Okolica")
     maps.set_image("Zakon", created.id, "okolica.png", png())
@@ -209,6 +211,10 @@ async def steps(b: Browser, url: str) -> list[str]:
     for tab in ("ogolne", "slownik", "przed-sesja", "glosy", "mapa", "muzyka", "dokumenty"):
         await visit(f"&kampania=Zakon&ktab={tab}")
     await b.wait_for(".map-board, .map-screen, .side-list", 5)
+    await visit("&kampania=Zakon&ktab=dokumenty", ".pdf-folder")   # folder PDF-ów kampanii
+    await b.click("Wybierz folder")
+    await b.wait_for("dialog[open] .folder-list .folder-item", 5)
+    await b.run("document.querySelector('dialog[open]').close()")
     await visit(f"&kampania=Zakon&ktab=slownik&haslo={quote('Bandyta')}")
     await visit(f"&tryb-sesji={PLAN}", "#session-mode .sm-bar")
     await b.click("Brama", ".sm-scene")
@@ -218,6 +224,9 @@ async def steps(b: Browser, url: str) -> list[str]:
     await b.click("🔍")
     await b.wait_for("dialog[open]", 5)
     await b.run("document.querySelector('dialog[open]').close()")
+    await b.click("PDF")                                        # zakładki PDF sceny i kampanii
+    await b.wait_for(".popover", 5)
+    await b.run("document.querySelector('.popover').remove()")
     await b.click("🎲 Imię")                                    # imię na poczekaniu → notatki z sesji
     await b.wait_for(".name-dialog .name-use", 5)
     await b.click("Hilda Brenner", ".name-use")

@@ -594,6 +594,20 @@ body.in-session #app { visibility: hidden; }
 .cb-size { min-height: 32px; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .cb-dim { width: 70px; text-align: center; }
 .scene-track-title { width: 30%; min-width: 120px; }
+.scene-pdf-box { margin-top: 8px; }
+.pdf-row { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+.pdf-row .pdf-label { width: 28%; min-width: 120px; }
+.pdf-row .pdf-file { flex: 1; min-width: 0; }
+.pdf-row .pdf-file.missing { border-color: var(--warn); }
+.pdf-page { display: flex; align-items: center; gap: 2px; white-space: nowrap; color: var(--dim); }
+.pdf-page input { width: 5em; }
+.sm-pdfs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pdf-chip { min-height: 44px; }
+.folder-list { max-height: 50vh; overflow: auto; }
+.folder-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; background: none;
+               color: inherit; font: inherit; border-radius: var(--radius); cursor: pointer; }
+.folder-item:hover { background: var(--hover); }
+.pdf-chip.missing { opacity: .6; }
 /* pole z tagami (ustawienia, szukanie muzyki) */
 .tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 240px; padding: 3px 6px; cursor: text;
              border: 1px solid var(--border); border-radius: 8px; background: var(--card); }

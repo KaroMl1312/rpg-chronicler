@@ -19,6 +19,7 @@ Transkrypcja działa lokalnie na procesorze (bez karty graficznej): [faster-whis
 - **Tryb sesji** na cały ekran, wygodny na tablecie: sceny, karty, zdjęcia, scena dodana w locie, gdy gracze pójdą gdzie indziej.
 - **Okno walki:** inicjatywa i rundy, punkty życia, stany, tury potworów, losowanie ataków, mapka bitewna z rysowaniem i znacznikami, log walki do notatek.
 - **Notatki** w trakcie gry z czasem nagrania i imionami z puli, **muzyka** w tle (mpv, sam dźwięk) z czasem utworu i zapętleniem.
+- **PDF-y przy scenach:** zakładki do stron podręcznika lub przygody, otwierane jednym dotknięciem w Okularze na właściwej stronie.
 - **Nagrywanie sesji** z mikrofonu, z wskaźnikiem głośności, filtrem i odpornością na awarie.
 
 **Po sesji**
@@ -38,6 +39,7 @@ Program powstał i jest używany na **Linuksie (Fedora)**. Na innych dystrybucja
 - Do okna programu: systemowy Python z PyGObject i WebKitGTK 6 (Fedora: `python3-gobject`, `webkitgtk6.0`). Bez nich okno otworzy się w przeglądarce.
 - `ffmpeg` / `ffprobe`.
 - Opcjonalnie `pdftoppm` (pakiet `poppler-utils`), jeśli mapy kampanii mają być wgrywane z PDF-a (JPG, PNG i WebP działają bez niego).
+- Opcjonalnie Okular (albo Evince, na Windowsie SumatraPDF) do otwierania PDF-ów przy scenach od razu na stronie; bez nich PDF otwiera się w domyślnym programie na pierwszej stronie.
 - Opcjonalnie `mpv` do muzyki na sesji - odtwarza pliki i linki obsługiwane przez mpv (w tym YouTube, jeśli zainstalowano `yt-dlp`). Za przestrzeganie regulaminów serwisów, z których pochodzą linki, odpowiada użytkownik.
 - `rclone` z remote'em `gdrive:`, jeśli nagrania mają przychodzić z Google Drive (opcjonalnie; można też wrzucać pliki do folderu lokalnie).
 - Darmowy token [HuggingFace](https://huggingface.co/settings/tokens) z zaakceptowaną licencją modelu [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1).

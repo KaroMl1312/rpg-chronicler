@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.035 – 2026-12-18
+
+- **PDF-y przy scenach:** w planie sesji każda scena może mieć zakładki do stron podręcznika albo przygody („📖 PDF-y sceny”: opis, plik z folderu PDF-ów i numer strony; „▶” od razu sprawdza, czy to ta strona). W trybie sesji zakładki sceny są przyciskami pod jej opisem, a dotknięcie otwiera PDF w Okularze na właściwej stronie - w jednym oknie Okulara, żeby nie zajmować pamięci.
+- Zakładki przydatne na każdej sesji (zasady, tabele, bestiariusz) dodaje się w zakładce Kampanie → Dokumenty; w trybie sesji są pod przyciskiem „📖 PDF” razem z zakładkami bieżącej sceny.
+- Każda kampania może mieć własny folder z PDF-ami (Kampanie → Dokumenty → „Wybierz folder…”); bez niego program szuka w ogólnym folderze z ustawień (domyślnie Dokumenty). Folder pamięta każdy komputer osobno, a PDF-y zostają na dysku - program nie kopiuje ich na Google Drive. Brakujący plik jest wyszarzony.
+
 ## 1.034 – 2026-12-18
 
 - Poprawiony test przełącznika AI OFF, który nie przechodził na komputerach bez bibliotek transkrypcji (automatyczne testy na GitHubie).

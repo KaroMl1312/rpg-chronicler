@@ -138,8 +138,8 @@ def delete(key: str, playlist_id: str) -> None:
     _path(key, playlist_id).unlink(missing_ok=True)
 
 
-def default_folder() -> str:
-    """Folder muzyki systemu (XDG_MUSIC_DIR, np. ~/Muzyka w polskiej instalacji), inaczej ~/Music."""
+def xdg_user_dir(key: str, fallback: str) -> str:
+    """Folder użytkownika z user-dirs.dirs (np. XDG_MUSIC_DIR → ~/Muzyka w polskiej instalacji), inaczej ~/<fallback>."""
     home = os.path.expanduser("~")
     config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     try:
@@ -147,12 +147,17 @@ def default_folder() -> str:
     except OSError:
         lines = []
     for line in lines:
-        key, _, value = line.strip().partition("=")
-        if key == "XDG_MUSIC_DIR" and value:
+        name, _, value = line.strip().partition("=")
+        if name == key and value:
             value = value.strip().strip('"').replace("$HOME", home)
             if os.path.isabs(value):
                 return value
-    return os.path.join(home, "Music")
+    return os.path.join(home, fallback)
+
+
+def default_folder() -> str:
+    """Folder muzyki systemu (XDG_MUSIC_DIR, np. ~/Muzyka w polskiej instalacji), inaczej ~/Music."""
+    return xdg_user_dir("XDG_MUSIC_DIR", "Music")
 
 
 def resolve(source: str, music_folder: str) -> str | None:
@@ -199,9 +204,14 @@ def search_url(template: str, query: str) -> str:
 def find_files(music_folder: str, query: str, limit: int = 60) -> list[str]:
     """Pliki dźwiękowe z folderu muzyki, których ścieżka zawiera wszystkie słowa frazy (ścieżki względne)."""
     root = Path(os.path.expanduser(music_folder))
-    words = [w for w in query.casefold().split() if w]
     if not root.is_dir():
         raise MusicError(f"Nie ma folderu muzyki {root} - ustaw go w ustawieniach.")
+    return scan_files(root, query, AUDIO_EXTENSIONS, limit)
+
+
+def scan_files(root: Path, query: str, extensions, limit: int = 60) -> list[str]:
+    """Pliki o podanych rozszerzeniach, których ścieżka względna zawiera wszystkie słowa frazy (bez ukrytych folderów)."""
+    words = [w for w in query.casefold().split() if w]
     found, seen = [], 0
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))
@@ -209,7 +219,7 @@ def find_files(music_folder: str, query: str, limit: int = 60) -> list[str]:
             seen += 1
             if seen > SCAN_LIMIT:
                 return sorted(found, key=str.casefold)
-            if os.path.splitext(name)[1].lower() not in AUDIO_EXTENSIONS:
+            if os.path.splitext(name)[1].lower() not in extensions:
                 continue
             relative = Path(folder, name).relative_to(root).as_posix()
             if all(w in relative.casefold() for w in words):

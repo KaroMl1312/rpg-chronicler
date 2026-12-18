@@ -8,6 +8,7 @@ import os
 from .. import campaigns, cards, combat, music, notes, session_plans
 from ..campaigns import GLOSSARY_CATEGORIES, campaign_for, image_path
 from ..session import list_sessions
+from . import pdf_api
 from .api import notes_html
 
 HEAVY_COMMANDS = {"run", "transcribe", "summarize", "speakers", "voices", "brief", "quotes", "glossary", "memory",
@@ -98,6 +99,7 @@ def plan(name: str) -> dict:
     data["playlists"] = [{"id": p.id, "name": p.name, "tags": p.tags} for p in music.list_playlists(data["campaign"])] \
         if data["campaign"] else []
     data["recorded"] = name in {s.name for s in list_sessions()}
+    data["campaign_pdfs"] = pdf_api.plan_bookmarks(name)
     return data
 
 
@@ -141,6 +143,7 @@ def _scene_view(campaign, scene: dict) -> dict:
     scene["entries"] = [_entry(campaign, n) for n in scene["entries"]]
     scene["html"] = notes_html(scene["body"]) if scene["body"].strip() else ""
     scene["images"] = [{"file": f, "caption": session_plans.image_caption(f)} for f in scene["images"]]
+    scene["pdfs"] = pdf_api.view(pdf_api.bookmark_list(scene["pdfs"]), campaign.key)
     return scene
 
 
@@ -156,7 +159,9 @@ def add_scene(name: str, title: str = "") -> dict:
 
 
 def save_scene(name: str, scene_id: str, version: str, fields: dict) -> dict:
-    allowed = {k: fields[k] for k in ("title", "body", "entries", "played", "music", "tracks", "images") if k in fields}
+    allowed = {k: fields[k] for k in ("title", "body", "entries", "played", "music", "tracks", "images", "pdfs") if k in fields}
+    if "pdfs" in allowed:
+        allowed["pdfs"] = pdf_api.clean(allowed["pdfs"], session_plans.campaign_key(name) or "")
     if "images" in allowed:   # okno wysyła obiekty {file, caption}
         allowed["images"] = [i["file"] if isinstance(i, dict) else i for i in allowed["images"]]
     try:

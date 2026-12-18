@@ -2,7 +2,7 @@
 
 Pliki w folderze transkrypcji (synchronizowane dwukierunkowo, storage/campaign_sync):
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/plan.md         tytuł, kolejność scen, notatki ogólne
-    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, muzyka, treść
+    kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/sceny/<id>.md   jedna scena: tytuł, przypięte hasła, muzyka, PDF-y, treść
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/obrazy/<plik>   obrazki scen (mapy, listy, ilustracje dla graczy)
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/notatki.md      notatki robocze MG pisane w trakcie sesji
     kampanie/<Kampania>/sesje/<Kampania_RRMMDD>/walka.json      stan okna walki (combat.py)
@@ -46,6 +46,8 @@ class VersionConflict(PlanError):
 def _toml_value(value) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
     if isinstance(value, (list, tuple)):
         return "[" + ", ".join(_toml_value(v) for v in value) + "]"
     text = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
@@ -101,13 +103,14 @@ class Scene:
     music: str = ""            # identyfikator playlisty kampanii (music.py) włączanej w tej scenie
     tracks: list[tuple[str, str]] = field(default_factory=list)   # własne utwory sceny (tytuł, link/plik) - przed playlistą
     images: list[str] = field(default_factory=list)   # pliki w obrazy/ planu
+    pdfs: list = field(default_factory=list)          # zakładki PDF (pdf_bookmarks.Bookmark): podręcznik, przygoda
     version: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "title": self.title, "body": self.body, "entries": self.entries,
                 "played": self.played, "music": self.music, "images": self.images,
                 "tracks": [{"title": t, "source": s} for t, s in self.tracks],
-                "version": self.version}
+                "pdfs": [b.to_dict() for b in self.pdfs], "version": self.version}
 
 
 @dataclass
@@ -178,6 +181,7 @@ def track_list(items) -> list[tuple[str, str]]:
 
 
 def _read_scene(path: Path) -> Scene:
+    from .pdf_bookmarks import bookmark_list   # pdf_bookmarks importuje ten moduł
     meta, body = read_document(path.read_text(encoding="utf-8"))
     def strings(key: str) -> list[str]:
         value = meta.get(key, [])
@@ -185,7 +189,8 @@ def _read_scene(path: Path) -> Scene:
     return Scene(id=path.stem, title=str(meta.get("tytul", "")), body=body, entries=strings("hasla"),
                  played=bool(meta.get("rozegrana", False)), created=str(meta.get("utworzono", "")),
                  music=str(meta.get("muzyka", "")), tracks=track_list(meta.get("utwory", [])),
-                 images=[i for i in strings("obrazy") if IMAGE_NAME_RE.match(i)], version=version_of(path))
+                 images=[i for i in strings("obrazy") if IMAGE_NAME_RE.match(i)],
+                 pdfs=bookmark_list(meta.get("pdf", [])), version=version_of(path))
 
 
 def load(name: str) -> Plan:
@@ -244,6 +249,8 @@ def _scene_text(scene: Scene) -> str:
         meta["utwory"] = [[t, s] if t else s for t, s in scene.tracks]
     if scene.images:
         meta["obrazy"] = scene.images
+    if scene.pdfs:
+        meta["pdf"] = [b.as_toml() for b in scene.pdfs]
     return write_document(meta, scene.body)
 
 
@@ -265,7 +272,7 @@ def add_scene(name: str, title: str = "") -> Scene:
 
 
 def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None, entries=None, played=None,
-               music=None, tracks=None, images=None) -> Scene:
+               music=None, tracks=None, images=None, pdfs=None) -> Scene:
     """Zmienia podane pola sceny; reszta zostaje z pliku."""
     path = _scene_path(name, scene_id)
     if not path.is_file():
@@ -283,6 +290,9 @@ def save_scene(name: str, scene_id: str, expected: str, *, title=None, body=None
         scene.music = str(music).strip()
     if tracks is not None:
         scene.tracks = track_list(list(tracks))
+    if pdfs is not None:
+        from .pdf_bookmarks import bookmark_list
+        scene.pdfs = bookmark_list(list(pdfs))
     removed = []
     if images is not None:
         new = list(dict.fromkeys(str(i) for i in images if IMAGE_NAME_RE.match(str(i))))
