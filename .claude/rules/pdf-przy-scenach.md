@@ -1,0 +1,11 @@
+---
+paths:
+  - "src/rpg_chronicler/pdf_bookmarks.py"
+  - "src/rpg_chronicler/web/pdf_api.py"
+  - "src/rpg_chronicler/web/static/pdf.js"
+  - "tests/test_pdf_bookmarks.py"
+---
+
+# PDF-y przy scenach
+
+Zakładki PDF (`pdf_bookmarks.py`, `web/pdf_api.py`, `static/pdf.js`). Zakładka = (etykieta, plik, strona): w pliku sceny `pdf = [[etykieta, plik, strona]]` (`Scene.pdfs`, `pdf_bookmarks.bookmark_list` czyta też `{label, file, page}` z okna), zakładki kampanii w `kampanie/<K>/pdf.toml` (`zakladki = […]`, zapis z wersją; pusta lista = plik usunięty). **PDF-ów program nie kopiuje** (setki MB, Drive): plik to ścieżka względna od **folderu PDF-ów kampanii** (`pdf_api.folder(key)`: lokalne ustawienie `[pdf_foldery] Kampania = "…"` w `settings.DYNAMIC_SECTIONS` - ścieżki różnią się między komputerami, więc nie w `kampanie.toml`; bez niego ogólny `pdf.folder`, domyślnie `XDG_DOCUMENTS_DIR`, `music.xdg_user_dir`) albo bezwzględna - ścieżki wewnątrz folderu okno zapisuje względnie (`relative_to_folder`), brakujący plik ma `missing` (wyszarzony). Otwieranie (`open_bookmark`, `/api/pdf/open`) z serwera w podprocesie (`start_new_session`): pierwsza z `VIEWERS` - Okular `--unique -p N` (jedno okno na wszystkie PDF-y - RAM Surface'a), Evince `-i N`, SumatraPDF `-reuse-instance -page N` (Windows, też z `LOCALAPPDATA`/`ProgramFiles`); bez nich `open_with_system` bez strony (okno mówi o tym toastem). Szukanie PDF-ów w folderze: `music.scan_files` (wspólne z muzyką). Wybór folderu: Kampanie → Dokumenty → „📁 Wybierz folder…” (`folderDialog`: przeglądanie przez `/api/pdf/dirs` = `pdf_bookmarks.browse`, brakujący folder → najbliższy istniejący nadrzędny; zapis `/api/pdf/folder`, pusty = ogólny). Wszystkie wywołania okna niosą klucz kampanii (`key`). Okno: „📖 PDF-y sceny” w edytorze sceny (`scenePdfEditor`, „🔍” = `pdfSearchDialog`, „▶” = podgląd strony), Kampanie → Dokumenty → „Podręczniki i przygody (PDF)” (`pdfGroup`, autozapis `queueSave("pdf:<K>")`), w trybie sesji przyciski `pdfChips` pod sceną (i zakładki kampanii w „Cel i notatki”) oraz „📖 PDF” na pasku (`pdfBarButton` → `pdfMenu`: scena, potem kampania; bez zakładek przycisku nie ma). Plan dla okna ma `campaign_pdfs`. Do promptów AI zakładki nie trafiają. Testy: `tests/test_pdf_bookmarks.py`.

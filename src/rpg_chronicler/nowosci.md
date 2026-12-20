@@ -1,5 +1,9 @@
 # Nowości
 
+## 1.037 – 2026-12-20
+
+- Porządki w opisie projektu dla asystenta AI, który pomaga rozwijać program: krótki plik główny i osobne opisy modułów. W działaniu programu nic się nie zmienia.
+
 ## 1.036 – 2026-12-19
 
 - **Kopie zapasowe kampanii:** raz dziennie, jeszcze przed synchronizacją z Google Drive, program zapisuje na tym komputerze stan wszystkich kampanii (słownik, plany, karty, mapy, muzyka, zdjęcia). Dzięki temu przypadkowo skasowana mapa albo nadpisana karta da się odzyskać, nawet gdy zmiana przeszła już na drugi komputer. Kopie to historia zmian w repozytorium git: zostają wszystkie wersje, a niezmienione mapy i zdjęcia nie zajmują miejsca drugi raz.

@@ -1,0 +1,11 @@
+---
+paths:
+  - "src/rpg_chronicler/maps.py"
+  - "src/rpg_chronicler/web/maps_api.py"
+  - "src/rpg_chronicler/web/static/mapa.js"
+  - "tests/test_maps.py"
+---
+
+# Mapa kampanii
+
+Mapa kampanii (`maps.py`, `web/maps_api.py`, `static/mapa.js`; zakładka Kampanie → „Mapa”, w trybie sesji „🗺 Mapa” - `plans.view = "map"`, `sessionMap`, bez listy scen jak walka). Kampania może mieć kilka map: `kampanie/<K>/mapy/<id>/mapa.md` (nagłówek TOML: `nazwa`, `obraz`, `druzyna = [x, y]`, `trasa = [[x, y], …]` - do `TRAIL_LIMIT` poprzednich pozycji), `punkty/<id>.md` (każdy punkt osobno - dodawanie na dwóch komputerach bez konfliktów; `nazwa`, `x`, `y`, `hasla` + opis Markdown) i obraz `<6 hex>-<nazwa>.<ext>` (nowy obraz usuwa poprzedni; PDF → PNG przez `pdftoppm`: strona do wyboru - kilka stron = `PdfPageNeeded`, okno pyta i wysyła PDF ponownie z `page`; `PDF_DPI` 200, dłuższy bok ≤ `PDF_MAX_SIDE` 6000 px, żeby plakat nie zjadał RAM-u okna; bez poppler-utils czytelny błąd). Współrzędne to ułamki obrazu 0–1 (zmiana obrazu nie psuje punktów). Zapisy z wersją jak plany (`session_plans._write`; okno: konflikt pozycji drużyny = wczytanie nowej wersji, konflikt punktu = pytanie „moja / tamta”). Okno: jeden węzeł widoku na kampanię (`atlas.view`, przerysowanie zakładki nie gubi powiększenia), plansza `mapBoard` - scena w pikselach obrazu przesuwana `transform` (pan jednym palcem/myszą, szczypanie dwoma, kółko; `atlas.zoom.auto` = dopasowanie do okna, dopóki użytkownik nie przesunie), znaczniki to elementy 0×0 skalowane `scale(var(--inv))`, więc mają stały rozmiar przy każdym powiększeniu; kliknięcie = wybór, przeciągnięcie = przeniesienie (`MAP_TOLERANCE`). Przeniesienie drużyny dopisuje poprzednią pozycję do trasy (SVG nad obrazem). Punkt: okienko z nazwą, opisem i hasłami (`newEntryDialog` z `entryUrl: "/api/map/entry"` dodaje nazwę spoza słownika); nowy punkt o nazwie hasła ze słownika przypina je sam. Panel boczny: lista punktów z wyszukiwaniem i „Drużyna: najbliżej …”, wybrany punkt z opisem i hasłami (`entryCard` - dymek z opisem, zdjęciem i kartą). Strona hasła ma „Na mapie” (`/api/map/places`, `maps.pins_with_entry`, `showOnMap`). Mapy zostają przy zakończeniu kampanii (dane kampanii). Testy: `tests/test_maps.py`.
