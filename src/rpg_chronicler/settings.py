@@ -27,6 +27,8 @@ FIELDS: dict[str, type] = {
     "transkrypcja.podpowiedz_nazw": bool,
     "transkrypcja.rozpoznawanie_glosow": str,
     "google_drive.synchronizuj_kampanie": bool,
+    "kopie.wlaczone": bool,
+    "kopie.folder": str,
     "nagrywanie.mikrofon": str,
     "muzyka.folder": str,
     "muzyka.wyszukiwarka": str,

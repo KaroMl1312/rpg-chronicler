@@ -1,5 +1,11 @@
 # Nowości
 
+## 1.036 – 2026-12-19
+
+- **Kopie zapasowe kampanii:** raz dziennie, jeszcze przed synchronizacją z Google Drive, program zapisuje na tym komputerze stan wszystkich kampanii (słownik, plany, karty, mapy, muzyka, zdjęcia). Dzięki temu przypadkowo skasowana mapa albo nadpisana karta da się odzyskać, nawet gdy zmiana przeszła już na drugi komputer. Kopie to historia zmian w repozytorium git: zostają wszystkie wersje, a niezmienione mapy i zdjęcia nie zajmują miejsca drugi raz.
+- Menu ☰ → „Kopie zapasowe kampanii…”: lista kopii, „Zrób kopię teraz” i przywracanie wszystkich kampanii albo tylko jednej, z listą plików, które się zmienią. Obecny stan zapisuje się wcześniej jako nowa kopia, więc przywrócenie można cofnąć; to, co dodano po zrobieniu kopii, zostaje.
+- Kopie wymagają zainstalowanego programu git. Wyłączyć je albo wybrać inny folder (np. na drugim dysku) można w Ustawieniach → „Kopie zapasowe kampanii”.
+
 ## 1.035 – 2026-12-18
 
 - **PDF-y przy scenach:** w planie sesji każda scena może mieć zakładki do stron podręcznika albo przygody („📖 PDF-y sceny”: opis, plik z folderu PDF-ów i numer strony; „▶” od razu sprawdza, czy to ta strona). W trybie sesji zakładki sceny są przyciskami pod jej opisem, a dotknięcie otwiera PDF w Okularze na właściwej stronie - w jednym oknie Okulara, żeby nie zajmować pamięci.

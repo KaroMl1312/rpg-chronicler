@@ -151,9 +151,13 @@ def load_campaigns(path: str | None = None) -> dict[str, Campaign]:
     except (OSError, tomllib.TOMLDecodeError) as e:
         print(f"[OSTRZEŻENIE] Błąd w pliku {path}: {e}")
         return {}
-    campaigns = {key: _campaign_from_toml(key, values) for key, values in data.items() if isinstance(values, dict)}
+    campaigns = parse_campaigns(data)
     _cache[path] = (mtime, campaigns)
     return campaigns
+
+
+def parse_campaigns(data: dict) -> dict[str, Campaign]:
+    return {key: _campaign_from_toml(key, values) for key, values in data.items() if isinstance(values, dict)}
 
 
 def _campaign_from_toml(key: str, values: dict) -> Campaign:

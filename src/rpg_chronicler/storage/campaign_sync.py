@@ -9,6 +9,7 @@ synchronizacja miałaby usunąć ponad połowę znanych plików, przerywa (np. z
 
 Synchronizowane ścieżki (`SYNCED`) są wyłączone ze zwykłego `sync`/`upload` (storage/drive.py). Tylko stdlib + rclone.
 """
+import contextlib
 import datetime
 import hashlib
 import json
@@ -53,6 +54,16 @@ def md5_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def local_files(root: Path) -> dict[str, Path]:
+    """Pliki danych kampanii w folderze transkrypcji: ścieżka względna (z „/”) -> plik."""
+    candidates = [root / name for name in SYNCED_FILES]
+    for folder in SYNCED_DIRS:
+        if (root / folder).is_dir():
+            candidates += (root / folder).rglob("*")
+    files = {path.relative_to(root).as_posix(): path for path in candidates if path.is_file()}
+    return {rel: path for rel, path in files.items() if is_synced(rel)}
+
+
 def data_dir() -> Path:
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
     return Path(base) / "rpg-chronicler"
@@ -74,16 +85,7 @@ class LocalSide:
 
     def listing(self) -> dict[str, str]:
         found = {}
-        candidates = [self.root / name for name in SYNCED_FILES]
-        for folder in SYNCED_DIRS:
-            if (self.root / folder).is_dir():
-                candidates += [p for p in (self.root / folder).rglob("*") if p.is_file()]
-        for path in candidates:
-            if not path.is_file():
-                continue
-            rel = path.relative_to(self.root).as_posix()
-            if not is_synced(rel):
-                continue
+        for rel, path in local_files(self.root).items():
             stat = path.stat()
             cached = self.hash_cache.get(rel)
             if cached and cached[0] == stat.st_size and cached[1] == stat.st_mtime_ns:
@@ -256,6 +258,15 @@ class CampaignSync:
     def _unlock(self) -> None:
         self.lock_path.unlink(missing_ok=True)
 
+    @contextlib.contextmanager
+    def locked(self):
+        """Wstrzymuje synchronizację na czas podmiany plików (przywracanie kopii); SyncError, gdy właśnie trwa."""
+        self._lock()
+        try:
+            yield
+        finally:
+            self._unlock()
+
     @property
     def pending(self) -> list[str]:
         return sorted(self.state["conflicts"])
@@ -294,11 +305,8 @@ class CampaignSync:
         return actions, conflicts
 
     def run(self, dry_run: bool = False, force: bool = False) -> Report:
-        self._lock()
-        try:
+        with self.locked():
             return self._run(dry_run, force)
-        finally:
-            self._unlock()
 
     def _run(self, dry_run: bool, force: bool) -> Report:
         remote = self.remote.listing()   # bez sieci: SyncError i nic się nie zmienia
@@ -408,6 +416,10 @@ def remote_configured(remote: str = RCLONE_TXT_REMOTE) -> bool:
 
 def run_and_print(dry_run: bool = False, force: bool = False) -> Report | None:
     """Dla CLI (sync, upload, sync-campaigns): synchronizacja z komunikatami, błąd nie przerywa reszty."""
+    from ..maintenance import backup
+
+    if not dry_run:
+        backup.daily_and_print()   # przed synchronizacją: gdyby przyniosła czyjąś pomyłkę
     print("--- Synchronizacja danych kampanii (dwukierunkowa) ---")
     try:
         report = CampaignSync().run(dry_run=dry_run, force=force)

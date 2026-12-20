@@ -37,6 +37,8 @@ def start() -> dict:
         _state.update(running=True, error="")
 
     def run() -> None:
+        from . import backup_api
+        backup_api.daily()   # przed synchronizacją: gdyby przyniosła z Drive czyjąś pomyłkę
         result, error = None, ""
         try:
             result = engine().run().to_dict()

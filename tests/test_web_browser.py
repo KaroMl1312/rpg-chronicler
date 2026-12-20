@@ -206,7 +206,7 @@ async def steps(b: Browser, url: str) -> list[str]:
     await visit(f"&s={SESSION}&tab=kronika", ".chronicle")
     await visit(f"&s={SESSION}&tab=transkrypcja")
     await visit(f"&s={SESSION}&tab=mowcy")
-    for dialog in ("szukaj", "notatki", "ustawienia", "nowosci", "statystyki", "uzupelnij", "prompty", "plan"):
+    for dialog in ("szukaj", "notatki", "ustawienia", "nowosci", "statystyki", "uzupelnij", "prompty", "plan", "kopie"):
         await visit(f"&s={SESSION}&okno={dialog}", "dialog[open]")
     for tab in ("ogolne", "slownik", "przed-sesja", "glosy", "mapa", "muzyka", "dokumenty"):
         await visit(f"&kampania=Zakon&ktab={tab}")
@@ -215,6 +215,19 @@ async def steps(b: Browser, url: str) -> list[str]:
     await b.click("Wybierz folder")
     await b.wait_for("dialog[open] .folder-list .folder-item", 5)
     await b.run("document.querySelector('dialog[open]').close()")
+    await visit("&okno=kopie", "dialog[open]")                  # kopia zapasowa, zmiana karty, przywrócenie
+    await b.click("Zrób kopię teraz")
+    await b.wait_for("dialog[open] .folder-list .row", 10)
+    card = cards.card_path("Zakon", "Bandyta")
+    original = card.read_bytes()
+    card.write_text("zepsute", encoding="utf-8")
+    await b.click("Przywróć…")
+    await b.wait_for("dialog[open] select", 10)
+    assert "karty/bandyta.md" in await b.run("document.querySelector('dialog[open] .folder-list').textContent")
+    await b.click("Przywróć", "dialog[open] .btn.suggested")
+    await b.wait_for("dialog.alert[open]", 10)
+    assert card.read_bytes() == original
+    await b.click("Dobrze")                                     # okno wczytuje się od nowa
     await visit(f"&kampania=Zakon&ktab=slownik&haslo={quote('Bandyta')}")
     await visit(f"&tryb-sesji={PLAN}", "#session-mode .sm-bar")
     await b.click("Brama", ".sm-scene")

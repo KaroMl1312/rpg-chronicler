@@ -1,4 +1,4 @@
-"""Komendy kampanii: słownik nazw, pamięć kampanii, synchronizacja danych kampanii."""
+"""Komendy kampanii: słownik nazw, pamięć kampanii, synchronizacja i kopie zapasowe danych kampanii."""
 from .. import progress
 from ..session import SessionNotFound, list_sessions
 
@@ -85,3 +85,48 @@ def cmd_sync_campaigns(args):
         return
     if campaign_sync.run_and_print(dry_run=args.dry_run, force=args.force) is None:
         sys.exit(1)
+
+
+def cmd_backup(args):
+    from ..maintenance import backup
+    from ..storage import campaign_sync
+    try:
+        if args.list:
+            for item in backup.list_backups():
+                print(f"{item.name}  {item.created:%Y-%m-%d %H:%M}  {item.label}")
+            print(f"[INFO] Repozytorium kopii: {backup.repo()}")
+        elif args.restore:
+            _restore_backup(backup.find(args.restore), args)
+        elif args.campaign or args.dry_run:
+            print("[BŁĄD] --kampania i --dry-run działają tylko z --przywroc KOPIA.")
+            return 1
+        else:
+            item = backup.create()
+            print(f"[SUKCES] Kopia zapasowa kampanii: {item.name} w {backup.repo()}" if item
+                  else "[INFO] Bez zmian od ostatniej kopii - nowa nie jest potrzebna.")
+    except (backup.BackupError, campaign_sync.SyncError) as e:
+        print(f"[BŁĄD] {e}")
+        return 1
+
+
+def _restore_backup(item, args):
+    from ..maintenance import backup
+    from ..storage import campaign_sync
+    if args.dry_run:
+        changes = backup.differences(item)
+        if args.campaign and args.campaign not in changes["campaigns"]:
+            raise backup.BackupError(f"Kopia {item.name} nie ma kampanii {args.campaign}.")
+        files, before = changes["campaigns"][args.campaign] if args.campaign else changes["all"], None
+    else:
+        with campaign_sync.CampaignSync().locked():
+            files, before = backup.restore(item, args.campaign)
+    for rel in files:
+        print(f"  {rel}")
+    if not files:
+        print(f"[INFO] Dane są takie same jak w kopii {item.name}.")
+    elif args.dry_run:
+        print(f"[INFO] Plan: plików do przywrócenia z {item.name}: {len(files)}")
+    else:
+        print(f"[SUKCES] Przywrócono z {item.name}: {len(files)}")
+    if before:
+        print(f"[INFO] Stan sprzed przywrócenia: {before.name}")

@@ -12,6 +12,7 @@ from ..config import (CAMPAIGN_MEMORY, CHRONICLE_BRIEF, CHRONICLE_QUOTES, CHRONI
                       DIARIZATION_ENGINE, GLOSSARY_PROPOSALS, LLM_PROVIDER, MODEL_SIZE, RCLONE_AUDIO_REMOTE,
                       RECORDING_FILTER, RECORDING_FILTER_DEFAULT, RECORDING_UPLOAD,
                       RCLONE_SUMMARY_REMOTE, RCLONE_TXT_REMOTE, WHISPER_CPU_THREADS, WHISPER_NAME_HINTS, WHISPER_VAD)
+from ..maintenance import backup
 from . import environment
 from .text import (campaign_filter_options, format_timestamp, has_speaker_labels, session_campaign, session_stage,
                         transcript_blocks)
@@ -255,6 +256,15 @@ def settings_payload() -> dict:
                    "Zakładki z plikami z tego folderu działają na każdym komputerze z takim samym folderem "
                    "(PDF-ów program nie kopiuje na Drive)"),
         ]},
+        {"title": "Kopie zapasowe kampanii", "description": "Dane kampanii (kampanie.toml, przygotowania, zdjęcia) z pełną "
+                                                           "historią zmian w lokalnym repozytorium git. Przywracanie: "
+                                                           "menu ☰ → „Kopie zapasowe kampanii…”.",
+         "fields": [
+             _field("kopie.wlaczone", "Kopia raz dziennie", "bool", True,
+                    "Przed pierwszą synchronizacją dnia; tylko gdy coś się zmieniło"),
+             _field("kopie.folder", "Folder kopii", "text", backup.default_folder(),
+                    "Najbezpieczniej na innym dysku niż transkrypcje. Po zmianie folderu historia zaczyna się od nowa"),
+         ]},
         {"title": "Foldery na dysku", "description": "Zmiana folderów działa po ponownym uruchomieniu programu.",
          "fields": [
              _field("foldery.nagrania", "Nagrania", "text", session_module.AUDIO_DIR),

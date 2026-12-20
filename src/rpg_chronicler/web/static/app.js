@@ -1,6 +1,7 @@
 // importy - generuje web/static_imports.py (nie poprawiaj ręcznie)
 import { addCampaignMenu, camp, collectDrafts, hideTip, leaveEntry, openEntry, renderCampaigns,
   saveEntry, showCampaign } from "./kampanie.js";
+import { backupsDialog, checkBackups } from "./kopie.js";
 import { backfillDialog, renderRecording, statsDialog, transcriptToolbar, updateTrimButton } from "./nagranie.js";
 import { addSessionMenu, microphoneSetting, recordDialog, recordingActive, updateRecording,
   watchRecording } from "./nagrywanie.js";
@@ -594,6 +595,7 @@ export function mainMenu(e) {
     ...(aiOn() ? state.data.providers.map((x) => ({ label: x.label, checked: x.key === p, onclick: () => setProvider(x.key) }))
               : []),
     "-",
+    { label: "Kopie zapasowe kampanii…", onclick: backupsDialog },
     { label: "Uzupełnij brakujące…", onclick: backfillDialog, disabled: state.running },
     { label: "Ustawienia", onclick: showSettings },
     aiOn() ? { label: "Prompty AI", onclick: () => promptsDialog() } : null,
@@ -764,6 +766,7 @@ export function init() {
   $("#add-notes").addEventListener("click", addSessionMenu);
   watchRecording();
   watchSync();
+  setTimeout(checkBackups, 15000);   // kopia dzienna robi się w tle zaraz po starcie
   initPlayer();
   for (const b of document.querySelectorAll("#main-switch button")) b.addEventListener("click", () => showMain(b.dataset.main));
   $("#process-all").addEventListener("click", () =>
@@ -804,7 +807,7 @@ export function init() {
                     discord: discordDialog, popraw: reviseDialog, usun: () => confirmDelete("kronika"),
                     statystyki: () => statsDialog(state.detail), uzupelnij: backfillDialog,
                     prompty: () => promptsDialog(HASH.get("prompt")), nagraj: recordDialog, plan: planDialog,
-                    konflikty: () => conflictsDialog() };
+                    konflikty: () => conflictsDialog(), kopie: backupsDialog };
   if (HASH.get("kampania")) {
     camp.key = HASH.get("kampania");
     camp.tab = HASH.get("ktab") || camp.tab;

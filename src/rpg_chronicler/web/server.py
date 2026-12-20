@@ -18,13 +18,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from ..config import IS_WINDOWS
+from ..maintenance.backup import BackupError
 from ..music import MusicError
 from ..recording import RecordingError
 from ..session_plans import PlanError
 from ..storage.campaign_sync import SyncError
 from ..session import SessionNotFound
-from . import (api, campaign_api, environment, maps_api, music_api, pdf_api, plans_api, prompts_api, record_api, recording_api,
-               session_api, sync_api)
+from . import (api, backup_api, campaign_api, environment, maps_api, music_api, pdf_api, plans_api,
+               prompts_api, record_api, recording_api, session_api, sync_api)
 from .tasks import TaskRunner
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -128,6 +129,10 @@ class App:
             ("POST", "/api/sync"): lambda q, b: sync_api.start(),
             ("GET", "/api/sync/conflict"): lambda q, b: sync_api.conflict(q["path"]),
             ("POST", "/api/sync/resolve"): lambda q, b: sync_api.resolve(b["path"], b["keep"]),
+            ("GET", "/api/backups"): lambda q, b: backup_api.status(),
+            ("POST", "/api/backups"): lambda q, b: backup_api.create(),
+            ("GET", "/api/backup"): lambda q, b: backup_api.preview(q["name"]),
+            ("POST", "/api/backup/restore"): lambda q, b: backup_api.restore(b["name"], b.get("campaign")),
             ("GET", "/api/card"): lambda q, b: campaign_api.card(q["key"], q["name"]),
             ("POST", "/api/card"): lambda q, b: campaign_api.save_card(b["key"], b["name"], b, b.get("version", "")),
             ("GET", "/api/card/copy"): lambda q, b: campaign_api.copy_card(q["key"], q["name"], q["source"]),
@@ -299,7 +304,8 @@ def make_handler(app: App, port_holder: list):
                     return self._error(HTTPStatus.BAD_REQUEST, "Niepoprawny JSON")
             try:
                 self._json(route(query, body))
-            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError, PlanError, MusicError) as e:
+            except (KeyError, ValueError, SessionNotFound, RecordingError, SyncError, PlanError, MusicError,
+                    BackupError) as e:
                 self._error(HTTPStatus.BAD_REQUEST, str(e.args[0]) if e.args else str(e))
             except Exception as e:  # błąd programu - komunikat do okna, szczegóły w konsoli
                 import traceback

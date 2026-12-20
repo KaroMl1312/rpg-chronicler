@@ -14,6 +14,7 @@ Transkrypcja działa lokalnie na procesorze (bez karty graficznej): [faster-whis
 - **Imiona na poczekaniu:** AI przygotowuje imiona BN-ów i nazwy miejsc w stylu kampanii, a w trakcie gry bierzesz je jednym dotknięciem.
 - **Kampania:** słownik nazw z opisami i obrazkami (także generowanymi przez AI), pamięć kampanii (stan świata po ostatniej sesji), encyklopedia, dzienniki postaci, „Zapytaj kronikarza”.
 - **Synchronizacja przygotowań** między komputerami przez Google Drive, z rozstrzyganiem konfliktów.
+- **Kopie zapasowe kampanii:** codziennie, z historią zmian i przywracaniem jednej kampanii albo wszystkich.
 
 **Przy stole**
 - **Tryb sesji** na cały ekran, wygodny na tablecie: sceny, karty, zdjęcia, scena dodana w locie, gdy gracze pójdą gdzie indziej.
@@ -40,6 +41,7 @@ Program powstał i jest używany na **Linuksie (Fedora)**. Na innych dystrybucja
 - `ffmpeg` / `ffprobe`.
 - Opcjonalnie `pdftoppm` (pakiet `poppler-utils`), jeśli mapy kampanii mają być wgrywane z PDF-a (JPG, PNG i WebP działają bez niego).
 - Opcjonalnie Okular (albo Evince, na Windowsie SumatraPDF) do otwierania PDF-ów przy scenach od razu na stronie; bez nich PDF otwiera się w domyślnym programie na pierwszej stronie.
+- Opcjonalnie `git` do kopii zapasowych danych kampanii.
 - Opcjonalnie `mpv` do muzyki na sesji - odtwarza pliki i linki obsługiwane przez mpv (w tym YouTube, jeśli zainstalowano `yt-dlp`). Za przestrzeganie regulaminów serwisów, z których pochodzą linki, odpowiada użytkownik.
 - `rclone` z remote'em `gdrive:`, jeśli nagrania mają przychodzić z Google Drive (opcjonalnie; można też wrzucać pliki do folderu lokalnie).
 - Darmowy token [HuggingFace](https://huggingface.co/settings/tokens) z zaakceptowaną licencją modelu [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1).
@@ -106,6 +108,8 @@ Transkrypcja 2-godzinnego nagrania trwa ok. 1 godz. 20 min (procesor Ryzen 5 750
 Rozpoznawanie mówców ma dwa silniki (ustawienia → „Rozpoznawanie głosów”): `pyannote` (domyślny) i nowy `onnx`, ok. 6 razy szybszy, ale z nieco innym podziałem na mówców. Gdy dwóch graczy o podobnych głosach trafia do jednego mówcy, obniż próg rozdzielania głosów tej kampanii (zakładka Kampanie → Ogólne, np. 0,65).
 
 Dane kampanii (słownik, opisy, zdjęcia, przygotowania) synchronizują się przez Google Drive w obie strony: zmiany z drugiego komputera trafiają tutaj i odwrotnie, a gdy ten sam plik zmieni się na obu, program pokaże obie wersje i zapyta, którą zostawić.
+
+Raz dziennie, przed synchronizacją, program zapisuje dane kampanii w lokalnym repozytorium git (domyślnie `~/.local/share/rpg-chronicler/kopie-kampanii/kampanie.git`; nigdzie go nie wysyła). Przywracanie: menu ☰ → „Kopie zapasowe kampanii…” albo `rpg-chronicler backup --lista` i `backup --przywroc KOPIA [--kampania KAMPANIA]`.
 
 **Plany sesji i tryb sesji:** „+” → „Zaplanuj sesję…” tworzy plan ze scenami i przypiętymi BN-ami, a „Rozpocznij sesję” otwiera ekran do prowadzenia gry (sceny, opisy, obrazki scen, zdjęcia i statystyki BN-ów i przeciwników, muzyka sceny, okno walki z mapką bitewną, notatki, nagrywanie) wygodny także na tablecie z ekranem dotykowym.
 
